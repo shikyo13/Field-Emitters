@@ -8,7 +8,11 @@ import net.minecraft.server.level.ServerLevel;
 
 /** Saved group settings survive unloaded members; block copies are used by rendering and collision. */
 final class NetworkSettings {
+  /** 1.4.0 and earlier kept the settings here as text; now emptied to RETIRED once moved. */
   private static final String KEY = "fieldemitters:settings";
+  /** The key of the settings in {@link NetworkSettingsData}. */
+  private static final String REF = "fieldemitters:settings_ref";
+  private static final String RETIRED = "{}";
   private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
   private NetworkSettings() {}
@@ -25,26 +29,37 @@ final class NetworkSettings {
     return tag;
   }
 
-  static Map<BlockPos, CompoundTag> saved(List<ManagedNetwork.Snapshot<BlockPos>> networks) {
+  static Map<BlockPos, CompoundTag> saved(ServerLevel level, List<ManagedNetwork.Snapshot<BlockPos>> networks) {
+    var store = NetworkSettingsData.get(level);
     var result = new HashMap<BlockPos, CompoundTag>();
     for (var network : networks) {
-      var value = network.properties().get(KEY);
-      if (value == null) continue;
-      try {
-        var tag = TagParser.parseTag(value);
-        if (!tag.contains("Controls", Tag.TAG_COMPOUND)) continue;
-        // Copies saved by earlier versions lack newer settings. Normalise them, or they never
-        // equal a member's settings and are re-applied on every rebuild.
-        tag.put("Controls", ControlSettings.load(tag.getCompound("Controls")).save());
-        for (var pos : network.nodes()) result.put(pos, tag);
-      } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
-        LOGGER.warn("Cannot read settings for field network {}", network.id(), ex);
-      }
+      var ref = network.properties().get(REF);
+      var tag = ref == null ? null : store.get(ref);
+      // Text left by an older version is newer than the stored copy if its revision is higher.
+      var legacy = legacy(network);
+      if (legacy != null) tag = tag == null ? legacy : newer(tag, legacy);
+      if (tag == null || !tag.contains("Controls", Tag.TAG_COMPOUND)) continue;
+      // Copies saved by earlier versions lack newer settings. Normalise them, or they never
+      // equal a member's settings and are re-applied on every rebuild.
+      tag.put("Controls", ControlSettings.load(tag.getCompound("Controls")).save());
+      for (var pos : network.nodes()) result.put(pos, tag);
     }
     return result;
   }
 
-  static void reconcile(List<EmitterEntity> loaded, Map<BlockPos, CompoundTag> saved) {
+  private static CompoundTag legacy(ManagedNetwork.Snapshot<BlockPos> network) {
+    var value = network.properties().get(KEY);
+    if (value == null || value.equals(RETIRED)) return null;
+    try {
+      var tag = TagParser.parseTag(value);
+      return tag.contains("Controls", Tag.TAG_COMPOUND) ? tag : null;
+    } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+      LOGGER.warn("Cannot read settings for field network {}", network.id(), ex);
+      return null;
+    }
+  }
+
+  static void reconcile(ServerLevel level, List<EmitterEntity> loaded, Map<BlockPos, CompoundTag> saved) {
     var groups = new HashMap<ManagedNetwork<BlockPos>, List<EmitterEntity>>();
     for (var e : loaded)
       if (e.managedNetwork != null)
@@ -67,9 +82,25 @@ final class NetworkSettings {
           chosen = snapshot(e);
       }
       if (chosen.getLong("Revision") == 0) chosen.putLong("Revision", 1);
-      entry.getKey().property(KEY, chosen.toString());
+      store(level, entry.getKey(), chosen);
       for (var e : members) apply(e, chosen);
     }
+  }
+
+  private static void store(ServerLevel level, ManagedNetwork<BlockPos> network, CompoundTag tag) {
+    network.property(REF, NetworkSettingsData.get(level).put(tag));
+    if (network.property(KEY).filter(value -> !value.equals(RETIRED)).isPresent())
+      network.property(KEY, RETIRED);
+  }
+
+  /** Drops stored settings that no network refers to any more. */
+  static void collect(ServerLevel level, List<ManagedNetwork.Snapshot<BlockPos>> networks) {
+    var used = new HashSet<String>();
+    for (var network : networks) {
+      var ref = network.properties().get(REF);
+      if (ref != null) used.add(ref);
+    }
+    NetworkSettingsData.get(level).retain(used);
   }
 
   private static CompoundTag newer(CompoundTag a, CompoundTag b) {
@@ -104,7 +135,7 @@ final class NetworkSettings {
         parts.stream().mapToLong(e -> e.settingsRevision).max().orElse(0) + 1);
     seed.settingsRevision = revision;
     var tag = snapshot(seed);
-    if (seed.managedNetwork != null) seed.managedNetwork.property(KEY, tag.toString());
+    if (seed.managedNetwork != null) store(level, seed.managedNetwork, tag);
     for (var e : parts) apply(e, tag);
     seed.sync();
     ManagedFields.dirty(level);

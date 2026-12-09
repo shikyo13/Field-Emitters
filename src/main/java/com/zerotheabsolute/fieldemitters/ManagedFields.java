@@ -14,8 +14,8 @@ public final class ManagedFields {
     var data = NetworkSavedData.get(level, STORE);
     var directory = data.directory();
     var before = directory.snapshot();
-    EmitterIdentities.reconcile(directory, loaded);
-    var savedSettings = NetworkSettings.saved(directory.snapshot());
+    EmitterIdentities.reconcile(level, directory, loaded);
+    var savedSettings = NetworkSettings.saved(level, directory.snapshot());
     var components = new ArrayList<PhysicalNetworkReconciler.Component<BlockPos>>();
     var seen = new HashSet<BlockPos>();
     var ordered =
@@ -53,8 +53,9 @@ public final class ManagedFields {
             .reconcile(components, observed);
     for (var emitter : loaded)
       emitter.managedNetwork = directory.get(assignments.get(emitter.getBlockPos())).orElse(null);
-    EmitterIdentities.remember(loaded);
-    NetworkSettings.reconcile(loaded, savedSettings);
+    EmitterIdentities.remember(level, directory, loaded);
+    NetworkSettings.reconcile(level, loaded, savedSettings);
+    NetworkSettings.collect(level, directory.snapshot());
     for (var emitter : loaded) {
       var scope = ControlEdits.describe(emitter);
       if (!scope.equals(emitter.editScope)) { emitter.editScope = scope; emitter.sync(); }
