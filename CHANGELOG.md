@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed a server crash ("Invalid network property") once a network reached about 50 emitters. Emitter identities now have their own saved data; existing worlds convert on their own.
+- Fixed the same crash for networks with large settings, such as long filter lists or many per-direction rules. Network settings now have their own saved data as well.
+
 - Add datapack field presets, reusable filters, operator commands and optional server-side KubeJS controls/events. Preset locks persist with networks and prevent tuner overrides.
 
 - Prevent an open tuner from overwriting another manager's unrelated changes. Conflicting edits refresh to the server value with an inline notice; instant apply remains enabled.
