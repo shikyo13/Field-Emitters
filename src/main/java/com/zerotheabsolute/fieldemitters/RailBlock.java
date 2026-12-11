@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.*;
 
-public final class RailBlock extends BaseEntityBlock {
+public class RailBlock extends BaseEntityBlock {
   public static final DirectionProperty FACING = BlockStateProperties.FACING;
   public static final BooleanProperty ACTIVE = EmitterBlock.ACTIVE, LIGHT = EmitterBlock.LIGHT;
 
@@ -37,6 +37,14 @@ public final class RailBlock extends BaseEntityBlock {
 
   public BlockState getStateForPlacement(BlockPlaceContext c) {
     return defaultBlockState().setValue(FACING, c.getClickedFace());
+  }
+
+  @Override public BlockState rotate(BlockState state, Rotation rotation) {
+    return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+  }
+
+  @Override public BlockState mirror(BlockState state, Mirror mirror) {
+    return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
   }
 
   public RenderShape getRenderShape(BlockState s) {
@@ -77,9 +85,12 @@ public final class RailBlock extends BaseEntityBlock {
   public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity entity, ItemStack stack) {
     if (l.getBlockEntity(p) instanceof EmitterEntity e && entity != null) {
       e.owner = entity.getUUID();
+      e.controls.railCentered = true;
       e.placedAt = l.getGameTime();
       e.adoptPending = true;
       e.setChanged();
+      e.sync();
+      MechanicalSounds.placed(e);
     }
   }
 

@@ -122,8 +122,10 @@ public final class FieldCheckpoint {
         int i = (int) Math.floor(u + .5);
         if (i < (link.rail() ? 0 : 1)
             || i > (link.rail() ? link.length() : link.length() - 1)
-            || now - e.transition < e.controls.linkFormationTicks(i)) continue;
-        var cell = link.cell(p, i, 0);
+            || now - e.transition < e.formationTicks(link, i, center)) continue;
+        int cross = link.rail() ? link.crossIndex(p, center) : 0;
+        if (cross < 0 || cross >= link.width()) continue;
+        var cell = link.cell(p, i, cross);
         if (!link.rail() && (box.minY >= cell.getY() + 5 || box.maxY <= cell.getY())) continue;
         double side = link.normalCoordinate(center) - link.normalCoordinate(link.origin(p));
         double reach =

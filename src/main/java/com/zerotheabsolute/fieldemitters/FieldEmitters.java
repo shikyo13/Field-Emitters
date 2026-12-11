@@ -40,7 +40,7 @@ public final class FieldEmitters {
                       .noOcclusion()
                       .lightLevel(s -> s.getValue(EmitterBlock.LIGHT) ? 12 : 0)));
   public static final RegistryObject<TowerBlock> TOWER = BLOCKS.register("projection_tower", () -> new TowerBlock(BlockBehaviour.Properties.of().strength(3.5f,HardwareProtection.BLAST_RESISTANCE).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().lightLevel(s -> s.getValue(TowerBlock.LIGHT) ? 12 : 0)));
-  public static final RegistryObject<BlockItem> TOWER_ITEM = ITEMS.register("projection_tower", () -> new BlockItem(TOWER.get(), new Item.Properties()));
+  public static final RegistryObject<BlockItem> TOWER_ITEM = ITEMS.register("projection_tower", () -> new MechanicalBlockItem(TOWER.get(), new Item.Properties()));
   public static final RegistryObject<FieldBlock> FIELD =
       BLOCKS.register(
           "forcefield",
@@ -63,8 +63,13 @@ public final class FieldEmitters {
                       .sound(SoundType.NETHERITE_BLOCK)
                       .noOcclusion()
                       .lightLevel(s -> s.getValue(RailBlock.LIGHT) ? 8 : 0)));
-  public static final RegistryObject<BlockItem> RAIL_ITEM = ITEMS.register("field_rail", () -> new BlockItem(RAIL.get(), new Item.Properties()));
-  public static final RegistryObject<BlockItem> EMITTER_ITEM = ITEMS.register("field_emitter", () -> new BlockItem(EMITTER.get(), new Item.Properties()));
+  public static final RegistryObject<CornerRailBlock> CORNER_RAIL = BLOCKS.register("corner_field_rail",
+      () -> new CornerRailBlock(BlockBehaviour.Properties.of().strength(3.5f, HardwareProtection.BLAST_RESISTANCE)
+          .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+          .lightLevel(s -> s.getValue(RailBlock.LIGHT) ? 8 : 0)));
+  public static final RegistryObject<BlockItem> CORNER_RAIL_ITEM = ITEMS.register("corner_field_rail", () -> new MechanicalBlockItem(CORNER_RAIL.get(), new Item.Properties()));
+  public static final RegistryObject<BlockItem> RAIL_ITEM = ITEMS.register("field_rail", () -> new MechanicalBlockItem(RAIL.get(), new Item.Properties()));
+  public static final RegistryObject<BlockItem> EMITTER_ITEM = ITEMS.register("field_emitter", () -> new MechanicalBlockItem(EMITTER.get(), new Item.Properties()));
   public static final RegistryObject<Item> BADGE = ITEMS.register("access_badge", () -> new Item(new Item.Properties().stacksTo(1)));
   public static final RegistryObject<BadgeHolderItem> BADGE_HOLDER = ITEMS.register("badge_holder", () -> new BadgeHolderItem(new Item.Properties().stacksTo(1)));
   public static final RegistryObject<TunerItem> TUNER =
@@ -74,7 +79,7 @@ public final class FieldEmitters {
           TYPES.register(
               "emitter",
               () ->
-                  BlockEntityType.Builder.of(EmitterEntity::new, EMITTER.get(), RAIL.get(), TOWER.get())
+                  BlockEntityType.Builder.of(EmitterEntity::new, EMITTER.get(), RAIL.get(), CORNER_RAIL.get(), TOWER.get())
                       .build(null));
   public static final RegistryObject<BlockEntityType<FieldCell>> CELL_BE =
       TYPES.register(
@@ -92,6 +97,7 @@ public final class FieldEmitters {
                       (parameters, output) -> {
                         output.accept(EMITTER_ITEM.get());
                         output.accept(RAIL_ITEM.get());
+                        output.accept(CORNER_RAIL_ITEM.get());
                         output.accept(TUNER.get());
                         output.accept(TOWER_ITEM.get());
                         output.accept(BADGE.get()); output.accept(BADGE_HOLDER.get());
@@ -117,6 +123,7 @@ public final class FieldEmitters {
     BLOCKS.register(bus);
     ITEMS.register(bus);
     TYPES.register(bus);
+    MechanicalSounds.SOUNDS.register(bus);
     TABS.register(bus);
 
     bus.addListener(
@@ -124,6 +131,7 @@ public final class FieldEmitters {
           if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             e.accept(EMITTER_ITEM);
             e.accept(RAIL_ITEM);
+            e.accept(CORNER_RAIL_ITEM);
             e.accept(TUNER);
           }
         });

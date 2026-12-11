@@ -18,13 +18,42 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
   }
 
   public int getViewDistance() {
-    return 128;
+    return FieldConfig.fieldRenderDistance();
   }
+
+  @Override
+  public boolean shouldRender(EmitterEntity e, Vec3 camera) {
+    if (Vec3.atCenterOf(e.getBlockPos()).distanceToSqr(camera) <= 128 * 128) return true;
+    return fieldInRange(e, camera);
+  }
+
+  private boolean fieldInRange(EmitterEntity e, Vec3 camera) {
+    // A nearby part of a long field remains visible even when its owning post is farther away.
+    var bounds = e.renderBounds();
+    double x = Math.max(bounds.minX - camera.x, Math.max(0, camera.x - bounds.maxX));
+    double y = Math.max(bounds.minY - camera.y, Math.max(0, camera.y - bounds.maxY));
+    double z = Math.max(bounds.minZ - camera.z, Math.max(0, camera.z - bounds.maxZ));
+    double distance = getViewDistance();
+    return x * x + y * y + z * z <= distance * distance;
+  }
+
 
   public void renderPreview(EmitterEntity emitter, float ticks, PoseStack pose,
       MultiBufferSource buffers) {
-    FieldRenderClock.preview(emitter, ticks, () -> render(emitter, 0, pose, buffers,
+    FieldRenderClock.preview(emitter, ticks, () -> renderProjection(emitter, 0, pose, buffers,
         LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+  }
+
+  public void renderPreviewHardware(EmitterEntity emitter, float ticks, PoseStack pose,
+      MultiBufferSource buffers) {
+    FieldRenderClock.preview(emitter, ticks, () -> renderHardware(emitter, 0, pose, buffers,
+        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+  }
+
+  private void renderHardware(EmitterEntity e, float partial, PoseStack pose,
+      MultiBufferSource buffers, int light, int overlay) {
+    if (e.isRail()) RailHardwareRenderer.render(e, partial, pose, buffers, light, overlay);
+    else EmitterHardwareRenderer.render(e, partial, pose, buffers, light, overlay);
   }
 
   public void render(
@@ -35,6 +64,19 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
       int light,
       int overlay) {
     if (e.getLevel() == null) return;
+    if (!FieldRenderClock.preview(e) && !FieldRenderTracking.current(e)) return;
+    if (!FieldRenderClock.preview(e)) FieldRenderTracking.rendered(e);
+    if (!FieldEffects.drawing()) {
+      renderHardware(e, partial, pose, buffers, light, overlay);
+    }
+    renderProjection(e, partial, pose, buffers, light, overlay);
+  }
+
+  private void renderProjection(EmitterEntity e, float partial, PoseStack pose,
+      MultiBufferSource buffers, int light, int overlay) {
+    if (HardwareAssembly.age(e, FieldRenderClock.time(e, partial)) < HardwareAssembly.duration(e)) return;
+    if (!FieldRenderClock.preview(e) && !fieldInRange(e,
+        net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())) return;
     if (!FieldRenderClock.preview(e) && com.zeromods.core.client.ShaderPackCompat.active()) {
       if (com.zeromods.core.client.ShaderPackCompat.shadowPass()) return;
       if (FieldEffects.defer(e, pose,
@@ -44,7 +86,6 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
       float time = FieldRenderClock.time(e, partial);
       float age = time - e.transition;
       float charge = e.powered ? Mth.clamp(age / 12, 0, 1) : FieldShutdown.remaining(age);
-      HardwareRenderer.render(e, time, charge, pose, buffers, light);
       SphereRenderer.render(e, partial, pose, buffers);
       return;
     }
@@ -56,7 +97,6 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     float time = FieldRenderClock.time(e, partial);
     float age = time - e.transition;
     float charge = e.powered ? Mth.clamp(age / 12, 0, 1) : FieldShutdown.remaining(age);
-    HardwareRenderer.render(e, time, charge, pose, buffers, light);
     if (!FieldRenderClock.preview(e)) FieldGuide.render(e, pose, buffers);
     var v = buffers.getBuffer(FieldRenderType.ENERGY);
     var m = pose.last().pose();

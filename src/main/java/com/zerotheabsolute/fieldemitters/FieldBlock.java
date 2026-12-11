@@ -157,6 +157,7 @@ public final class FieldBlock extends BaseEntityBlock implements LiquidBlockCont
   public static VoxelShape collision(EmitterEntity e, Entity entity, BlockPos p, net.minecraft.world.phys.Vec3 center) {
     if (!e.powered || entity == null) return Shapes.empty();
     if(e.isTower())return SphereField.collision(e,entity,p,center);
+    VoxelShape result = Shapes.empty();
     for (var link : e.links) {
       var settings = e.settings(link);
       int index =
@@ -165,21 +166,18 @@ public final class FieldBlock extends BaseEntityBlock implements LiquidBlockCont
               + (p.getY() - e.getBlockPos().getY()) * link.dy();
       if (index < (link.rail() ? 0 : 1)
           || index > (link.rail() ? link.length() : link.length() - 1)) continue;
-      var expected = link.cell(e.getBlockPos(), index, 0);
-      if (p.getX() != expected.getX()
-          || p.getZ() != expected.getZ()
-          || p.getY() < expected.getY() - (link.rail() ? 0 : 1)
-          || p.getY() >= expected.getY() + link.height()) continue;
-      if (e.getLevel().getGameTime() - e.transition < e.controls.linkFormationTicks(index)) continue;
+      if (!link.containsCell(e.getBlockPos(), p, index)) continue;
+      if (e.getLevel().getGameTime() - e.transition < e.formationTicks(link, index, net.minecraft.world.phys.Vec3.atCenterOf(p))) continue;
       var movement = FieldContact.movement(e, link, entity, center);
       if (!blocked(e, settings, entity, movement, link.inward())) continue;
-      return switch (link.normal()) {
+      result = Shapes.or(result, switch (link.normal()) {
         case X -> Block.box(6.5, 0, 0, 9.5, 16, 16);
-        case Y -> Block.box(0, 15, 0, 16, 16, 16);
+        case Y -> link.centered() ? Block.box(0, 7, 0, 16, 8, 16)
+            : Block.box(0, 15, 0, 16, 16, 16);
         case Z -> Block.box(0, 0, 6.5, 16, 16, 9.5);
-      };
+      });
     }
-    return Shapes.empty();
+    return result;
   }
 
   public void tick(BlockState s, ServerLevel l, BlockPos p, RandomSource random) {

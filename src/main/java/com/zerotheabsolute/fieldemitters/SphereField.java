@@ -70,9 +70,11 @@ public final class SphereField {
     var next = new HashSet<BlockPos>();
     var gaps = new HashSet<BlockPos>();
     int parkedPlants = 0;
+    var terrain = e.controls.dome ? DomeTerrain.get(e) : null;
     if (e.enabled && loaded(e)
         && (e.powered || level.getGameTime() - e.transition < FieldShutdown.DURATION_TICKS))
       for (var offset : shell(e.controls.sphereRadius, e.controls.dome)) {
+        if (terrain != null && !terrain.visible(offset)) continue;
         var p = e.getBlockPos().offset(offset);
         if (p.getY() < level.getMinBuildHeight()) continue;
         var state = level.getBlockState(p);
@@ -141,7 +143,7 @@ public final class SphereField {
     var direction = movement(e, entity, center);
     if (!FieldBlock.blocked(e, e.controls, entity, direction)) return Shapes.empty();
     var offset = p.subtract(e.getBlockPos());
-    return SHAPES
+    var shell = SHAPES
         .computeIfAbsent(key(e), ignored -> new HashMap<>())
         .computeIfAbsent(
             offset,
@@ -170,6 +172,7 @@ public final class SphereField {
                   }
               return shape;
             });
+    return e.controls.dome ? DomeTerrain.get(e).collision(offset, shell) : shell;
   }
 
   static double contactMargin(Entity entity, Vec3 normal) {
@@ -191,6 +194,7 @@ public final class SphereField {
     var center = center(e);
     var space = FieldSpace.at(e);
     int radius = e.controls.sphereRadius;
+    var terrain = e.controls.dome ? DomeTerrain.get(e) : null;
     var bounds = new AABB(center, center).inflate(radius + 2);
     var impacts =
         now - e.impactTime >= ImpactSelection.EFFECT_INTERVAL
@@ -199,7 +203,8 @@ public final class SphereField {
     for (var entity :
         level.getEntities((Entity) null, bounds, a -> a.isAlive() && !a.isSpectator())) {
       var point = space.local(entity.getBoundingBox().getCenter());
-      if (e.controls.dome && point.y < center.y - DOME_DEPTH) continue;
+      if (terrain != null && point.y < e.getBlockPos().getY()
+          + terrain.height(point.x - e.getBlockPos().getX(), point.z - e.getBlockPos().getZ())) continue;
       double side = point.distanceTo(center) - radius;
       double margin = contactMargin(entity, point.subtract(center).normalize());
       int sign = side < -margin ? -1 : side > margin ? 1 : 0;

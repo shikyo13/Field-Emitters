@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Maximum connection distance",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Maximum spacing between linked emitter posts or opposing rails, in blocks. Default: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Field render distance",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Draw fields within this distance of their bounds, in blocks. Default: 128. Limited by loaded chunks; does not change field operation.",
   "block.fieldemitters.field_emitter": "Field Emitter",
   "block.fieldemitters.field_rail": "Field Rail",
   "block.fieldemitters.forcefield": "Forcefield",
-  "block.fieldemitters.projection_tower": "Projection Tower",
+  "block.fieldemitters.projection_tower": "Dome Emitter",
   "configuration.fieldemitters.emitterCapacity": "Emitter energy capacity",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE stored by each Field Emitter and Field Rail.",
   "configuration.fieldemitters.emitterTransferRate": "Energy input limit",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "Bridge mode turns the field horizontal and sets it to support everyone, including you. It also turns damage off.",
   "screen.fieldemitters.guide.rails.step4": "For a tall wall, stack rail pairs vertically and choose a vertical Field shape. Set Blocking for movement through the wall.",
   "screen.fieldemitters.guide.towers.title": "Domes & spheres",
-  "screen.fieldemitters.guide.towers.step1": "Place a Projection Tower with seven clear blocks of height. Connect an energy source to its base.",
+  "screen.fieldemitters.guide.towers.step1": "Place a Dome Emitter with seven clear blocks of height. Connect an energy source to its base.",
   "screen.fieldemitters.guide.towers.step2": "Choose Dome or Full sphere in Connections, then set Radius. This example shows a dome forming.",
   "screen.fieldemitters.guide.towers.step3": "A dome reaches up to four blocks below the tower to meet the ground. You can build and move around inside it.",
   "screen.fieldemitters.guide.towers.step4": "A full sphere extends below the tower as well. The inside stays open. Keep the chunks containing the field loaded.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "Revoked %1$s card for %2$s.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Overworld",
   "screen.fieldemitters.dimension.minecraft.the_nether": "The Nether",
-  "screen.fieldemitters.dimension.minecraft.the_end": "The End"
+  "screen.fieldemitters.dimension.minecraft.the_end": "The End",
+  "block.fieldemitters.corner_field_rail": "Corner Field Rail",
+  "screen.fieldemitters.control.centered_pane": "Centered pane",
+  "screen.fieldemitters.control.orientation_from_mounts": "Orientation follows the rail mounts.",
+  "subtitles.fieldemitters.rail_assembly": "Field Rail unfolds",
+  "subtitles.fieldemitters.rail_adjust": "Field Rail adjusts",
+  "subtitles.fieldemitters.post_assembly": "Field Emitter assembles",
+  "subtitles.fieldemitters.tower_assembly": "Dome Emitter assembles"
 }

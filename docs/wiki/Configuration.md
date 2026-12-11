@@ -20,11 +20,19 @@ Start the game or server once to generate the configuration files, then close it
 
 | File | Controls |
 | --- | --- |
-| `<world>/serverconfig/fieldemitters-server.toml` | Energy cost, capacity and transfer rate. |
-| `config/fieldemitters-client.toml` | Whether direction guides are shown while holding the tuner. |
+| `<world>/serverconfig/fieldemitters-server.toml` | Energy cost, capacity, transfer rate and maximum connection distance. |
+| `config/fieldemitters-client.toml` | Field render distance and direction guides. |
 
 In multiplayer the server's settings apply to everyone.
 
 ## Free operation
 
 Fields require FE. Set `energyPerCellTick = 0` for free operation. Redstone only controls operation.
+
+## Field distances
+
+Set `fields.maxConnectionDistance` in the server configuration to change the maximum spacing between emitter posts and between opposing rails. The default is 20 blocks; values from 2 to 128 are accepted. This is the distance between the emitter blocks, not the number of empty blocks between them. Longer fields use more energy at the configured per-block rate.
+
+Set `fieldRenderDistance` in the client configuration to change how far away fields are drawn. The default is 128 blocks; values from 32 to 512 are accepted. Distance is measured from the field bounds so approaching the far end of a long field does not hide it merely because its owning emitter is farther away. This is a visual setting and does not change collision, filters or power consumption.
+
+Fields need loaded chunks. These settings do not load chunks or extend Minecraft’s chunk render distance. Dome and sphere radius remains a separate setting in the tuner.

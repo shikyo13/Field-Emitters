@@ -17,11 +17,17 @@ final class FieldRenderClock {
   static boolean preview(EmitterEntity emitter) { return PREVIEWS.containsKey(emitter); }
 
   static void preview(EmitterEntity emitter, float ticks, Runnable draw) {
-    Float previous = PREVIEWS.put(emitter, ticks);
+    var previous = new IdentityHashMap<EmitterEntity, Float>();
+    previous.put(emitter, PREVIEWS.get(emitter));
+    if (emitter.network != null)
+      for (var member : emitter.network) previous.putIfAbsent(member, PREVIEWS.get(member));
+    for (var member : previous.keySet()) PREVIEWS.put(member, ticks);
     try { draw.run(); }
     finally {
-      if (previous == null) PREVIEWS.remove(emitter);
-      else PREVIEWS.put(emitter, previous);
+      for (var entry : previous.entrySet()) {
+        if (entry.getValue() == null) PREVIEWS.remove(entry.getKey());
+        else PREVIEWS.put(entry.getKey(), entry.getValue());
+      }
     }
   }
 }

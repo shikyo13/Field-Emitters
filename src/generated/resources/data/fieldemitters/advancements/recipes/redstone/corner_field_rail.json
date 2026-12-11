@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_field_rail": {
+      "conditions": {
+        "items": [
+          {
+              "items": ["fieldemitters:field_rail"]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "fieldemitters:corner_field_rail"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_field_rail"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "fieldemitters:corner_field_rail"
+    ]
+  }
+}

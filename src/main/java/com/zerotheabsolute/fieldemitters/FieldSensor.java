@@ -42,7 +42,7 @@ public final class FieldSensor {
             int i = (int) Math.floor(u + .5);
             if (i < (link.rail() ? 0 : 1)
                 || i > (link.rail() ? link.length() : link.length() - 1)
-                || now - origin.transition < origin.controls.linkFormationTicks(i)) continue;
+                || now - origin.transition < origin.formationTicks(link, i, position)) continue;
             if (!localBox.intersects(link.box(p))) {
               // Keep observations on both sides, but only within the projected tile's other axes.
               var box = localBox;
@@ -91,7 +91,8 @@ public final class FieldSensor {
               if (ci >= (link.rail() ? 0 : 1)
                   && ci <= (link.rail() ? link.length() : link.length() - 1)
                   && (link.rail()
-                      || intersection.y < link.ground()[ci] + 5
+                      ? link.crossIndex(p, intersection) >= 0 && link.crossIndex(p, intersection) < link.width()
+                      : intersection.y < link.ground()[ci] + 5
                           && intersection.y + entity.getBbHeight() > link.ground()[ci])
                   && settings.detects(entity, e.owner, direction, link.inward())
                   && detected.add(
