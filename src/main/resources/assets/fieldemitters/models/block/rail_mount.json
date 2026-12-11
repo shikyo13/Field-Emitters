@@ -1,0 +1,147 @@
+{
+  "textures": {
+    "shell": "fieldemitters:block/graphite",
+    "armor": "fieldemitters:block/ceramic_plate",
+    "metal": "fieldemitters:block/titanium",
+    "energy": "fieldemitters:block/energy_off",
+    "particle": "fieldemitters:block/graphite"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        5,
+        15
+      ],
+      "to": [
+        11,
+        11,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shell",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#shell",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#shell",
+          "uv": [
+            15,
+            5,
+            16,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#shell",
+          "uv": [
+            15,
+            5,
+            16,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#shell",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#shell",
+          "uv": [
+            5,
+            15,
+            11,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        5.5,
+        14.5
+      ],
+      "to": [
+        10.5,
+        10.5,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#armor",
+          "uv": [
+            5.5,
+            5.5,
+            10.5,
+            10.5
+          ]
+        },
+        "south": {
+          "texture": "#armor",
+          "uv": [
+            5.5,
+            5.5,
+            10.5,
+            10.5
+          ]
+        },
+        "east": {
+          "texture": "#armor",
+          "uv": [
+            14.5,
+            5.5,
+            15,
+            10.5
+          ]
+        },
+        "west": {
+          "texture": "#armor",
+          "uv": [
+            14.5,
+            5.5,
+            15,
+            10.5
+          ]
+        },
+        "up": {
+          "texture": "#armor",
+          "uv": [
+            5.5,
+            14.5,
+            10.5,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#armor",
+          "uv": [
+            5.5,
+            14.5,
+            10.5,
+            15
+          ]
+        }
+      }
+    }
+  ]
+}

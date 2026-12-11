@@ -1,0 +1,6 @@
+{
+  "parent": "fieldemitters:block/rail_arm",
+  "textures": {
+    "energy": "fieldemitters:block/energy_channel"
+  }
+}

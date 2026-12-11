@@ -9,11 +9,28 @@ public final class FieldClient implements net.fabricmc.api.ClientModInitializer 
     com.zeromods.core.client.browser.RecipeBrowsers.register(ControlScreen.class);
     com.zeromods.core.client.browser.RecipeBrowsers.register(TypeListScreen.class);
     FieldEffects.register();
+    net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(
+        (level, chunk) -> FieldRenderTracking.loaded(chunk));
+    net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(
+        (level, chunk) -> FieldRenderTracking.unloaded(chunk));
     net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.EVENT.register(context ->
         context.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("zeromodscore", "energy_surface"), com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY,
             com.zeromods.core.client.EnergyRenderTypes::surfaceShader));
     com.zerotheabsolute.fieldemitters.network.NativeNetwork.initClient();
     renderers(); blockColors(); itemColors();
+    hardwareModels();
+    var mechanicalItems = new MechanicalItemRenderer();
+    for (var item : java.util.List.of(FieldEmitters.RAIL_ITEM.get(), FieldEmitters.CORNER_RAIL_ITEM.get(),
+        FieldEmitters.EMITTER_ITEM.get(), FieldEmitters.TOWER_ITEM.get()))
+      net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(item, mechanicalItems::renderByItem);
+    net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)
+        .registerReloadListener(new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener() {
+          public net.minecraft.resources.ResourceLocation getFabricId() { return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(FieldEmitters.ID, "mechanisms"); }
+          public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager) {
+            MechanicalModel.clear(); RailHardwareRenderer.clear(); HardwareQuads.clear();
+          }
+        });
+
     run(() -> FizzleNotice.receive = FizzleDeaths::receive);
     run(() -> PlayerLookup.receive = result -> { PlayerListScreen.receive(result); ManagementScreen.lookup(result); });
     run(() -> ManagementPackets.receive = ManagementScreen::receive);
@@ -29,6 +46,7 @@ public final class FieldClient implements net.fabricmc.api.ClientModInitializer 
     run(() -> ManagementPackets.receive = ManagementScreen::receive);
     run(() -> AccessPackets.receive = AccessScreen::receive);
     run(() -> FieldControls.remoteData = RemoteScreen::receive);
+    run(() -> EmitterEntity.clientUpdated = RailHardwareRenderer::updated);
     run(
         () ->
             FieldControls.open =
@@ -52,19 +70,37 @@ public final class FieldClient implements net.fabricmc.api.ClientModInitializer 
     net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(FieldEmitters.EMITTER_BE.get(), FieldRenderer::new);
   }
 
+  /** Settled hardware is meshed with its chunk; see HardwareChunks. */
+  private static void hardwareModels() {
+    var blocks = java.util.List.of(FieldEmitters.EMITTER.get(), FieldEmitters.TOWER.get(),
+        FieldEmitters.RAIL.get(), FieldEmitters.CORNER_RAIL.get());
+    var locations = new java.util.HashSet<Object>();
+    for (var block : blocks) {
+      net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(block, net.minecraft.client.renderer.RenderType.cutout());
+      for (var state : block.getStateDefinition().getPossibleStates())
+        locations.add(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state));
+    }
+    net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(plugin ->
+        plugin.modifyModelAfterBake().register((model, context) ->
+            model != null && locations.contains(context.topLevelId()) ? new HardwareBakedModel(model) : model));
+    // Sodium without a Fabric renderer cannot place custom block models; the block entity draws them.
+    HardwareChunks.supported = () -> net.fabricmc.fabric.api.renderer.v1.RendererAccess.INSTANCE.hasRenderer();
+  }
+
   public static void blockColors() {
     net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.BLOCK.register(
         (state, level, pos, index) -> {
-          if (index != 0 || level == null || pos == null) return -1;
+          // Higher indices carry the colours of the mechanical materials in the chunk mesh.
+          if (index > 0) return HardwareQuads.tint(state, index - 1);
+          if (level == null || pos == null) return -1;
           var base = EmitterBlock.base(pos, state);
           if (level.getBlockEntity(base) instanceof EmitterEntity emitter)
             return 0xFF000000 | emitter.color;
           return 0xFF52E5FF;
         },
         FieldEmitters.TOWER.get(),
-        FieldEmitters.TOWER.get(),
         FieldEmitters.EMITTER.get(),
-        FieldEmitters.RAIL.get());
+        FieldEmitters.RAIL.get(), FieldEmitters.CORNER_RAIL.get());
   }
 
   public static void itemColors() {
@@ -76,9 +112,8 @@ public final class FieldClient implements net.fabricmc.api.ClientModInitializer 
           return 0xFF000000 | (tag.contains("FieldColor") ? tag.getInt("FieldColor") : 0x52E5FF);
         },
         FieldEmitters.TOWER_ITEM.get(),
-        FieldEmitters.TOWER_ITEM.get(),
         FieldEmitters.TUNER.get(),
         FieldEmitters.EMITTER_ITEM.get(),
-        FieldEmitters.RAIL_ITEM.get());
+        FieldEmitters.RAIL_ITEM.get(), FieldEmitters.CORNER_RAIL_ITEM.get());
   }
 }

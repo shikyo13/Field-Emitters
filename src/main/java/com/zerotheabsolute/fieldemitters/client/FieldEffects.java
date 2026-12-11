@@ -30,6 +30,8 @@ public final class FieldEffects {
 
   private FieldEffects() {}
 
+  static boolean drawing() { return drawing; }
+
   static boolean defer(EmitterEntity emitter, PoseStack pose,
       BiConsumer<PoseStack, MultiBufferSource> draw) {
     if (drawing) return false;
@@ -88,7 +90,10 @@ public final class FieldEffects {
   }
 
   public static void register() {
-    WorldRenderEvents.START.register(context -> PENDING.clear());
+    WorldRenderEvents.START.register(context -> { PENDING.clear(); FieldRenderTracking.beginFrame(context.tickCounter().getGameTimeDeltaPartialTick(false)); });
+    WorldRenderEvents.AFTER_TRANSLUCENT.register(context ->
+        FieldRenderTracking.renderMissing(context.matrixStack(), context.tickCounter().getGameTimeDeltaPartialTick(false),
+            context.camera().getPosition(), context.frustum()));
     WorldRenderEvents.LAST.register(context -> render());
   }
 

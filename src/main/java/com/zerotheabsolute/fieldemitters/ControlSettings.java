@@ -18,6 +18,7 @@ public final class ControlSettings {
         : distance * 2;
   }
 
+  public boolean railCentered;
   public int sphereRadius = SphereField.DEFAULT_RADIUS;
   public boolean dome = true;
   public CardPassage cards = new CardPassage();
@@ -209,6 +210,7 @@ public final class ControlSettings {
     t.putBoolean("Visible", visible);
     t.putBoolean("Animation", animation);
     t.putInt("RailNormal", railNormal);
+    t.putBoolean("RailCentered", railCentered);
     t.putBoolean("CountItems", countItems);
     t.putInt("SensorMode", sensorMode);
     t.putInt("PulseTicks", pulseTicks);
@@ -245,6 +247,7 @@ public final class ControlSettings {
     visible = source.visible;
     animation = source.animation;
     railNormal = source.railNormal;
+    railCentered = source.railCentered;
     countItems = source.countItems;
     sensorMode = source.sensorMode;
     pulseTicks = source.pulseTicks;
@@ -325,6 +328,7 @@ public final class ControlSettings {
     s.light = t.getBoolean("Light");
     s.visible = t.getBoolean("Visible");
     s.animation = t.getBoolean("Animation");
+    s.railCentered = t.getBoolean("RailCentered");
     s.railNormal = Math.max(0, Math.min(2, t.getInt("RailNormal")));
     s.countItems = t.getBoolean("CountItems");
     s.sensorMode = Math.max(0, Math.min(2, t.getInt("SensorMode")));

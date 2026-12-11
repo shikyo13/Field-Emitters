@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Maksymalna odległość połączenia",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Maksymalny odstęp między połączonymi emiterami lub przeciwległymi szynami, w blokach. Domyślnie: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Odległość renderowania pól",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Wyświetlaj pola w tej odległości od ich granic, w blokach. Domyślnie: 128. Ograniczona do wczytanych chunków; nie zmienia działania pola.",
   "block.fieldemitters.field_emitter": "Emiter pola",
   "block.fieldemitters.field_rail": "Listwa pola",
   "block.fieldemitters.forcefield": "Pole siłowe",
-  "block.fieldemitters.projection_tower": "Wieża projekcyjna",
+  "block.fieldemitters.projection_tower": "Emiter kopuły",
   "configuration.fieldemitters.emitterCapacity": "Pojemność energetyczna emitera",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE przechowywany przez każdy emiter pola siłowego i szynę emitera pola siłowego.",
   "configuration.fieldemitters.emitterTransferRate": "Limit wejściowy energii",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "Tryb mostu ustawia pole poziomo i sprawia, że utrzymuje wszystkich, także ciebie. Wyłącza też obrażenia.",
   "screen.fieldemitters.guide.rails.step4": "Do wysokiej ściany ustaw pary szyn jedna nad drugą i wybierz pionowy kształt pola. Ustaw blokowanie dla ruchu przez ścianę.",
   "screen.fieldemitters.guide.towers.title": "Kopuły i kule",
-  "screen.fieldemitters.guide.towers.step1": "Postaw wieżę projekcyjną z siedmioma wolnymi blokami wysokości. Podłącz źródło energii do jej podstawy.",
+  "screen.fieldemitters.guide.towers.step1": "Postaw emiter kopuły z siedmioma wolnymi blokami wysokości. Podłącz źródło energii do jego podstawy.",
   "screen.fieldemitters.guide.towers.step2": "Wybierz w Połączeniach Kopułę lub Pełną kulę, a potem ustaw promień. Ten przykład pokazuje powstawanie kopuły.",
   "screen.fieldemitters.guide.towers.step3": "Kopuła sięga do czterech bloków pod wieżą, aby dotknąć ziemi. W środku można budować i się poruszać.",
   "screen.fieldemitters.guide.towers.step4": "Pełna kula sięga także pod wieżę. Wnętrze pozostaje wolne. Utrzymuj załadowane chunki z polem.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "Unieważniono %1$s kartę dla %2$s.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Świat zwykły",
   "screen.fieldemitters.dimension.minecraft.the_nether": "Nether",
-  "screen.fieldemitters.dimension.minecraft.the_end": "Kres"
+  "screen.fieldemitters.dimension.minecraft.the_end": "Kres",
+  "block.fieldemitters.corner_field_rail": "Narożna listwa pola",
+  "screen.fieldemitters.control.centered_pane": "Wyśrodkowana tafla",
+  "screen.fieldemitters.control.orientation_from_mounts": "Orientacja zależy od powierzchni mocowania.",
+  "subtitles.fieldemitters.rail_assembly": "Listwa pola rozkłada się",
+  "subtitles.fieldemitters.rail_adjust": "Listwa pola przestawia się",
+  "subtitles.fieldemitters.post_assembly": "Emiter pola składa się",
+  "subtitles.fieldemitters.tower_assembly": "Emiter kopuły składa się"
 }

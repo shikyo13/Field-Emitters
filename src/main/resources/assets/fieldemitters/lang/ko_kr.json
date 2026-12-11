@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "최대 연결 거리",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "연결된 방출기 또는 서로 마주 보는 레일 사이의 최대 거리(블록). 기본값: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "필드 렌더 거리",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "필드 경계에서 이 거리 이내의 필드를 표시합니다(블록). 기본값: 128. 불러온 청크로 제한되며 필드 작동에는 영향을 주지 않습니다.",
   "block.fieldemitters.field_emitter": "역장 방출기",
   "block.fieldemitters.field_rail": "역장 레일",
   "block.fieldemitters.forcefield": "역장",
-  "block.fieldemitters.projection_tower": "투영 타워",
+  "block.fieldemitters.projection_tower": "돔 방출기",
   "configuration.fieldemitters.emitterCapacity": "이미터 에너지 용량",
   "configuration.fieldemitters.emitterCapacity.tooltip": "각 역장 이미터 및 역장 이미터 레일에 저장된 FE.",
   "configuration.fieldemitters.emitterTransferRate": "에너지 투입 제한",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "다리 모드는 역장을 수평으로 만들고 나를 포함한 모두를 받치도록 설정합니다. 피해도 끕니다.",
   "screen.fieldemitters.guide.rails.step4": "높은 벽을 만들려면 레일 쌍을 세로로 쌓고 수직 역장 모양을 고르세요. 벽을 통과하는 움직임은 통행 차단으로 설정하세요.",
   "screen.fieldemitters.guide.towers.title": "돔과 구체",
-  "screen.fieldemitters.guide.towers.step1": "위로 7블록이 비어 있는 곳에 투영 타워을 놓으세요. 에너지원은 받침에 연결하세요.",
+  "screen.fieldemitters.guide.towers.step1": "위로 7블록이 비어 있는 곳에 돔 방출기를 놓으세요. 에너지원은 받침에 연결하세요.",
   "screen.fieldemitters.guide.towers.step2": "연결에서 돔이나 구체를 고른 뒤 반경을 설정하세요. 이 예시는 돔이 형성되는 모습입니다.",
   "screen.fieldemitters.guide.towers.step3": "돔은 땅에 닿도록 타워 아래로 최대 4블록까지 내려갑니다. 안에서 건축하고 돌아다닐 수 있습니다.",
   "screen.fieldemitters.guide.towers.step4": "구체는 타워 아래로도 뻗습니다. 내부는 비어 있습니다. 역장이 있는 청크를 로드된 상태로 유지하세요.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "%2$s의 출입증 %1$s장을 취소했습니다.",
   "screen.fieldemitters.dimension.minecraft.overworld": "오버월드",
   "screen.fieldemitters.dimension.minecraft.the_nether": "네더",
-  "screen.fieldemitters.dimension.minecraft.the_end": "디 엔드"
+  "screen.fieldemitters.dimension.minecraft.the_end": "디 엔드",
+  "block.fieldemitters.corner_field_rail": "모서리 역장 레일",
+  "screen.fieldemitters.control.centered_pane": "중앙 배치",
+  "screen.fieldemitters.control.orientation_from_mounts": "방향은 레일의 부착면에 따라 결정됩니다.",
+  "subtitles.fieldemitters.rail_assembly": "역장 레일이 펼쳐짐",
+  "subtitles.fieldemitters.rail_adjust": "역장 레일이 조정됨",
+  "subtitles.fieldemitters.post_assembly": "역장 방출기가 조립됨",
+  "subtitles.fieldemitters.tower_assembly": "돔 방출기가 조립됨"
 }

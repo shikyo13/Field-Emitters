@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 /** Read-only dioramas share the placed models and the gameplay field renderer. */
 final class FieldTutorialScenes {
   private static final int WIDTH = 480, HEIGHT = 180;
-  private static final int SPAN = 8, POST_HEIGHT = 5;
+  private static final int SPAN = 8;
   private static final float WALL_SCALE = 22, DOME_SCALE = 9;
   private static final float TICKS_PER_SECOND = 20;
   private static final int SETTLED_TICKS = 100;
@@ -57,10 +57,14 @@ final class FieldTutorialScenes {
       case "blocking", "directions", "age", "items", "cards", "checkpoint" -> WALK_START_SECONDS + WALK_DURATION_SECONDS;
       case "sensor" -> WALK_START_SECONDS + WALK_DURATION_SECONDS + (step == 2 ? .25 : 0);
       case "damage" -> DAMAGE_END_SECONDS;
-      case "rails" -> step == 2 ? WALK_START_SECONDS + WALK_DURATION_SECONDS : 0;
+      case "rails" -> step == 0 ? HardwareAssembly.duration("field-rail") / TICKS_PER_SECOND
+          : step == 2 ? WALK_START_SECONDS + WALK_DURATION_SECONDS : 0;
       case "formations" -> PlanarProjection.DURATION_TICKS / TICKS_PER_SECOND;
-      case "setup", "terrain" -> step == 1 ? PlanarProjection.DURATION_TICKS / TICKS_PER_SECOND : 0;
-      case "towers" -> step == 1 ? SphereField.FORMATION_TICKS / TICKS_PER_SECOND : 0;
+      case "setup" -> step == 0 ? HardwareAssembly.duration("field-emitter") / TICKS_PER_SECOND
+          : step == 1 ? PlanarProjection.DURATION_TICKS / TICKS_PER_SECOND : 0;
+      case "terrain" -> step == 1 ? PlanarProjection.DURATION_TICKS / TICKS_PER_SECOND : 0;
+      case "towers" -> step == 0 ? HardwareAssembly.duration("dome-emitter") / TICKS_PER_SECOND
+          : step == 1 ? SphereField.FORMATION_TICKS / TICKS_PER_SECOND : 0;
       case "trouble" -> step == 3 ? SHUTDOWN_START_SECONDS + FieldShutdown.DURATION_TICKS / TICKS_PER_SECOND : 0;
       default -> 0;
     };
@@ -109,7 +113,6 @@ final class FieldTutorialScenes {
         tower.controls.dome = step != 3;
         tower.transition = 0;
         tower.controls.visible = step > 0;
-        structure(graphics, tower);
         fields.add(tower);
       } else if (chapter.equals("rails")) {
         rails(graphics, fields, bridge, step, active, local);
@@ -131,8 +134,6 @@ final class FieldTutorialScenes {
         }
         left.powered = right.powered = active && !shutdown;
         left.transition = right.transition = shutdown ? (long) (SHUTDOWN_START_SECONDS * TICKS_PER_SECOND) : 0;
-        structure(graphics, left);
-        structure(graphics, right);
         fields.add(left);
         fields.add(right);
         details(graphics, chapter, step, local, left, fields);
@@ -142,8 +143,20 @@ final class FieldTutorialScenes {
       boolean forming = chapter.equals("setup") && step == 1 || dome && step == 1
           || chapter.equals("formations") || chapter.equals("terrain") && step == 1 || chapter.equals("trouble");
       float clock = ticks + (forming ? 0 : SETTLED_TICKS);
+      boolean placing = step == 0 && (chapter.equals("setup") || chapter.equals("rails") || dome);
+      float previewClock = placing ? ticks : active ? clock : 200;
       for (var emitter : fields) {
         emitter.network = fields;
+        if (placing) emitter.placedAt = 0;
+        pose.pushPose();
+        try {
+          var pos = emitter.getBlockPos();
+          pose.translate(pos.getX(), pos.getY(), pos.getZ());
+          FIELDS.renderPreviewHardware(emitter, previewClock, pose, graphics.bufferSource());
+        } finally { pose.popPose(); }
+      }
+      graphics.flush();
+      for (var emitter : fields) {
         if (!forming && !emitter.impactWaves.isEmpty()) {
           var waves = new ArrayList<FieldImpacts.Wave>();
           for (var wave : emitter.impactWaves)
@@ -155,7 +168,7 @@ final class FieldTutorialScenes {
         try {
           var pos = emitter.getBlockPos();
           pose.translate(pos.getX(), pos.getY(), pos.getZ());
-          FIELDS.renderPreview(emitter, active ? clock : 200, pose, graphics.bufferSource());
+          FIELDS.renderPreview(emitter, previewClock, pose, graphics.bufferSource());
         } finally { pose.popPose(); }
       }
       graphics.flush();
@@ -176,18 +189,6 @@ final class FieldTutorialScenes {
     return emitter;
   }
 
-  private void structure(GuiGraphics g, EmitterEntity emitter) {
-    var state = emitter.getBlockState();
-    var pos = emitter.getBlockPos();
-    int height = emitter.isTower() ? TowerBlock.HEIGHT : POST_HEIGHT;
-    for (int section = 0; section < height; section++) {
-      var part = emitter.isTower() ? state.setValue(TowerBlock.SECTION, section)
-          : state.setValue(EmitterBlock.SECTION, section);
-      part = part.setValue(emitter.isTower() ? TowerBlock.ACTIVE : EmitterBlock.ACTIVE, emitter.powered);
-      block(g, part, pos.getX(), pos.getY() + section, pos.getZ());
-    }
-  }
-
   private void rails(GuiGraphics g, List<EmitterEntity> fields, boolean bridge, int step, boolean active, float local) {
     int strips = step == 0 ? 1 : 3;
     platform(g, -1, 0, -2, 4);
@@ -199,11 +200,11 @@ final class FieldTutorialScenes {
         var rail = emitter(new BlockPos(x, y, z), FieldEmitters.RAIL.get().defaultBlockState()
             .setValue(RailBlock.FACING, x == 0 ? Direction.EAST : Direction.WEST)
             .setValue(RailBlock.ACTIVE, active), active);
+        rail.controls.railNormal = (bridge ? Direction.Axis.Y : Direction.Axis.Z).ordinal();
         int[] ground = new int[SPAN + 1];
         Arrays.fill(ground, y);
         if (x == 0) rail.links = List.of(new EmitterEntity.Link(new BlockPos(SPAN, y, z), 1, 0,
             ground, 0, bridge ? Direction.Axis.Y : Direction.Axis.Z, true, null));
-        block(g, rail.getBlockState(), x, y, z);
         fields.add(rail);
       }
     }
@@ -230,7 +231,6 @@ final class FieldTutorialScenes {
         back.links = List.of(x == 0
             ? new EmitterEntity.Link(new BlockPos(SPAN, 0, -3), 1, 0, ground)
             : new EmitterEntity.Link(new BlockPos(SPAN, 0, 0), 0, 1, ground));
-        structure(g, back);
         fields.add(back);
       }
       var side = new EmitterEntity.Link(new BlockPos(0, 0, -3), 0, -1, new int[4]);

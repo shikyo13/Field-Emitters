@@ -66,6 +66,8 @@ final class NetworkSettings {
         groups.computeIfAbsent(e.managedNetwork, key -> new ArrayList<>()).add(e);
     for (var entry : groups.entrySet()) {
       var members = entry.getValue();
+      int planes = RailGeometry.planeMask(members);
+      for (var member : members) member.railPlanes = planes;
       if (members.size() == 1 && members.get(0).adoptPending
           && !saved.containsKey(members.get(0).getBlockPos())) continue;
       // Legacy saves have no revision. Prefer an established member, then placement order.
@@ -81,9 +83,13 @@ final class NetworkSettings {
         if (!e.adoptPending && e.settingsRevision > chosen.getLong("Revision"))
           chosen = snapshot(e);
       }
+      chosen = chosen.copy();
       if (chosen.getLong("Revision") == 0) chosen.putLong("Revision", 1);
+      if (constrain(chosen, planes)) chosen.putLong("Revision", chosen.getLong("Revision") + 1);
       store(level, entry.getKey(), chosen);
-      for (var e : members) apply(e, chosen);
+      boolean changed = false;
+      for (var e : members) changed |= apply(e, chosen);
+      if (changed) FieldGroupUpdates.send(members);
     }
   }
 
@@ -109,11 +115,18 @@ final class NetworkSettings {
     return a.getLong("Origin") <= b.getLong("Origin") ? a : b;
   }
 
-  private static void apply(EmitterEntity e, CompoundTag tag) {
+  private static boolean constrain(CompoundTag tag, int planes) {
+    var settings = ControlSettings.load(tag.getCompound("Controls"));
+    if (!RailGeometry.constrain(settings, planes)) return false;
+    tag.put("Controls", settings.save());
+    return true;
+  }
+
+  private static boolean apply(EmitterEntity e, CompoundTag tag) {
     boolean changed = !e.presetId.equals(tag.getString("Preset")) || e.presetLocked != tag.getBoolean("PresetLocked") || e.adoptPending || e.settingsRevision != tag.getLong("Revision")
         || e.color != tag.getInt("Color") || e.enabled != tag.getBoolean("Enabled")
         || !e.controls.save().equals(tag.getCompound("Controls"));
-    if (!changed) return;
+    if (!changed) return false;
     e.presetId = tag.getString("Preset");
     e.presetLocked = tag.getBoolean("PresetLocked");
     if (e.presetLocked) e.overrides.clear();
@@ -126,6 +139,7 @@ final class NetworkSettings {
     e.passages.clear();
     e.getLevel().updateNeighborsAt(e.getBlockPos(), e.getBlockState().getBlock());
     e.sync();
+    return true;
   }
 
   /** Called after an authorized edit; update the durable copy before another chunk can load. */
@@ -135,9 +149,13 @@ final class NetworkSettings {
         parts.stream().mapToLong(e -> e.settingsRevision).max().orElse(0) + 1);
     seed.settingsRevision = revision;
     var tag = snapshot(seed);
+    int planes = RailGeometry.planeMask(parts);
+    constrain(tag, planes);
+    for (var e : parts) e.railPlanes = planes;
     if (seed.managedNetwork != null) store(level, seed.managedNetwork, tag);
     for (var e : parts) apply(e, tag);
     seed.sync();
+    FieldGroupUpdates.send(parts);
     ManagedFields.dirty(level);
   }
 }
