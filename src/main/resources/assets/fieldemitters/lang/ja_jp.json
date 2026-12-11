@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "最大接続距離",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "接続するエミッターや向かい合うレールの最大間隔（ブロック）。初期値：20。",
+  "configuration.fieldemitters.fieldRenderDistance": "フィールドの描画距離",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "フィールドの境界からこの距離以内を描画します（ブロック）。初期値：128。読み込み済みチャンク内に限られ、フィールドの動作には影響しません。",
   "block.fieldemitters.field_emitter": "フィールドエミッター",
   "block.fieldemitters.field_rail": "フィールドレール",
   "block.fieldemitters.forcefield": "フォースフィールド",
-  "block.fieldemitters.projection_tower": "投影タワー",
+  "block.fieldemitters.projection_tower": "ドームエミッター",
   "configuration.fieldemitters.emitterCapacity": "エミッターのエネルギー容量",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE は、各フォース フィールド エミッターおよびフォース フィールド エミッター レールによって格納されます。",
   "configuration.fieldemitters.emitterTransferRate": "エネルギー入力限界",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "ブリッジモードはフィールドを水平にし、あなたを含む全員を支えるよう設定します。ダメージもオフにします。",
   "screen.fieldemitters.guide.rails.step4": "高い壁にするにはレールのペアを縦に積み、フィールドの形状を垂直にします。壁を通る移動には通行制御を設定してください。",
   "screen.fieldemitters.guide.towers.title": "ドームと球体",
-  "screen.fieldemitters.guide.towers.step1": "上に7ブロックの空きがある場所に投影タワーを置きます。エネルギー源は土台に接続します。",
+  "screen.fieldemitters.guide.towers.step1": "上に7ブロックの空きがある場所にドームエミッターを置きます。エネルギー源は土台に接続します。",
   "screen.fieldemitters.guide.towers.step2": "「接続」でドームまたは球体を選び、半径を設定します。この例ではドームが展開します。",
   "screen.fieldemitters.guide.towers.step3": "ドームは地面に届くよう、タワーの最大4ブロック下まで伸びます。中で建築や移動ができます。",
   "screen.fieldemitters.guide.towers.step4": "球体はタワーの下にも広がります。内部は空いたままです。フィールドを含むチャンクを読み込んだままにしてください。",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "%2$s のカードを %1$s 枚無効にしました。",
   "screen.fieldemitters.dimension.minecraft.overworld": "オーバーワールド",
   "screen.fieldemitters.dimension.minecraft.the_nether": "ネザー",
-  "screen.fieldemitters.dimension.minecraft.the_end": "ジ・エンド"
+  "screen.fieldemitters.dimension.minecraft.the_end": "ジ・エンド",
+  "block.fieldemitters.corner_field_rail": "コーナーフィールドレール",
+  "screen.fieldemitters.control.centered_pane": "中央に配置",
+  "screen.fieldemitters.control.orientation_from_mounts": "向きはレールの取り付け面で決まります。",
+  "subtitles.fieldemitters.rail_assembly": "フィールドレールが展開する",
+  "subtitles.fieldemitters.rail_adjust": "フィールドレールが動く",
+  "subtitles.fieldemitters.post_assembly": "フィールドエミッターが組み上がる",
+  "subtitles.fieldemitters.tower_assembly": "ドームエミッターが組み上がる"
 }

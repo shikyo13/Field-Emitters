@@ -30,11 +30,12 @@ public final class FieldLoot extends LootTableProvider {
     protected void generate() {
       dropSelf(FieldEmitters.EMITTER.get());
       dropSelf(FieldEmitters.RAIL.get());
+      dropSelf(FieldEmitters.CORNER_RAIL.get());
     }
 
     @Override
     protected Iterable<Block> getKnownBlocks() {
-      return List.of(FieldEmitters.EMITTER.get(), FieldEmitters.RAIL.get());
+      return List.of(FieldEmitters.EMITTER.get(), FieldEmitters.RAIL.get(), FieldEmitters.CORNER_RAIL.get());
     }
   }
 }

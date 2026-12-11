@@ -1,4 +1,4 @@
-# Access, checkpoints and projection towers
+# Access, checkpoints and dome emitters
 
 ## Who can manage a field?
 
@@ -6,7 +6,7 @@ New networks are private. Open **Access → Field management** to add a Minecraf
 
 Managers can change field settings. Only the owner and server operators can change the management list or public/private setting. Public management lets any player configure the field. Passage cards never grant management rights. Emitters owned by different players do not automatically join the same network.
 
-This protects configuration, not the surrounding land. Emitters remain mineable at their previous hardness. Posts, surface rails and projection towers resist explosions and mob destruction.
+This protects configuration, not the surrounding land. Emitters remain mineable at their previous hardness. Posts, surface rails and dome emitters resist explosions and mob destruction.
 
 ## Access cards
 
@@ -49,9 +49,9 @@ Without overflow drops, storage checkpoints hold the player until the remaining 
 
 Alerts share the emitter's normal redstone output and pulse-duration setting. They work with the normal sensor disabled or in counting/occupancy modes. An occupancy signal already holding the output high will keep it high; it cannot provide a separate electrical pulse edge at the same time. Stacked rails share their root's contact record and output, avoiding repeated alerts from adjacent rail sections.
 
-## Projection towers
+## Dome emitters
 
-A projection tower occupies seven blocks vertically. Place it where all seven spaces are clear. Its GUI offers dome or full-sphere geometry and a radius from 8 to 24 blocks. Domes extend up to four blocks below the base, meeting solid terrain within that reach. A full sphere extends below the base; the entire sphere must fit within world height and loaded chunks. The tower never force-loads chunks.
+A dome emitter occupies seven blocks vertically. Place it where all seven spaces are clear. Its GUI offers dome or full-sphere geometry and a radius from 8 to 24 blocks. Domes extend up to four blocks below the base, meeting solid terrain within that reach. A full sphere extends below the base; the entire sphere must fit within world height and loaded chunks. The tower never force-loads chunks.
 
 In **Appearance → Projection**, choose one of six four-second startup animations:
 

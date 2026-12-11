@@ -9,11 +9,13 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraftforge.event.TickEvent;
 
 public final class FieldNetwork {
-  private static final int MAX_LINK_DISTANCE = 20;
   private static final Map<Level, Set<BlockPos>> KNOWN = new WeakHashMap<>();
+  private static final Set<Level> TOPOLOGY_DIRTY = Collections.newSetFromMap(new WeakHashMap<>());
+  private static final Map<Level, Set<BlockPos>> SIMULATING = new WeakHashMap<>();
 
   public static void add(EmitterEntity e) {
-    KNOWN.computeIfAbsent(e.getLevel(), k -> new HashSet<>()).add(e.getBlockPos());
+    if (KNOWN.computeIfAbsent(e.getLevel(), k -> new HashSet<>()).add(e.getBlockPos()))
+      TOPOLOGY_DIRTY.add(e.getLevel());
   }
 
   public static List<EmitterEntity> connected(EmitterEntity seed) {
@@ -45,9 +47,36 @@ public final class FieldNetwork {
     List<EmitterEntity> result = new ArrayList<>();
     var set = KNOWN.get(l);
     if (set == null) return result;
-    set.removeIf(p -> !l.hasChunkAt(p) || !(l.getBlockEntity(p) instanceof EmitterEntity));
-    for (var p : set) if (l.getBlockEntity(p) instanceof EmitterEntity e) result.add(e);
+    var active = new HashSet<BlockPos>();
+    for (var iterator = set.iterator(); iterator.hasNext();) {
+      var p = iterator.next();
+      if (!l.hasChunkAt(p)) { iterator.remove(); continue; }
+      if (l instanceof ServerLevel server
+          && !server.getChunkSource().isPositionTicking(net.minecraft.world.level.ChunkPos.asLong(p))) continue;
+      if (l.getBlockEntity(p) instanceof EmitterEntity e) result.add(e);
+      else iterator.remove();
+    }
+    if (l instanceof ServerLevel server) {
+      // Chunk loading is incremental. Retain the saved group until its connections can be
+      // evaluated together, rather than treating an unloaded partner as a removed block.
+      var waiting = new HashSet<BlockPos>();
+      var available = new HashSet<BlockPos>();
+      result.forEach(e -> available.add(e.getBlockPos()));
+      for (var e : result)
+        if (waitingForEmitter(server, e.root, available)
+            || e.links.stream().anyMatch(link -> waitingForEmitter(server, link.target(), available)))
+          waiting.add(e.root);
+      result.removeIf(e -> waiting.contains(e.root));
+    }
+    result.forEach(e -> active.add(e.getBlockPos()));
+    if (!active.equals(SIMULATING.put(l, active))) TOPOLOGY_DIRTY.add(l);
     return result;
+  }
+
+  private static boolean waitingForEmitter(ServerLevel level, BlockPos pos, Set<BlockPos> available) {
+    if (!level.getChunkSource().isPositionTicking(net.minecraft.world.level.ChunkPos.asLong(pos))) return true;
+    // A ticking chunk can precede its block entities' onLoad callbacks by one tick.
+    return !available.contains(pos) && level.getBlockEntity(pos) instanceof EmitterEntity;
   }
 
   private static List<EmitterEntity> neighbors(EmitterEntity a, List<EmitterEntity> all) {
@@ -76,14 +105,14 @@ public final class FieldNetwork {
   /** The closest post in one direction, preferring the closest height when posts are stacked. */
   private static EmitterEntity nearest(EmitterEntity a, List<EmitterEntity> all, Direction d) {
     EmitterEntity best = null;
-    int distance = MAX_LINK_DISTANCE + 1, rise = Integer.MAX_VALUE;
+    int distance = FieldConfig.maxConnectionDistance() + 1, rise = Integer.MAX_VALUE;
     for (var b : all) {
       if (b == a || b.isTower() || b.isRail() || !Objects.equals(a.owner, b.owner)) continue;
       int x = b.getBlockPos().getX() - a.getBlockPos().getX(),
           z = b.getBlockPos().getZ() - a.getBlockPos().getZ(),
           dy = Math.abs(b.getBlockPos().getY() - a.getBlockPos().getY());
       int n = x * d.getStepX() + z * d.getStepZ();
-      if (n <= 0 || n > MAX_LINK_DISTANCE || x != n * d.getStepX() || z != n * d.getStepZ() || dy > 8) continue;
+      if (n <= 0 || n > FieldConfig.maxConnectionDistance() || x != n * d.getStepX() || z != n * d.getStepZ() || dy > 8) continue;
       if (n < distance || (n == distance && dy < rise)) {
         best = b;
         distance = n;
@@ -132,22 +161,27 @@ public final class FieldNetwork {
   }
 
   private static EmitterEntity.Link trace(EmitterEntity a, EmitterEntity b) {
+    if (!HardwareAssembly.ready(a) || !HardwareAssembly.ready(b)) return null;
     var p = a.getBlockPos();
     var t = b.getBlockPos();
     if (a.isRail()) {
-      var face = a.getBlockState().getValue(RailBlock.FACING);
+      var delta = t.subtract(p);
+      var face = Direction.getNearest(delta.getX(), delta.getY(), delta.getZ());
+      if (!RailGeometry.ports(a.getBlockState()).contains(face)) return null;
       int n =
           Math.abs(t.getX() - p.getX())
               + Math.abs(t.getY() - p.getY())
               + Math.abs(t.getZ() - p.getZ());
-      if (b.getBlockState().getValue(RailBlock.FACING) != face.getOpposite()) return null;
+      if (!t.equals(p.relative(face, n))
+          || !RailGeometry.ports(b.getBlockState()).contains(face.getOpposite())) return null;
+      // A rail must not bridge unloaded chunks and leave an active field with collision holes.
+      for (int i = 0; i <= n; i++)
+        if (!a.getLevel().hasChunkAt(p.relative(face, i))) return null;
       int[] heights = new int[n + 1];
       for (int i = 0; i <= n; i++) heights[i] = p.getY() + face.getStepY() * i;
-      var normal = Direction.Axis.values()[a.controls.railNormal];
-      if (normal == face.getAxis())
-        normal = face.getAxis() == Direction.Axis.Z ? Direction.Axis.X : Direction.Axis.Z;
+      var normal = RailGeometry.normal(a.controls, a.getBlockState(), face);
       return new EmitterEntity.Link(
-          t, face.getStepX(), face.getStepZ(), heights, face.getStepY(), normal, true, null);
+          t, face.getStepX(), face.getStepZ(), heights, face.getStepY(), normal, true, null, a.controls.railCentered);
     }
     int dx = Integer.signum(t.getX() - p.getX()),
         dz = Integer.signum(t.getZ() - p.getZ()),
@@ -201,7 +235,7 @@ public final class FieldNetwork {
       if (now % 20 == 0) e.sync();
       if (e.powered && now - e.transition <= com.zeromods.core.animation.PlanarProjection.DURATION_TICKS + 2 && now % 2 == 0) updateLights(l, e, true);
     }
-    if (now % 10 == 0)
+    if (TOPOLOGY_DIRTY.remove(l) || now % 10 == 0)
       rebuild(
           l, all,
           now); // Energy consumption is per tick, topology work is bounded to twice per second.
@@ -225,7 +259,7 @@ public final class FieldNetwork {
           network.stream()
               .anyMatch(
                   e ->
-                      e.enabled
+                      e.enabled && HardwareAssembly.ready(e)
                           && (e.isTower() ? SphereField.loaded(e) : e.links.stream().anyMatch(link -> link.rail() || link.length() > 1)));
       boolean on = hasField && allowed && stored >= demand;
       if (on) {
@@ -237,8 +271,10 @@ public final class FieldNetwork {
             if (remaining == 0) break;
           }
       }
+      var animationChanges = RailActivation.update(network, on, now);
+      boolean groupChanged = !animationChanges.isEmpty();
       for (var e : network) {
-        boolean active = on && e.enabled;
+        boolean active = on && e.enabled && HardwareAssembly.ready(e);
         String status = !e.enabled ? "field_switched_off"
             : !hasField ? "no_connected_field"
             : stored < demand ? "not_enough_energy_needs_fe_t"
@@ -249,16 +285,18 @@ public final class FieldNetwork {
         e.networkEnergy = stored;
         e.networkDemand = demand;
         e.networkCapacity = capacity;
-        if (statusChanged && active == e.powered) e.sync();
+        if ((statusChanged || animationChanges.contains(e)) && active == e.powered) e.sync();
         if (active != e.powered) {
           e.powered = active;
           FieldAutomation.emit("powerChanged", e, null, null, active ? 1 : 0);
-          e.transition = now;
+          if (!e.isRail() || e.railFormationTicks <= 0) e.transition = now;
+          groupChanged = true;
           e.sync();
           updateLights(l, e, active);
           FieldSounds.play(l, e, net.minecraft.world.phys.Vec3.atCenterOf(e.getBlockPos()), active ? 0 : 1);
         }
       }
+      if (groupChanged) FieldGroupUpdates.send(network);
     }
   }
 
@@ -298,6 +336,7 @@ public final class FieldNetwork {
     // One adjacency pass per rebuild, shared by the enclosure test and the link pass below.
     Map<BlockPos, List<EmitterEntity>> adjacency = new HashMap<>(all.size());
     for (var e : all) adjacency.put(e.getBlockPos(), neighbors(e, all, true));
+    var panels = RailPanels.find(all, adjacency);
     Map<BlockPos, GroupGeometry> geometry = new HashMap<>(all.size());
     // The root is the lowest position in the group, never the post that happens to hold energy or
     // a redstone signal. Detection output, checkpoint storage and the formation origin therefore
@@ -305,7 +344,8 @@ public final class FieldNetwork {
     Set<BlockPos> grouped = new HashSet<>();
     for (var seed : all) {
       if (grouped.contains(seed.getBlockPos())) continue;
-      var network = connected(seed);
+      var network = com.zeromods.core.network.NetworkTraversal.connected(seed,
+          e -> e.getBlockPos(), e -> adjacency.getOrDefault(e.getBlockPos(), List.of()));
       for (var member : network) member.network = network;
       var source =
           network.stream()
@@ -351,12 +391,16 @@ public final class FieldNetwork {
     for (var e : all) {
       if(e.isTower()){SphereField.rebuild(l,e);updateLights(l,e,e.powered);continue;}
       List<EmitterEntity.Link> links = new ArrayList<>();
+      if (panels.panels().containsKey(e.getBlockPos())) links.add(panels.panels().get(e.getBlockPos()));
       if (e.enabled)
         for (var other : adjacency.getOrDefault(e.getBlockPos(), List.of())) {
           // The lower position always owns the link, so its detection output and checkpoint
           // storage never migrate to the other end.
-          if (other.enabled && e.getBlockPos().asLong() < other.getBlockPos().asLong()) {
+          if (other.enabled && e.getBlockPos().asLong() < other.getBlockPos().asLong()
+              && !panels.covers(e.getBlockPos(), other.getBlockPos())) {
             var link = trace(e, other);
+            if (link != null && link.rail() && !RailGeometry.aligned(e, other,
+                Direction.getNearest(link.dx(), link.dy(), link.dz()))) continue;
             if (link != null) links.add(link);
           }
         }
@@ -379,6 +423,7 @@ public final class FieldNetwork {
                   link ->
                       (link.length() + (link.rail() ? 1 : -1))
                           * link.height()
+                          * link.width()
                           * FieldConfig.energyPerCell())
               .sum();
       Set<BlockPos> next = new HashSet<>();
@@ -386,18 +431,14 @@ public final class FieldNetwork {
       int clearedPlants = 0;
       if (e.powered || now - e.transition < FieldShutdown.DURATION_TICKS)
       for (var link : links)
-        for (int i = 1; i < link.length(); i++) {
-          for (int h = 0; h < link.height(); h++) {
-            BlockPos p =
-                new BlockPos(
-                    e.getBlockPos().getX() + link.dx() * i,
-                    link.ground()[i] + h,
-                    e.getBlockPos().getZ() + link.dz() * i);
+        for (int i = link.rail() ? 0 : 1; i < link.length() + (link.rail() ? 1 : 0); i++) {
+          for (int h = 0; h < (link.rail() ? link.width() : link.height()); h++) {
+            BlockPos p = link.cell(e.getBlockPos(), i, h);
             if (!l.hasChunkAt(p)) continue;
             var state = l.getBlockState(p);
             FieldVegetation.Parked parked = null;
             if (e.powered
-                && now - e.transition >= e.controls.linkFormationTicks(i)
+                && now - e.transition >= e.formationTicks(link, i, h)
                 && FieldVegetation.canPark(l, p, state)) {
               parked = FieldVegetation.lift(l, p, state,
                   clearedPlants < FieldVegetation.EFFECTS_PER_REBUILD);
@@ -413,7 +454,7 @@ public final class FieldNetwork {
                       .get()
                       .defaultBlockState()
                       .setValue(FieldBlock.X_AXIS, link.dx() != 0)
-                      .setValue(FieldBlock.LIT, e.powered && e.controls.light && l.getGameTime()-e.transition >= e.controls.linkFormationTicks(i)),
+                      .setValue(FieldBlock.LIT, e.powered && e.controls.light && l.getGameTime()-e.transition >= e.formationTicks(link, i, h)),
                   parked == null ? 3 : FieldVegetation.QUIET);
               if (l.getBlockEntity(p) instanceof FieldCell cell) {
                 cell.source = e.getBlockPos();
@@ -474,7 +515,18 @@ public final class FieldNetwork {
             Math.abs(p.getX() - e.getBlockPos().getX())
                 + Math.abs(p.getZ() - e.getBlockPos().getZ())
                 + (e.isRail() ? Math.abs(p.getY() - e.getBlockPos().getY()) : 0);
-        boolean lit = active && e.controls.light && l.getGameTime() - e.transition >= (e.isTower()?SphereField.FORMATION_TICKS:e.controls.linkFormationTicks(distance));
+        int formation = e.isTower() ? SphereField.FORMATION_TICKS : e.controls.linkFormationTicks(distance);
+        if (e.isRail()) {
+          formation = Integer.MAX_VALUE;
+          for (var link : e.links) {
+            int along = (p.getX()-e.getBlockPos().getX())*link.dx()
+                + (p.getY()-e.getBlockPos().getY())*link.dy()
+                + (p.getZ()-e.getBlockPos().getZ())*link.dz();
+            if (along >= 0 && along <= link.length() && link.containsCell(e.getBlockPos(), p, along))
+              formation = Math.min(formation, e.formationTicks(link, along, net.minecraft.world.phys.Vec3.atCenterOf(p)));
+          }
+        }
+        boolean lit = active && e.controls.light && l.getGameTime() - e.transition >= formation;
         l.setBlock(p, state.setValue(FieldBlock.LIT, lit), 3);
       }
     }
@@ -502,7 +554,9 @@ public final class FieldNetwork {
                   .subtract(sourceOrigin)
                   .dot(new net.minecraft.world.phys.Vec3(link.dx(), link.dy(), link.dz()));
           int index = Math.max(0, Math.min(link.length(), (int) Math.floor(u + .5)));
-          var cell = link.cell(source.getBlockPos(), index, 0);
+          int cross = link.crossIndex(source.getBlockPos(), center);
+          if (cross < 0 || cross >= link.width()) continue;
+          var cell = link.cell(source.getBlockPos(), index, cross);
           var shape = FieldBlock.collision(source, entity, cell, center);
           if (shape.isEmpty()
               || !shape.bounds().move(cell).inflate(.06).intersects(space.local(entity.getBoundingBox())))
@@ -599,33 +653,27 @@ public final class FieldNetwork {
       EmitterEntity a, List<EmitterEntity> all, boolean includeDisabled) {
     var found = new ArrayList<EmitterEntity>();
     if (!includeDisabled && !a.enabled) return found;
-    var face = a.getBlockState().getValue(RailBlock.FACING);
-    for (var b : all) {
-      if (!Objects.equals(a.owner, b.owner) || !b.isRail() || !includeDisabled && !b.enabled || a == b)
-        continue;
-      var delta = b.getBlockPos().subtract(a.getBlockPos());
-      int n =
-          delta.getX() * face.getStepX()
-              + delta.getY() * face.getStepY()
-              + delta.getZ() * face.getStepZ();
-      if (n == 0
-          && a.getBlockPos().distManhattan(b.getBlockPos()) == 1
-          && b.getBlockState().getValue(RailBlock.FACING) == face) found.add(b);
+    for (var face : RailGeometry.ports(a.getBlockState())) {
+      for (var b : all) {
+        if (!Objects.equals(a.owner, b.owner) || !b.isRail() || !includeDisabled && !b.enabled || a == b)
+          continue;
+        var delta = b.getBlockPos().subtract(a.getBlockPos());
+        int n = delta.getX() * face.getStepX() + delta.getY() * face.getStepY() + delta.getZ() * face.getStepZ();
+        if (n == 0 && a.getBlockPos().distManhattan(b.getBlockPos()) == 1
+            && RailGeometry.ports(b.getBlockState()).contains(face) && !found.contains(b)) found.add(b);
+      }
+      var best = nearestOpposing(a, all, includeDisabled, face);
+      if (best != null && nearestOpposing(best, all, includeDisabled, face.getOpposite()) == a
+          && trace(a, best) != null && !found.contains(best)) found.add(best);
     }
-    // Facing rails link only when they choose each other. Without this, three rails in a line can
-    // give one rail a span that reaches past its neighbour, so the same group looks different
-    // depending on which rail it is traversed from and its power can oscillate.
-    var best = nearestOpposing(a, all, includeDisabled);
-    if (best != null && nearestOpposing(best, all, includeDisabled) == a) found.add(best);
     return found;
   }
 
-  /** The closest rail facing this one head on, within the twenty block span. */
+  /** The closest rail facing this one head on, within the configured connection distance. */
   private static EmitterEntity nearestOpposing(
-      EmitterEntity a, List<EmitterEntity> all, boolean includeDisabled) {
-    var face = a.getBlockState().getValue(RailBlock.FACING);
+      EmitterEntity a, List<EmitterEntity> all, boolean includeDisabled, Direction face) {
     EmitterEntity best = null;
-    int distance = MAX_LINK_DISTANCE + 1;
+    int distance = FieldConfig.maxConnectionDistance() + 1;
     for (var b : all) {
       if (!Objects.equals(a.owner, b.owner) || !b.isRail() || !includeDisabled && !b.enabled || a == b)
         continue;
@@ -638,7 +686,7 @@ public final class FieldNetwork {
           && n < distance
           && delta.equals(
               new BlockPos(face.getStepX() * n, face.getStepY() * n, face.getStepZ() * n))
-          && b.getBlockState().getValue(RailBlock.FACING) == face.getOpposite()) {
+          && RailGeometry.ports(b.getBlockState()).contains(face.getOpposite())) {
         best = b;
         distance = n;
       }
@@ -660,7 +708,7 @@ public final class FieldNetwork {
   private static String signature(List<EmitterEntity.Link> links) {
     StringBuilder s = new StringBuilder();
     for (var link : links)
-      s.append(link.target()).append(Arrays.toString(link.ground())).append(link.inward());
+      s.append(link.target()).append(Arrays.toString(link.ground())).append(link.inward()).append(link.normal()).append(link.centered()).append(link.width()).append(link.acrossSign());
     return s.toString();
   }
 }

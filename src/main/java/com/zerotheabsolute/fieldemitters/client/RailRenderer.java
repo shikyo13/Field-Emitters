@@ -9,80 +9,104 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class RailRenderer {
-  // The rail lens projects 3.5 model pixels from its mounting face.
-  private static final float RAIL_DEPTH = 3.5f / 16;
-  private static final float FIELD_START = -.5f + RAIL_DEPTH;
+  private static final float FIELD_START = RailBeamGeometry.START;
 
   private static float fieldEnd(EmitterEntity.Link link) {
-    return link.length() + .5f - RAIL_DEPTH;
+    return RailBeamGeometry.end(link);
   }
 
   public static void render(
       EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
     if (!e.controls.visible) return;
     float age = FieldRenderClock.time(e, partial) - e.transition;
+    float reveal = RailActivation.progress(e, FieldRenderClock.time(e, partial));
     var v = buffers.getBuffer(FieldRenderType.ENERGY);
-    var m = pose.last().pose();
-    for (var l : e.links) {
-      float end =
-          e.powered
-              ? Math.min(fieldEnd(l), age / 2)
-              : FIELD_START + (fieldEnd(l) - FIELD_START) * FieldShutdown.remaining(age);
+    for (var link : e.links) {
+      var l = RailBeamGeometry.materialLink(e, link);
+      var surface = RailBeamGeometry.surface(e, l, FieldRenderClock.time(e, partial));
+      var m = new Matrix4f(pose.last().pose());
+      float end = FIELD_START + (fieldEnd(l) - FIELD_START) * reveal;
       if (e.controls.formation != 0) end = fieldEnd(l);
-      if (end <= FIELD_START || FieldPattern.progress(e, age) <= 0) continue;
+      boolean symmetric = e.controls.formation == 0 && RailFormation.symmetric(e, link);
+      var regions = symmetric ? RailFormation.regions(l.length(), l.width(), reveal)
+          : java.util.List.of(new RailFormation.Region(FIELD_START, end, -.5f, l.width() - .5f));
+      for (var region : regions) renderRegion(e, l, surface, age, partial, m, v, region);
+      if (symmetric && reveal > 0 && reveal < 1 && !FieldPattern.projected(e)) {
+        float x = (fieldEnd(l) - FIELD_START) * reveal / 2;
+        float low = -.5f + (l.width() > 1 ? l.width() * reveal / 2 : 0);
+        float high = l.width() - .5f - (l.width() > 1 ? l.width() * reveal / 2 : 0);
+        float a = FIELD_START + x, b = fieldEnd(l) - x;
+        float alpha = .9f * FieldPattern.progress(e, age) * Math.min(1, (1 - reveal) * 12);
+        line(v,m,surface,a,low,a,high,.018f,e.color,alpha);
+        line(v,m,surface,b,low,b,high,.018f,e.color,alpha);
+        if (l.width() > 1) {
+          line(v,m,surface,a,low,b,low,.018f,e.color,alpha);
+          line(v,m,surface,a,high,b,high,.018f,e.color,alpha);
+        }
+      }
+    }
+  }
+
+  private static void renderRegion(EmitterEntity e, EmitterEntity.Link l, RailBeamGeometry.Surface surface,
+      float age, float partial, Matrix4f m, VertexConsumer v, RailFormation.Region region) {
+      float start = region.start(), end = region.end(), low = region.low(), high = region.high();
+      if (end <= start || high <= low || FieldPattern.progress(e, age) <= 0) return;
       var along = new Vec3(l.dx(), l.dy(), l.dz());
       var normal =
           Vec3.atLowerCornerOf(
               Direction.fromAxisAndDirection(l.normal(), Direction.AxisDirection.POSITIVE)
                   .getNormal());
-      var across = normal.cross(along);
+      var across = normal.cross(along).scale(l.acrossSign());
+      var joinedAcross = worldAcross(e, l);
+      if (e.controls.formation == 0 && RailFormation.symmetric(e, l)) {
+        float alpha = .75f * FieldPattern.progress(e, age);
+        if (start == FIELD_START) line(v,m,surface,start,low,start,high,.012f,e.color,alpha);
+        if (end == fieldEnd(l)) line(v,m,surface,end,low,end,high,.012f,e.color,alpha);
+      }
 
-      if (!FieldPattern.projected(e) && !joined(e, l, across.scale(-1)))
+      if (!FieldPattern.projected(e) && low == -.5f && (l.width() > 1 || !joined(e, l, joinedAcross.scale(-1))))
         line(
             v,
             m,
-            along,
-            across,
-            FIELD_START,
-            -.49f,
+            surface,
+            start,
+            low + .01f,
             end,
-            -.49f,
+            low + .01f,
             .012f,
             e.color,
             .75f * FieldPattern.progress(e, age));
-      if (!FieldPattern.projected(e) && !joined(e, l, across))
+      if (!FieldPattern.projected(e) && high == l.width() - .5f && (l.width() > 1 || !joined(e, l, joinedAcross)))
         line(
             v,
             m,
-            along,
-            across,
-            FIELD_START,
-            .49f,
+            surface,
+            start,
+            high - .01f,
             end,
-            .49f,
+            high - .01f,
             .012f,
             e.color,
             .75f * FieldPattern.progress(e, age));
       // The same world-space lattice and clock are used by every coplanar strip.
       float time = e.controls.animation ? FieldRenderClock.time(e, partial) : 0;
-      var origin = l.origin(e.getBlockPos()).subtract(Vec3.atLowerCornerOf(e.root));
+      var origin = materialOrigin(e, l, surface);
       var uAxis = l.normal() == Direction.Axis.X ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
       var vAxis = l.normal() == Direction.Axis.Y ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0);
       float u0 = (float) origin.dot(uAxis), v0 = (float) origin.dot(vAxis);
       float au = (float) along.dot(uAxis), av = (float) along.dot(vAxis);
       float bu = (float) across.dot(uAxis), bv = (float) across.dot(vAxis);
-      float left = u0 + Math.min(FIELD_START * au, end * au) - .5f * Math.abs(bu);
-      float right = u0 + Math.max(FIELD_START * au, end * au) + .5f * Math.abs(bu);
-      float bottom = v0 + Math.min(FIELD_START * av, end * av) - .5f * Math.abs(bv);
-      float top = v0 + Math.max(FIELD_START * av, end * av) + .5f * Math.abs(bv);
+      float left = u0 + Math.min(start * au, end * au) + Math.min(low * bu, high * bu);
+      float right = u0 + Math.max(start * au, end * au) + Math.max(low * bu, high * bu);
+      float bottom = v0 + Math.min(start * av, end * av) + Math.min(low * bv, high * bv);
+      float top = v0 + Math.max(start * av, end * av) + Math.max(low * bv, high * bv);
       final float projectedEnd = end;
       FieldPattern.Stroke stroke =
           (x1, y1, x2, y2, w, color, alpha) ->
               clippedLine(
                   v,
                   m,
-                  along,
-                  across,
+                  surface,
                   (x1 - u0) * au + (y1 - v0) * av,
                   (x1 - u0) * bu + (y1 - v0) * bv,
                   (x2 - u0) * au + (y2 - v0) * av,
@@ -90,61 +114,29 @@ public final class RailRenderer {
                   w,
                   color,
                   alpha,
-                  FIELD_START,
+                  start,
                   projectedEnd,
-                  -.5f,
-                  .5f);
+                  low,
+                  high);
       if (FieldPattern.projected(e)) {
-        var frame = projectionFrame(e, l, across, uAxis, vAxis);
+        var frame = projectionFrame(e, l, across, uAxis, vAxis, origin);
         FieldPattern.project(
             left,
             right,
             bottom,
             top,
             time,
-            FieldPattern.waves(e, l, uAxis, vAxis, partial),
+            waves(e, l, surface, partial, u0, v0, au, av, bu, bv),
             e.color,
             e.controls,
             FieldPattern.progress(e, age),
             frame,
-            (x, y, X, Y, color, a, b, c, d) -> {
-              vertex(
-                  v,
-                  m,
-                  along,
-                  across,
-                  (x - u0) * au + (y - v0) * av,
-                  (x - u0) * bu + (y - v0) * bv,
-                  color,
-                  a);
-              vertex(
-                  v,
-                  m,
-                  along,
-                  across,
-                  (X - u0) * au + (y - v0) * av,
-                  (X - u0) * bu + (y - v0) * bv,
-                  color,
-                  b);
-              vertex(
-                  v,
-                  m,
-                  along,
-                  across,
-                  (X - u0) * au + (Y - v0) * av,
-                  (X - u0) * bu + (Y - v0) * bv,
-                  color,
-                  c);
-              vertex(
-                  v,
-                  m,
-                  along,
-                  across,
-                  (x - u0) * au + (Y - v0) * av,
-                  (x - u0) * bu + (Y - v0) * bv,
-                  color,
-                  d);
-            },
+            (x, y, X, Y, color, a, b, c, d) -> patch(v, m, surface,
+                (x - u0) * au + (y - v0) * av, (x - u0) * bu + (y - v0) * bv,
+                (X - u0) * au + (y - v0) * av, (X - u0) * bu + (y - v0) * bv,
+                (X - u0) * au + (Y - v0) * av, (X - u0) * bu + (Y - v0) * bv,
+                (x - u0) * au + (Y - v0) * av, (x - u0) * bu + (Y - v0) * bv,
+                color, a, b, c, d),
             stroke);
       } else
         FieldPattern.render(
@@ -153,34 +145,34 @@ public final class RailRenderer {
             bottom,
             top,
             time,
-            FieldPattern.waves(e, l, uAxis, vAxis, partial),
+            waves(e, l, surface, partial, u0, v0, au, av, bu, bv),
             e.color,
             e.controls,
             FieldPattern.progress(e, age),
             stroke);
-      if (!FieldPattern.projected(e))
+      if (!FieldPattern.projected(e) && !(e.controls.formation == 0 && RailFormation.symmetric(e, l)))
         line(
             v,
             m,
-            along,
-            across,
+            surface,
             end,
-            -.5f,
+            low,
             end,
-            .5f,
+            high,
             .025f,
             e.color,
             .9f * FieldPattern.progress(e, age));
-    }
   }
 
   private static com.zeromods.core.animation.PlanarProjection.Frame projectionFrame(
-      EmitterEntity e, EmitterEntity.Link link, Vec3 across, Vec3 uAxis, Vec3 vAxis) {
-    int low = 0, high = 0;
-    while (joined(e, link, across.scale(low - 1))) low--;
-    while (joined(e, link, across.scale(high + 1))) high++;
-    Vec3 origin = link.origin(e.getBlockPos()).subtract(Vec3.atLowerCornerOf(e.root)),
-        along = new Vec3(link.dx(), link.dy(), link.dz());
+      EmitterEntity e, EmitterEntity.Link link, Vec3 across, Vec3 uAxis, Vec3 vAxis, Vec3 origin) {
+    int low = 0, high = link.width() - 1;
+    if (link.width() == 1) {
+      var joinedAcross = worldAcross(e, link);
+      while (joined(e, link, joinedAcross.scale(low - 1))) low--;
+      while (joined(e, link, joinedAcross.scale(high + 1))) high++;
+    }
+    var along = new Vec3(link.dx(), link.dy(), link.dz());
     Vec3 a = origin.add(along.scale(FIELD_START)).add(across.scale(low - .5));
     Vec3 b = origin.add(along.scale(fieldEnd(link))).add(across.scale(high + .5));
     Vec3 source = origin.add(along.scale(FIELD_START)).add(across.scale((low + high) / 2.0));
@@ -213,14 +205,46 @@ public final class RailRenderer {
         && other.controls.accentColor(other.color) == e.controls.accentColor(e.color)
         && other.links.stream()
             .anyMatch(
-                l -> l.target().equals(link.target().offset(delta)) && l.normal() == link.normal());
+                l -> l.target().equals(link.target().offset(delta))
+                    && worldAcross(e, link).equals(worldAcross(other, l)));
+  }
+
+  private static Vec3 worldAcross(EmitterEntity e, EmitterEntity.Link link) {
+    var port = Direction.getNearest(link.dx(), link.dy(), link.dz());
+    var normal = RailGeometry.normal(e.controls, e.getBlockState(), port);
+    return Vec3.atLowerCornerOf(Direction.fromAxisAndDirection(normal, Direction.AxisDirection.POSITIVE).getNormal())
+        .cross(new Vec3(link.dx(), link.dy(), link.dz())).scale(link.acrossSign());
+  }
+
+  private static Vec3 materialOrigin(EmitterEntity e, EmitterEntity.Link link, RailBeamGeometry.Surface surface) {
+    var origin = Vec3.atCenterOf(e.getBlockPos()).subtract(Vec3.atLowerCornerOf(e.root));
+    var along = new Vec3(link.dx(), link.dy(), link.dz());
+    var across = Vec3.atLowerCornerOf(link.across().getNormal());
+    return along.scale(origin.dot(along)).add(across.scale(origin.dot(surface.nearAcross())));
+  }
+
+  private static com.zeromods.core.animation.ImpactWaves waves(EmitterEntity e, EmitterEntity.Link link,
+      RailBeamGeometry.Surface surface, float partial, float u0, float v0, float au, float av, float bu, float bv) {
+    var result = new java.util.ArrayList<com.zeromods.core.animation.ImpactWaves.Wave>();
+    var along = new Vec3(link.dx(), link.dy(), link.dz());
+    for (var wave : e.impactWaves) {
+      float age = FieldRenderClock.time(e, partial) - wave.time();
+      if (age < 0 || age >= 32) continue;
+      var point = wave.position().subtract(Vec3.atLowerCornerOf(e.getBlockPos()));
+      float x = FIELD_START + (float)point.subtract(surface.near()).dot(along);
+      float y = (float)point.subtract(surface.point(x, 0)).dot(surface.axis(x));
+      if (point.distanceToSqr(surface.point(x, y)) > .15 * .15) continue;
+      result.add(new com.zeromods.core.animation.ImpactWaves.Wave(u0 + x * au + y * bu,
+          v0 + x * av + y * bv, age));
+    }
+    return result.isEmpty() ? com.zeromods.core.animation.ImpactWaves.NONE
+        : new com.zeromods.core.animation.ImpactWaves(result);
   }
 
   private static void clippedLine(
       VertexConsumer v,
       Matrix4f m,
-      Vec3 a,
-      Vec3 b,
+      RailBeamGeometry.Surface surface,
       float x1,
       float y1,
       float x2,
@@ -248,31 +272,39 @@ public final class RailRenderer {
       hi = Math.min(hi, Math.max(t1, t2));
     }
     if (hi > lo)
-      line(v, m, a, b, x1 + dx * lo, y1 + dy * lo, x1 + dx * hi, y1 + dy * hi, w, color, alpha);
+      line(v, m, surface, x1 + dx * lo, y1 + dy * lo, x1 + dx * hi, y1 + dy * hi, w, color, alpha);
   }
 
-  private static void panel(
-      VertexConsumer v,
-      Matrix4f m,
-      Vec3 a,
-      Vec3 b,
-      float x,
-      float y,
-      float X,
-      float Y,
-      int c,
-      float alpha) {
-    vertex(v, m, a, b, x, y, c, alpha);
-    vertex(v, m, a, b, X, y, c, alpha);
-    vertex(v, m, a, b, X, Y, c, alpha);
-    vertex(v, m, a, b, x, Y, c, alpha);
+  private static void patch(VertexConsumer v, Matrix4f m, RailBeamGeometry.Surface surface,
+      float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy,
+      int color, float aa, float ba, float ca, float da) {
+    // Subdivide only when different ends are moving independently. Long border strokes and
+    // filled patches then follow the same curved surface as the lattice between them.
+    int u = surface.twisted() ? Math.clamp((int)Math.ceil(Math.max(Math.abs(bx-ax), Math.abs(cx-dx))), 1, 32) : 1;
+    int w = surface.twisted() ? Math.clamp((int)Math.ceil(Math.max(Math.abs(dx-ax), Math.abs(cx-bx))), 1, 32) : 1;
+    for (int i = 0; i < u; i++) for (int j = 0; j < w; j++) {
+      float a = (float)i/u, b = (float)(i+1)/u, c = (float)j/w, d = (float)(j+1)/w;
+      patchVertex(v,m,surface,ax,ay,bx,by,cx,cy,dx,dy,color,aa,ba,ca,da,a,c);
+      patchVertex(v,m,surface,ax,ay,bx,by,cx,cy,dx,dy,color,aa,ba,ca,da,b,c);
+      patchVertex(v,m,surface,ax,ay,bx,by,cx,cy,dx,dy,color,aa,ba,ca,da,b,d);
+      patchVertex(v,m,surface,ax,ay,bx,by,cx,cy,dx,dy,color,aa,ba,ca,da,a,d);
+    }
+  }
+
+  private static void patchVertex(VertexConsumer v, Matrix4f m, RailBeamGeometry.Surface surface,
+      float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy,
+      int color, float aa, float ba, float ca, float da, float u, float w) {
+    vertex(v,m,surface, blend(ax,bx,cx,dx,u,w), blend(ay,by,cy,dy,u,w), color, blend(aa,ba,ca,da,u,w));
+  }
+
+  private static float blend(float a, float b, float c, float d, float u, float v) {
+    return (a+(b-a)*u)*(1-v)+(d+(c-d)*u)*v;
   }
 
   private static void line(
       VertexConsumer v,
       Matrix4f m,
-      Vec3 a,
-      Vec3 b,
+      RailBeamGeometry.Surface surface,
       float x,
       float y,
       float X,
@@ -283,15 +315,13 @@ public final class RailRenderer {
     double length = Math.hypot(X - x, Y - y);
     if (length == 0) return;
     float px = (float) (-(Y - y) / length * w), py = (float) ((X - x) / length * w);
-    vertex(v, m, a, b, x + px, y + py, c, alpha);
-    vertex(v, m, a, b, X + px, Y + py, c, alpha);
-    vertex(v, m, a, b, X - px, Y - py, c, alpha);
-    vertex(v, m, a, b, x - px, y - py, c, alpha);
+    patch(v,m,surface, x+px,y+py, X+px,Y+py, X-px,Y-py, x-px,y-py,
+        c,alpha,alpha,alpha,alpha);
   }
 
   private static void vertex(
-      VertexConsumer v, Matrix4f m, Vec3 a, Vec3 b, float x, float y, int c, float alpha) {
-    var p = a.scale(x).add(b.scale(y)).add(.5, a.y == 0 && b.y == 0 ? 1 : .5, .5);
+      VertexConsumer v, Matrix4f m, RailBeamGeometry.Surface surface, float x, float y, int c, float alpha) {
+    var p = surface.point(x, y);
     v.addVertex(m, (float) p.x, (float) p.y, (float) p.z)
         .setColor((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, alpha)
         .setUv(.5f, .5f)

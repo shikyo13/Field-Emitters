@@ -9,6 +9,13 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 @EventBusSubscriber(modid = FieldEmitters.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FieldClient {
   @SubscribeEvent
+  public static void reload(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+    event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
+      MechanicalModel.clear(); RailHardwareRenderer.clear(); HardwareQuads.clear();
+    });
+  }
+
+  @SubscribeEvent
   public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
     // Core's JEI and EMI plugins serve these screens' drop targets.
     com.zeromods.core.client.browser.RecipeBrowsers.register(ControlScreen.class);
@@ -24,6 +31,7 @@ public final class FieldClient {
     event.enqueueWork(() -> ManagementPackets.receive = ManagementScreen::receive);
     event.enqueueWork(() -> AccessPackets.receive = AccessScreen::receive);
     event.enqueueWork(() -> FieldControls.remoteData = RemoteScreen::receive);
+    event.enqueueWork(() -> EmitterEntity.clientUpdated = RailHardwareRenderer::updated);
     event.enqueueWork(
         () ->
             FieldControls.open =
@@ -38,6 +46,16 @@ public final class FieldClient {
                                 "screen.fieldemitters.fieldclient.this_field_is_private_ask_its_owner_for")),
                         true);
                 });
+  }
+
+  @SubscribeEvent
+  public static void models(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
+    var models = event.getModels();
+    for (var block : java.util.List.of(FieldEmitters.EMITTER.get(), FieldEmitters.TOWER.get(),
+        FieldEmitters.RAIL.get(), FieldEmitters.CORNER_RAIL.get()))
+      for (var state : block.getStateDefinition().getPossibleStates())
+        models.computeIfPresent(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state),
+            (location, model) -> new HardwareBakedModel(model));
   }
 
   @SubscribeEvent
@@ -67,7 +85,9 @@ public final class FieldClient {
       net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
     event.register(
         (state, level, pos, index) -> {
-          if (index != 0 || level == null || pos == null) return -1;
+          // Higher indices carry the colours of the mechanical materials in the chunk mesh.
+          if (index > 0) return HardwareQuads.tint(state, index - 1);
+          if (level == null || pos == null) return -1;
           var base = EmitterBlock.base(pos, state);
           if (level.getBlockEntity(base) instanceof EmitterEntity emitter)
             return 0xFF000000 | emitter.color;
@@ -75,7 +95,7 @@ public final class FieldClient {
         },
         FieldEmitters.TOWER.get(),
         FieldEmitters.EMITTER.get(),
-        FieldEmitters.RAIL.get());
+        FieldEmitters.RAIL.get(), FieldEmitters.CORNER_RAIL.get());
   }
 
   @SubscribeEvent
@@ -91,6 +111,6 @@ public final class FieldClient {
         FieldEmitters.TOWER_ITEM.get(),
         FieldEmitters.TUNER.get(),
         FieldEmitters.EMITTER_ITEM.get(),
-        FieldEmitters.RAIL_ITEM.get());
+        FieldEmitters.RAIL_ITEM.get(), FieldEmitters.CORNER_RAIL_ITEM.get());
   }
 }

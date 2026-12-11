@@ -60,6 +60,19 @@ final class SphereRenderer {
     double range = Math.PI / 2 - minLatitude;
     var waves = (e.controls.pattern == 0 || e.controls.pattern == 2) ? List.<Ripple>of() : ripples(e, partial);
     float time = e.controls.animation ? (FieldRenderClock.time(e, partial)) / 20 : 0;
+    var terrain = e.controls.dome ? DomeSurface.terrain(e) : null;
+    if (terrain != null) {
+      var shell = DomeSurface.mesh(e, terrain, LONGITUDES, LATITUDES);
+      for (var face : shell.faces()) {
+        surfaceVertex(e, vertices, matrix, face.a(), waves, progress, opacity, minLatitude);
+        surfaceVertex(e, vertices, matrix, face.b(), waves, progress, opacity, minLatitude);
+        surfaceVertex(e, vertices, matrix, face.c(), waves, progress, opacity, minLatitude);
+        surfaceVertex(e, vertices, matrix, face.c(), waves, progress, opacity, minLatitude);
+        if (e.controls.pattern == 3)
+          SpherePlasma.triangle(e, vertices, matrix, face.a(), face.b(), face.c(), time, progress, opacity, minLatitude);
+      }
+      renderRim(e, vertices, matrix, shell, progress, opacity, minLatitude);
+    } else {
     var mesh = MESHES.computeIfAbsent(new MeshKey(radius, minLatitude), key -> {
       var points = new Vec3[LONGITUDES + 1][LATITUDES + 1];
       for (int x = 0; x <= LONGITUDES; x++)
@@ -93,10 +106,41 @@ final class SphereRenderer {
         }
       }
     }
-    renderPattern(e, vertices, matrix, partial, progress, opacity, minLatitude);
+    }
+    renderPattern(e, vertices, matrix, partial, progress, opacity, minLatitude, terrain);
     if (e.powered && progress < 1 && e.controls.animation)
       SphereProjection.render(
-          e.controls.projection, vertices, matrix, radius, minLatitude, progress, e.color);
+          e.controls.projection, vertices, matrix, radius, minLatitude, progress, e.color, terrain);
+  }
+
+  private static void surfaceVertex(EmitterEntity e, VertexConsumer vertices, Matrix4f matrix,
+      Vec3 p, List<Ripple> waves, float progress, float opacity, double minimum) {
+    float alpha = shellAlpha(e, p, waves, progress, opacity, minimum);
+    int color = e.color;
+    if (e.controls.customAccent && e.controls.pattern == 1 && !waves.isEmpty()) {
+      float base = shellAlpha(e, p, List.of(), progress, opacity, minimum);
+      color = com.zeromods.core.animation.EnergyColors.mix(color, e.controls.accentColor(color),
+          (alpha - base) / Math.max(.001f, alpha));
+    }
+    vertex(vertices, matrix, p, color, alpha);
+  }
+
+  static void renderRim(EmitterEntity e, VertexConsumer v, Matrix4f matrix, DomeSurface.Mesh mesh,
+      float progress, float opacity, double minimum) {
+    int core = com.zeromods.core.animation.EnergyColors.mix(e.color, 0xFFFFFF, .65f);
+    for (var edge : mesh.rim()) {
+      Vec3 middle = edge.a().lerp(edge.b(), .5).subtract(.5, 0, .5);
+      float reveal = coverage(e, Math.atan2(middle.z, middle.x),
+          Math.asin(Mth.clamp(middle.y / e.controls.sphereRadius, -1, 1)), minimum, progress);
+      if (reveal <= 0) continue;
+      Vec3 a = rimPoint(edge.a()), b = rimPoint(edge.b());
+      ray(v, matrix, a, b, e.color, .045f, .24f * opacity * reveal);
+      ray(v, matrix, a, b, core, .014f, .95f * opacity * reveal);
+    }
+  }
+
+  private static Vec3 rimPoint(Vec3 p) {
+    return p.add(p.subtract(.5, 0, .5).normalize().scale(.015)).add(0, .012, 0);
   }
 
   private static float shellAlpha(EmitterEntity e, Vec3 point, List<Ripple> waves,
@@ -179,7 +223,7 @@ final class SphereRenderer {
       float partial,
       float progress,
       float opacity,
-      double minLatitude) {
+      double minLatitude, DomeTerrain.Profile terrain) {
     if (e.controls.pattern == 3) return;
     float right = (float) (Math.PI * 2 * PATTERN_RADIUS);
     float bottom = (float) (minLatitude * PATTERN_RADIUS);
@@ -204,15 +248,16 @@ final class SphereRenderer {
           if (length < .0001f) return;
           float ox = -dy / length * width, oy = dx / length * width;
           double radius = e.controls.sphereRadius + DETAIL_OFFSET;
-          quad(
-              vertices,
-              matrix,
-              mapped(radius, x1 + ox, y1 + oy, right, bottom, top),
-              mapped(radius, x2 + ox, y2 + oy, right, bottom, top),
-              mapped(radius, x2 - ox, y2 - oy, right, bottom, top),
-              mapped(radius, x1 - ox, y1 - oy, right, bottom, top),
-              color,
-              alpha * opacity * reveal);
+          Vec3 a = mapped(radius, x1 + ox, y1 + oy, right, bottom, top),
+              b = mapped(radius, x2 + ox, y2 + oy, right, bottom, top),
+              c = mapped(radius, x2 - ox, y2 - oy, right, bottom, top),
+              d = mapped(radius, x1 - ox, y1 - oy, right, bottom, top);
+          if (terrain == null) quad(vertices, matrix, a, b, c, d, color, alpha * opacity * reveal);
+          else DomeSurface.clip(terrain, List.of(a, b, c, d), polygon -> {
+            for (int i = 1; i + 1 < polygon.size(); i++)
+              quad(vertices, matrix, polygon.get(0), polygon.get(i), polygon.get(i + 1),
+                  polygon.get(i + 1), color, alpha * opacity * reveal);
+          }, null);
         };
     if (e.controls.pattern == 0)
       com.zeromods.core.animation.HexFieldPattern.render(0, right, bottom, top, time,

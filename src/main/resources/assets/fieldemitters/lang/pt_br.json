@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Distância máxima de conexão",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Distância máxima entre emissores conectados ou trilhos opostos, em blocos. Padrão: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Distância de renderização dos campos",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Exibe campos até esta distância de seus limites, em blocos. Padrão: 128. Limitada aos chunks carregados; não altera o funcionamento do campo.",
   "block.fieldemitters.field_emitter": "Emissor de campo",
   "block.fieldemitters.field_rail": "Trilho emissor",
   "block.fieldemitters.forcefield": "Campo de força",
-  "block.fieldemitters.projection_tower": "Torre de projeção",
+  "block.fieldemitters.projection_tower": "Emissor de cúpula",
   "configuration.fieldemitters.emitterCapacity": "Capacidade de energia do emissor",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE armazenado por cada emissor de campo de força e trilho emissor de campo de força.",
   "configuration.fieldemitters.emitterTransferRate": "Limite de entrada de energia",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "O modo ponte deixa o campo horizontal e o faz sustentar todos, inclusive você. Ele também desliga o dano.",
   "screen.fieldemitters.guide.rails.step4": "Para uma parede alta, empilhe pares de trilhos na vertical e escolha uma forma de campo vertical. Ajuste o bloqueio para a passagem através da parede.",
   "screen.fieldemitters.guide.towers.title": "Cúpulas e esferas",
-  "screen.fieldemitters.guide.towers.step1": "Coloque uma torre de projeção com sete blocos livres de altura. Conecte uma fonte de energia à sua base.",
+  "screen.fieldemitters.guide.towers.step1": "Coloque um emissor de cúpula com sete blocos livres de altura. Conecte uma fonte de energia à sua base.",
   "screen.fieldemitters.guide.towers.step2": "Escolha Cúpula ou Esfera completa em Conexões e depois ajuste o raio. Este exemplo mostra uma cúpula se formando.",
   "screen.fieldemitters.guide.towers.step3": "Uma cúpula desce até quatro blocos abaixo da torre para encontrar o chão. Você pode construir e se mover dentro dela.",
   "screen.fieldemitters.guide.towers.step4": "Uma esfera completa também se estende abaixo da torre. O interior fica livre. Mantenha carregados os chunks que contêm o campo.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "%1$s cartão revogado de %2$s.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Superfície",
   "screen.fieldemitters.dimension.minecraft.the_nether": "Nether",
-  "screen.fieldemitters.dimension.minecraft.the_end": "O End"
+  "screen.fieldemitters.dimension.minecraft.the_end": "O End",
+  "block.fieldemitters.corner_field_rail": "Trilho emissor de canto",
+  "screen.fieldemitters.control.centered_pane": "Painel centralizado",
+  "screen.fieldemitters.control.orientation_from_mounts": "A orientação depende das faces de montagem.",
+  "subtitles.fieldemitters.rail_assembly": "Trilho emissor se abre",
+  "subtitles.fieldemitters.rail_adjust": "Trilho emissor se ajusta",
+  "subtitles.fieldemitters.post_assembly": "Emissor de campo se monta",
+  "subtitles.fieldemitters.tower_assembly": "Emissor de cúpula se monta"
 }

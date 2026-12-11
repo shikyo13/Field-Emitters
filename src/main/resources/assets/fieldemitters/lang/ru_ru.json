@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Максимальная дальность соединения",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Максимальное расстояние между связанными излучателями или направленными друг на друга рейками, в блоках. По умолчанию: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Дальность отображения полей",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Показывать поля на этом расстоянии от их границ, в блоках. По умолчанию: 128. Ограничено загруженными чанками; не влияет на работу поля.",
   "block.fieldemitters.field_emitter": "Излучатель поля",
   "block.fieldemitters.field_rail": "Рейка поля",
   "block.fieldemitters.forcefield": "Силовое поле",
-  "block.fieldemitters.projection_tower": "Проекционная башня",
+  "block.fieldemitters.projection_tower": "Купольный излучатель",
   "configuration.fieldemitters.emitterCapacity": "Энергетическая емкость эмиттера",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE хранится в каждом эмиттере силового поля и направляющей эмиттера силового поля.",
   "configuration.fieldemitters.emitterTransferRate": "Предел входной энергии",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "Режим моста делает поле горизонтальным и настраивает его держать всех, включая вас. Он также выключает урон.",
   "screen.fieldemitters.guide.rails.step4": "Для высокой стены поставьте пары рельсов друг над другом и выберите вертикальную форму поля. Настройте блокировку для прохода сквозь стену.",
   "screen.fieldemitters.guide.towers.title": "Купола и сферы",
-  "screen.fieldemitters.guide.towers.step1": "Поставьте проекционную башню с семью свободными блоками высоты. Подключите источник энергии к её основанию.",
+  "screen.fieldemitters.guide.towers.step1": "Поставьте купольный излучатель с семью свободными блоками высоты. Подключите источник энергии к его основанию.",
   "screen.fieldemitters.guide.towers.step2": "Выберите во вкладке «Соединения» купол или полную сферу, затем задайте радиус. В примере показано появление купола.",
   "screen.fieldemitters.guide.towers.step3": "Купол опускается до четырёх блоков ниже башни, чтобы достать до земли. Внутри можно строить и передвигаться.",
   "screen.fieldemitters.guide.towers.step4": "Полная сфера уходит и под башню. Внутри остаётся свободно. Держите чанки с полем загруженными.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "Отозвана %1$s карта для %2$s.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Верхний мир",
   "screen.fieldemitters.dimension.minecraft.the_nether": "Незер",
-  "screen.fieldemitters.dimension.minecraft.the_end": "Край"
+  "screen.fieldemitters.dimension.minecraft.the_end": "Край",
+  "block.fieldemitters.corner_field_rail": "Угловая рейка поля",
+  "screen.fieldemitters.control.centered_pane": "Панель по центру",
+  "screen.fieldemitters.control.orientation_from_mounts": "Ориентация зависит от граней крепления.",
+  "subtitles.fieldemitters.rail_assembly": "Рейка поля раскрывается",
+  "subtitles.fieldemitters.rail_adjust": "Рейка поля перестраивается",
+  "subtitles.fieldemitters.post_assembly": "Излучатель поля собирается",
+  "subtitles.fieldemitters.tower_assembly": "Купольный излучатель собирается"
 }

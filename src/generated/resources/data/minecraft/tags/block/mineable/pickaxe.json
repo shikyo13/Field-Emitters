@@ -2,6 +2,7 @@
   "values": [
     "fieldemitters:field_emitter",
     "fieldemitters:field_rail",
+    "fieldemitters:corner_field_rail",
     "fieldemitters:projection_tower"
   ]
 }
