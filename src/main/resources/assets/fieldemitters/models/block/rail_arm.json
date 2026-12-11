@@ -1,0 +1,221 @@
+{
+  "textures": {
+    "shell": "fieldemitters:block/graphite",
+    "armor": "fieldemitters:block/ceramic_plate",
+    "metal": "fieldemitters:block/titanium",
+    "energy": "fieldemitters:block/energy_off",
+    "particle": "fieldemitters:block/graphite"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        6,
+        12.85
+      ],
+      "to": [
+        9,
+        11,
+        13.45
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal",
+          "uv": [
+            7,
+            6,
+            9,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            7,
+            6,
+            9,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            12.85,
+            6,
+            13.45,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            12.85,
+            6,
+            13.45,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            7,
+            12.85,
+            9,
+            13.45
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            7,
+            12.85,
+            9,
+            13.45
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        9.5,
+        12.8
+      ],
+      "to": [
+        9.5,
+        11,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#armor",
+          "uv": [
+            6.5,
+            9.5,
+            9.5,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#armor",
+          "uv": [
+            6.5,
+            9.5,
+            9.5,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#armor",
+          "uv": [
+            12.8,
+            9.5,
+            13.5,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#armor",
+          "uv": [
+            12.8,
+            9.5,
+            13.5,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#armor",
+          "uv": [
+            6.5,
+            12.8,
+            9.5,
+            13.5
+          ]
+        },
+        "down": {
+          "texture": "#armor",
+          "uv": [
+            6.5,
+            12.8,
+            9.5,
+            13.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        6.1,
+        12.45
+      ],
+      "to": [
+        8.5,
+        10.8,
+        12.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#energy",
+          "uv": [
+            7.5,
+            6.1,
+            8.5,
+            10.8
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#energy",
+          "uv": [
+            7.5,
+            6.1,
+            8.5,
+            10.8
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#energy",
+          "uv": [
+            12.45,
+            6.1,
+            12.7,
+            10.8
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#energy",
+          "uv": [
+            12.45,
+            6.1,
+            12.7,
+            10.8
+          ],
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#energy",
+          "uv": [
+            7.5,
+            12.45,
+            8.5,
+            12.7
+          ],
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#energy",
+          "uv": [
+            7.5,
+            12.45,
+            8.5,
+            12.7
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

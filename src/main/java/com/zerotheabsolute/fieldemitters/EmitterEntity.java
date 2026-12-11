@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class EmitterEntity extends BlockEntity {
+  public static java.util.function.Consumer<EmitterEntity> clientUpdated = e -> {};
   public final Map<UUID, Passage> spherePassages = new HashMap<>();
   public boolean spherePresent;
   public boolean enclosed;
@@ -21,6 +22,15 @@ public final class EmitterEntity extends BlockEntity {
 
   public ControlSettings settings(Link link) {
     return overrides.getOrDefault(link.target(), controls);
+  }
+
+  public int formationTicks(Link link, int along, int across) {
+    if (link.rail()) return RailActivation.arrivalTicks(this, link, along, across);
+    return controls.linkFormationTicks(along);
+  }
+
+  public int formationTicks(Link link, int along, net.minecraft.world.phys.Vec3 point) {
+    return formationTicks(link, along, link.rail() ? link.crossIndex(worldPosition, point) : 0);
   }
 
   /**
@@ -67,9 +77,17 @@ public final class EmitterEntity extends BlockEntity {
   public boolean adoptPending = false;
   public String fieldName = "";
   public long transition = 0;
+  public float railTransitionFrom = 0, railFormationTicks = 0;
+  public long railMotionAt = Long.MIN_VALUE;
+  /** Client only: the settled hardware pose the chunk mesh shows, or null while it moves. */
+  public volatile Object bakedHardware;
+  public long bakedFrame;
+  public int railPlanes = (1 << net.minecraft.core.Direction.Axis.values().length) - 1;
+  private int lastRailNormal = -1;
+  private boolean lastRailCentered;
   public int demand = 0;
   private int lastSentColor = -1;
-  public BlockPos root = BlockPos.ZERO;
+  public BlockPos root;
   public net.minecraft.world.phys.Vec3 impact = net.minecraft.world.phys.Vec3.ZERO;
   public long impactTime = -1000;
   public final List<FieldImpacts.Wave> impactWaves = new ArrayList<>();
@@ -89,10 +107,11 @@ public final class EmitterEntity extends BlockEntity {
 
   public EmitterEntity(BlockPos p, BlockState s) {
     super(FieldEmitters.EMITTER_BE.get(), p, s);
+    root = p.immutable();
   }
 
   public boolean isRail() {
-    return getBlockState().is(FieldEmitters.RAIL.get());
+    return getBlockState().getBlock() instanceof RailBlock;
   }
 
   public net.minecraft.world.phys.AABB renderBounds() {
@@ -107,7 +126,7 @@ public final class EmitterEntity extends BlockEntity {
         high = Math.max(high, y + link.height());
       }
     }
-    return new net.minecraft.world.phys.AABB(box.minX, low, box.minZ, box.maxX, high, box.maxZ)
+    return new net.minecraft.world.phys.AABB(box.minX, Math.min(low, box.minY), box.minZ, box.maxX, Math.max(high, box.maxY), box.maxZ)
         .inflate(1);
   }
 
@@ -120,17 +139,54 @@ public final class EmitterEntity extends BlockEntity {
       net.minecraft.core.Direction.Axis normal,
       boolean rail,
       /** Facing along the normal that points into the enclosure, or null when there is none. */
-      Direction inward) {
+      Direction inward,
+      boolean centered,
+      int width,
+      int acrossSign) {
+    public Link {
+      width = rail ? net.minecraft.util.Mth.clamp(width, 1, FieldConfig.MAX_CONNECTION_DISTANCE_LIMIT + 1) : 1;
+      acrossSign = acrossSign < 0 ? -1 : 1;
+    }
+    public Link(BlockPos target, int dx, int dz, int[] ground, int dy, Direction.Axis normal,
+        boolean rail, Direction inward, boolean centered) {
+      this(target, dx, dz, ground, dy, normal, rail, inward, centered, 1, 1);
+    }
+    public Link(BlockPos target, int dx, int dz, int[] ground, int dy, Direction.Axis normal,
+        boolean rail, Direction inward) {
+      this(target, dx, dz, ground, dy, normal, rail, inward, false);
+    }
     public Link(BlockPos target, int dx, int dz, int[] ground) {
       this(target, dx, dz, ground, 0, dx != 0 ? Direction.Axis.Z : Direction.Axis.X, false, null);
     }
 
     public Link withInward(Direction facing) {
-      return new Link(target, dx, dz, ground, dy, normal, rail, facing);
+      return new Link(target, dx, dz, ground, dy, normal, rail, facing, centered, width, acrossSign);
     }
 
     public BlockPos cell(BlockPos source, int i, int h) {
-      return new BlockPos(source.getX() + dx * i, ground[i] + h, source.getZ() + dz * i);
+      var base = new BlockPos(source.getX() + dx * i, ground[i], source.getZ() + dz * i);
+      return rail ? base.relative(across(), h) : base.above(h);
+    }
+
+    public Direction across() {
+      var n = Direction.fromAxisAndDirection(normal, Direction.AxisDirection.POSITIVE).getNormal();
+      return Direction.getNearest((n.getY() * dz - n.getZ() * dy) * acrossSign,
+          (n.getZ() * dx - n.getX() * dz) * acrossSign,
+          (n.getX() * dy - n.getY() * dx) * acrossSign);
+    }
+
+    public int crossIndex(BlockPos source, net.minecraft.world.phys.Vec3 point) {
+      var d = across();
+      return (int)Math.floor(point.subtract(net.minecraft.world.phys.Vec3.atCenterOf(source))
+          .dot(net.minecraft.world.phys.Vec3.atLowerCornerOf(d.getNormal())) + .5);
+    }
+
+    public boolean containsCell(BlockPos source, BlockPos point, int along) {
+      int cross = rail ? crossIndex(source, net.minecraft.world.phys.Vec3.atCenterOf(point)) : point.getY() - ground[along];
+      if (rail) return cross >= 0 && cross < width && cell(source, along, cross).equals(point);
+      var base = cell(source, along, 0);
+      return point.getX() == base.getX() && point.getZ() == base.getZ()
+          && cross >= -1 && cross < height();
     }
 
     public int height() {
@@ -138,6 +194,8 @@ public final class EmitterEntity extends BlockEntity {
     }
 
     public net.minecraft.world.phys.AABB box(BlockPos source) {
+      if (rail) return new net.minecraft.world.phys.AABB(cell(source, 0, 0))
+          .minmax(new net.minecraft.world.phys.AABB(cell(source, length(), width - 1)));
       var a = net.minecraft.world.phys.Vec3.atLowerCornerOf(source);
       var b = net.minecraft.world.phys.Vec3.atLowerCornerOf(target);
       return new net.minecraft.world.phys.AABB(
@@ -151,7 +209,7 @@ public final class EmitterEntity extends BlockEntity {
 
     public net.minecraft.world.phys.Vec3 origin(BlockPos source) {
       return net.minecraft.world.phys.Vec3.atCenterOf(source)
-          .add(0, rail && normal == Direction.Axis.Y ? .5 : 0, 0);
+          .add(0, rail && !centered && normal == Direction.Axis.Y ? .5 : 0, 0);
     }
 
     public double normalCoordinate(net.minecraft.world.phys.Vec3 v) {
@@ -169,6 +227,12 @@ public final class EmitterEntity extends BlockEntity {
   }
 
   public void sync() {
+    if (level != null && !level.isClientSide && isRail()) {
+      if (lastRailNormal >= 0 && (lastRailNormal != controls.railNormal || lastRailCentered != controls.railCentered))
+        railMotionAt = level.getGameTime();
+      lastRailNormal = controls.railNormal;
+      lastRailCentered = controls.railCentered;
+    }
     setChanged();
     if (level != null) {
       level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -238,6 +302,9 @@ public final class EmitterEntity extends BlockEntity {
     t.putBoolean("Enabled", enabled);
     t.putBoolean("Powered", powered);
     t.putLong("Transition", transition);
+    t.putFloat("RailTransitionFrom", railTransitionFrom);
+    t.putFloat("RailFormationTicks", railFormationTicks);
+    t.putLong("RailMotionAt", railMotionAt);
     t.putInt("Demand", demand);
     t.putInt("Energy", energy.getEnergyStored());
     if (owner != null) t.putUUID("Owner", owner);
@@ -256,6 +323,9 @@ public final class EmitterEntity extends BlockEntity {
       n.putInt("DZ", link.dz);
       n.putInt("DY", link.dy);
       n.putBoolean("Rail", link.rail);
+      n.putBoolean("Centered", link.centered);
+      n.putInt("Width", link.width);
+      n.putInt("AcrossSign", link.acrossSign);
       n.putString("Normal", link.normal.getName());
       if (link.inward != null) n.putString("Inward", link.inward.getName());
       n.putIntArray("Ground", link.ground);
@@ -324,6 +394,15 @@ public final class EmitterEntity extends BlockEntity {
     enabled = !t.contains("Enabled") || t.getBoolean("Enabled");
     powered = t.getBoolean("Powered");
     transition = t.getLong("Transition");
+    railTransitionFrom = net.minecraft.util.Mth.clamp(t.getFloat("RailTransitionFrom"), 0, 1);
+    railFormationTicks = t.getFloat("RailFormationTicks");
+    if (!Float.isFinite(railTransitionFrom)) railTransitionFrom = 0;
+    if (!Float.isFinite(railFormationTicks) || railFormationTicks < 0) railFormationTicks = 0;
+    railMotionAt = t.contains("RailMotionAt") ? t.getLong("RailMotionAt") : Long.MIN_VALUE;
+    if (level == null || !level.isClientSide) {
+      lastRailNormal = controls.railNormal;
+      lastRailCentered = controls.railCentered;
+    }
     demand = t.getInt("Demand");
     energy.deserializeNBT(IntTag.valueOf(Math.max(0, Math.min(energy.getMaxEnergyStored(), t.getInt("Energy")))));
     editScope = t.getCompound("EditScope").copy();
@@ -348,7 +427,7 @@ public final class EmitterEntity extends BlockEntity {
                   .map(y -> y + worldPosition.getY())
                   .toArray()
               : n.getIntArray("Ground");
-      if (ground.length > 1 && ground.length <= 21)
+      if (ground.length > 1 && ground.length <= FieldConfig.MAX_CONNECTION_DISTANCE_LIMIT + 1)
         links.add(
             new Link(
                 relativePosition(n, "TargetOffset", "Target"),
@@ -360,7 +439,9 @@ public final class EmitterEntity extends BlockEntity {
                     ? Direction.Axis.byName(n.getString("Normal"))
                     : n.getInt("DX") != 0 ? Direction.Axis.Z : Direction.Axis.X,
                 n.getBoolean("Rail"),
-                n.contains("Inward") ? Direction.byName(n.getString("Inward")) : null));
+                n.contains("Inward") ? Direction.byName(n.getString("Inward")) : null,
+                n.getBoolean("Centered"), n.contains("Width") ? n.getInt("Width") : 1,
+                n.contains("AcrossSign") ? n.getInt("AcrossSign") : 1));
     }
     // State-identical server block packets do not dirty the client's baked tint cache.
     // Rebuild all five sections after the authoritative color has actually been loaded.
@@ -375,6 +456,7 @@ public final class EmitterEntity extends BlockEntity {
     var sentGaps = FieldGaps.read(t);
     if (level == null) gaps = Set.copyOf(sentGaps);
     else if (level.isClientSide) FieldGaps.set(this, sentGaps);
+    if (level != null && level.isClientSide) clientUpdated.accept(this);
   }
 
   private BlockPos relativePosition(CompoundTag tag, String offsetKey, String legacyKey) {

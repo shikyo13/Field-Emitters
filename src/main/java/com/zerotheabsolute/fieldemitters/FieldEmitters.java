@@ -58,6 +58,11 @@ public final class FieldEmitters implements net.fabricmc.api.ModInitializer {
                       .sound(SoundType.NETHERITE_BLOCK)
                       .noOcclusion()
                       .lightLevel(s -> s.getValue(RailBlock.LIGHT) ? 8 : 0)));
+  public static final java.util.function.Supplier<CornerRailBlock> CORNER_RAIL = BLOCKS.register("corner_field_rail",
+      () -> new CornerRailBlock(BlockBehaviour.Properties.of().strength(3.5f, HardwareProtection.BLAST_RESISTANCE)
+          .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+          .lightLevel(s -> s.getValue(RailBlock.LIGHT) ? 8 : 0)));
+  public static final java.util.function.Supplier<BlockItem> CORNER_RAIL_ITEM = ITEMS.register("corner_field_rail", () -> new BlockItem(CORNER_RAIL.get(), new Item.Properties()));
   public static final java.util.function.Supplier<BlockItem> RAIL_ITEM = ITEMS.register("field_rail", () -> new BlockItem(RAIL.get(), new Item.Properties()));
   public static final java.util.function.Supplier<BlockItem> EMITTER_ITEM = ITEMS.register("field_emitter", () -> new BlockItem(EMITTER.get(), new Item.Properties()));
   public static final java.util.function.Supplier<Item> BADGE = ITEMS.register("access_badge", () -> new Item(new Item.Properties().stacksTo(1)));
@@ -69,7 +74,7 @@ public final class FieldEmitters implements net.fabricmc.api.ModInitializer {
           TYPES.register(
               "emitter",
               () ->
-                  BlockEntityType.Builder.of(EmitterEntity::new, EMITTER.get(), RAIL.get(), TOWER.get())
+                  BlockEntityType.Builder.of(EmitterEntity::new, EMITTER.get(), RAIL.get(), CORNER_RAIL.get(), TOWER.get())
                       .build(null));
   public static final java.util.function.Supplier<BlockEntityType<FieldCell>> CELL_BE =
       TYPES.register(
@@ -87,6 +92,7 @@ public final class FieldEmitters implements net.fabricmc.api.ModInitializer {
                       (parameters, output) -> {
                         output.accept(EMITTER_ITEM.get());
                         output.accept(RAIL_ITEM.get());
+                        output.accept(CORNER_RAIL_ITEM.get());
                         output.accept(TUNER.get());
                         output.accept(TOWER_ITEM.get());
                         output.accept(BADGE.get()); output.accept(BADGE_HOLDER.get());
@@ -95,7 +101,7 @@ public final class FieldEmitters implements net.fabricmc.api.ModInitializer {
 
   @Override public void onInitialize() {
     FieldDataPlatform.register();
-    BLOCKS.register(); ITEMS.register(); TYPES.register(); TABS.register();
+    BLOCKS.register(); ITEMS.register(); TYPES.register(); TABS.register(); MechanicalSounds.register();
     fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry.INSTANCE.register(ID, net.minecraftforge.fml.config.ModConfig.Type.SERVER, FieldConfig.SPEC);
     fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry.INSTANCE.register(ID, net.minecraftforge.fml.config.ModConfig.Type.CLIENT, FieldConfig.CLIENT_SPEC);
     team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((be, side) -> be.energy, EMITTER_BE.get());

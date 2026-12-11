@@ -58,6 +58,8 @@ public final class TowerBlock extends BaseEntityBlock {
         e.owner = entity.getUUID();
         e.placedAt = l.getGameTime();
         e.setChanged();
+      e.sync();
+      MechanicalSounds.placed(e);
       }
     }
   }

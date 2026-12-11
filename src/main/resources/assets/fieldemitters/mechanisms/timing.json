@@ -1,0 +1,22 @@
+{
+  "field-rail": {
+    "fps": 30,
+    "lastFrame": 118,
+    "placementTicks": 102
+  },
+  "corner-field-rail": {
+    "fps": 30,
+    "lastFrame": 118,
+    "placementTicks": 102
+  },
+  "field-emitter": {
+    "fps": 60,
+    "lastFrame": 389,
+    "placementTicks": 130
+  },
+  "dome-emitter": {
+    "fps": 60,
+    "lastFrame": 505,
+    "placementTicks": 168
+  }
+}

@@ -16,7 +16,7 @@ public final class TunerItem extends Item {
     var l = c.getLevel();
     var state = l.getBlockState(c.getClickedPos());
     if (!state.is(FieldEmitters.EMITTER.get())
-        && !state.is(FieldEmitters.RAIL.get())
+        && !(state.getBlock() instanceof RailBlock)
         && !state.is(FieldEmitters.TOWER.get())) return InteractionResult.PASS;
     if (l.isClientSide) {
       if (c.getPlayer() != null
