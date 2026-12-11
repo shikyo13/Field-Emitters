@@ -10,7 +10,7 @@ public final class HardwareProtection {
 
   public static boolean protectedBlock(BlockState state) {
     return state.is(FieldEmitters.EMITTER.get())
-        || state.is(FieldEmitters.RAIL.get())
+        || state.getBlock() instanceof RailBlock
         || state.is(FieldEmitters.TOWER.get());
   }
 

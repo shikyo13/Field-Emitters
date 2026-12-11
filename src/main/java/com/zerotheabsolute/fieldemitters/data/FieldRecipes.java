@@ -43,6 +43,12 @@ public final class FieldRecipes extends RecipeProvider {
         .unlockedBy("has_amethyst_shard", has(Items.AMETHYST_SHARD))
         .save(output);
 
+    ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, FieldEmitters.CORNER_RAIL.get(), 2)
+        .pattern("R ").pattern("RR")
+        .define('R', FieldEmitters.RAIL.get())
+        .unlockedBy("has_field_rail", has(FieldEmitters.RAIL.get()))
+        .save(output);
+
     // Field Tuner: handheld probe with an amethyst tip and a glass readout.
     ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, FieldEmitters.TUNER.get())
         .pattern(" A ")

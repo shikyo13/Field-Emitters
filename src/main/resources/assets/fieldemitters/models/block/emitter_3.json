@@ -580,54 +580,54 @@
         "up": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "down": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "north": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "south": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "east": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "west": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         }
@@ -817,54 +817,54 @@
         "up": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "down": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "east": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "west": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "south": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "north": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         }
@@ -1054,54 +1054,54 @@
         "up": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "down": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "south": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "north": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "west": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "east": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         }
@@ -1291,54 +1291,54 @@
         "up": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "down": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "west": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "east": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "north": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         },
         "south": {
           "texture": "#ceramic",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         }

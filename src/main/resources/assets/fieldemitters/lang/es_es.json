@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Distancia máxima de conexión",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Separación máxima entre emisores conectados o rieles enfrentados, en bloques. Predeterminado: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Distancia de renderizado de campos",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Mostrar los campos hasta esta distancia de sus límites, en bloques. Predeterminado: 128. Limitado a los chunks cargados; no cambia el funcionamiento del campo.",
   "block.fieldemitters.field_emitter": "Emisor de campo",
   "block.fieldemitters.field_rail": "Riel emisor",
   "block.fieldemitters.forcefield": "Campo de fuerza",
-  "block.fieldemitters.projection_tower": "Torre de proyección",
+  "block.fieldemitters.projection_tower": "Emisor de cúpula",
   "configuration.fieldemitters.emitterCapacity": "Capacidad de energía del emisor",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE almacenado por cada emisor de campo de fuerza y ​​riel del emisor de campo de fuerza.",
   "configuration.fieldemitters.emitterTransferRate": "Límite de entrada de energía",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "El modo puente pone el campo en horizontal y lo ajusta para sostener a todos, incluido tú. También desactiva el daño.",
   "screen.fieldemitters.guide.rails.step4": "Para una pared alta, apila pares de rieles en vertical y elige una forma de campo vertical. Ajusta el bloqueo para el paso a través de la pared.",
   "screen.fieldemitters.guide.towers.title": "Cúpulas y esferas",
-  "screen.fieldemitters.guide.towers.step1": "Coloca una torre de proyección con siete bloques libres de altura. Conecta una fuente de energía a su base.",
+  "screen.fieldemitters.guide.towers.step1": "Coloca un emisor de cúpula con siete bloques libres de altura. Conecta una fuente de energía a su base.",
   "screen.fieldemitters.guide.towers.step2": "Elige Cúpula o Esfera completa en Conexiones y luego ajusta el radio. Este ejemplo muestra una cúpula formándose.",
   "screen.fieldemitters.guide.towers.step3": "Una cúpula baja hasta cuatro bloques por debajo de la torre para llegar al suelo. Puedes construir y moverte dentro.",
   "screen.fieldemitters.guide.towers.step4": "Una esfera completa también se extiende bajo la torre. El interior queda libre. Mantén cargados los chunks que contienen el campo.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "Se revocó %1$s tarjeta de %2$s.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Superficie",
   "screen.fieldemitters.dimension.minecraft.the_nether": "El Nether",
-  "screen.fieldemitters.dimension.minecraft.the_end": "El End"
+  "screen.fieldemitters.dimension.minecraft.the_end": "El End",
+  "block.fieldemitters.corner_field_rail": "Riel emisor de esquina",
+  "screen.fieldemitters.control.centered_pane": "Panel centrado",
+  "screen.fieldemitters.control.orientation_from_mounts": "La orientación depende de las caras de montaje.",
+  "subtitles.fieldemitters.rail_assembly": "Riel emisor se despliega",
+  "subtitles.fieldemitters.rail_adjust": "Riel emisor se ajusta",
+  "subtitles.fieldemitters.post_assembly": "Emisor de campo se ensambla",
+  "subtitles.fieldemitters.tower_assembly": "Emisor de cúpula se ensambla"
 }

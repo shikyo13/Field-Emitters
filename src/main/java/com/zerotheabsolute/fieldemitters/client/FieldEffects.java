@@ -34,6 +34,8 @@ public final class FieldEffects {
 
   private FieldEffects() {}
 
+  static boolean drawing() { return drawing; }
+
   static boolean defer(EmitterEntity emitter, PoseStack pose,
       BiConsumer<PoseStack, MultiBufferSource> draw) {
     if (drawing) return false;
@@ -93,7 +95,13 @@ public final class FieldEffects {
 
   @SubscribeEvent
   public static void render(RenderLevelStageEvent event) {
-    if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) PENDING.clear();
+    if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+      PENDING.clear();
+      FieldRenderTracking.beginFrame(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    }
+    if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)
+      FieldRenderTracking.renderMissing(event.getPoseStack(), event.getPartialTick().getGameTimeDeltaPartialTick(false),
+          event.getCamera().getPosition(), event.getFrustum());
     if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || PENDING.isEmpty()) return;
     drawing = true;
     var modelView = RenderSystem.getModelViewStack();

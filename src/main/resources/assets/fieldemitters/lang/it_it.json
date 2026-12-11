@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Distanza massima di collegamento",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Distanza massima tra emettitori collegati o rotaie contrapposte, in blocchi. Predefinita: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Distanza di rendering dei campi",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Mostra i campi entro questa distanza dai loro bordi, in blocchi. Predefinita: 128. Limitata ai chunk caricati; non cambia il funzionamento del campo.",
   "block.fieldemitters.field_emitter": "Emettitore di campo",
   "block.fieldemitters.field_rail": "Guida emettitrice",
   "block.fieldemitters.forcefield": "Campo di forza",
-  "block.fieldemitters.projection_tower": "Torre di proiezione",
+  "block.fieldemitters.projection_tower": "Emettitore di cupola",
   "configuration.fieldemitters.emitterCapacity": "Capacità energetica dell'emettitore",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE memorizzato da ciascun emettitore del campo di forza e dal binario dell'emettitore del campo di forza.",
   "configuration.fieldemitters.emitterTransferRate": "Limite di immissione di energia",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "La modalità ponte rende il campo orizzontale e lo imposta per sostenere tutti, te compreso. Disattiva anche i danni.",
   "screen.fieldemitters.guide.rails.step4": "Per una parete alta, impila coppie di binari in verticale e scegli una forma di campo verticale. Imposta il blocco per il passaggio attraverso la parete.",
   "screen.fieldemitters.guide.towers.title": "Cupole e sfere",
-  "screen.fieldemitters.guide.towers.step1": "Posiziona una torre di proiezione con sette blocchi liberi in altezza. Collega una fonte di energia alla sua base.",
+  "screen.fieldemitters.guide.towers.step1": "Posiziona un emettitore di cupola con sette blocchi liberi in altezza. Collega una fonte di energia alla sua base.",
   "screen.fieldemitters.guide.towers.step2": "Scegli Cupola o Sfera completa in Collegamenti, poi imposta il raggio. Questo esempio mostra una cupola che si forma.",
   "screen.fieldemitters.guide.towers.step3": "Una cupola scende fino a quattro blocchi sotto la torre per raggiungere il suolo. Puoi costruire e muoverti al suo interno.",
   "screen.fieldemitters.guide.towers.step4": "Una sfera completa si estende anche sotto la torre. L'interno resta libero. Mantieni caricati i chunk che contengono il campo.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "Revocata %1$s tessera per %2$s.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Sopramondo",
   "screen.fieldemitters.dimension.minecraft.the_nether": "Nether",
-  "screen.fieldemitters.dimension.minecraft.the_end": "End"
+  "screen.fieldemitters.dimension.minecraft.the_end": "End",
+  "block.fieldemitters.corner_field_rail": "Guida emettitrice angolare",
+  "screen.fieldemitters.control.centered_pane": "Pannello centrato",
+  "screen.fieldemitters.control.orientation_from_mounts": "L’orientamento dipende dalle superfici di fissaggio.",
+  "subtitles.fieldemitters.rail_assembly": "Guida emettitrice si apre",
+  "subtitles.fieldemitters.rail_adjust": "Guida emettitrice si regola",
+  "subtitles.fieldemitters.post_assembly": "Emettitore di campo si assembla",
+  "subtitles.fieldemitters.tower_assembly": "Emettitore di cupola si assembla"
 }

@@ -14,13 +14,14 @@ Terrain-following forcefields for Minecraft. Place Field Emitter posts around an
 
 ## Fields and controls
 
-Projection towers add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field texture, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. The tuner groups these controls into dedicated pages and applies changes immediately.
+Dome emitters add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field texture, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. The tuner groups these controls into dedicated pages and applies changes immediately.
 
 ## Features
 
-- Emitter posts link to other posts up to 20 blocks away in the four cardinal directions and project a field that climbs and descends with the terrain.
-- Rails mount on any block face, span up to 20 blocks to an opposing rail, and join side by side into one wall, floor or ceiling.
-- Blocking filters by category: hostile, passive, players, dropped items, projectiles and other entities. Narrow a filter with age, entity type or tag, item, UUID or scoreboard tag, choose the movement directions it applies to, invert it, and exempt the owner.
+- Emitter posts link to other posts up to 20 blocks away by default in the four cardinal directions and project a field that climbs and descends with the terrain.
+- Rails mount on any block face, span up to 20 blocks by default to an opposing rail, and join side by side into one wall, floor or ceiling.
+- Corner Field Rails mount against two perpendicular block faces. Four matching corners fill the space between them to make a floor, ceiling or window.
+- Blocking filters by category: hostile, passive, players, dropped items, projectiles and other entities. Use **Always block** and **Always allow** for exceptions, such as blocking hostile mobs but allowing creepers. Age, individual entity and scoreboard tag filters refine the category selection. Travel directions and owner access are configured separately.
 - Detection output on a redstone face: an immediate pulse on crossing, extended by further crossings, or a steady signal while a matching entity touches the field. Counts dropped items per stack or per item.
 - Separate rules for each link, redstone enable modes, color presets or any hex color, an animated field pattern, and optional block light.
 - A handheld Field Tuner that opens controls, manages every loaded field from anywhere in the dimension, samples mobs and players for filters, and cycles colors.
@@ -29,18 +30,18 @@ Projection towers add hollow spheres and domes, and horizontal rails make walkab
 ## Getting started
 
 1. Craft a Field Emitter with copper, an amethyst shard, glass, a block of redstone and iron. Craft a Field Tuner with an amethyst shard, copper, a glass pane, iron and redstone.
-2. Place emitters on level ground in a rectangle or a line, up to 20 blocks apart. A post needs five free blocks of height.
+2. Place emitters on level ground in a rectangle or a line, up to 20 blocks apart by default. A post needs five free blocks of height.
 3. Feed energy into any post from a cable or generator. Connected posts share power, so one input runs the whole perimeter.
 4. Right-click a post with an empty hand or the tuner to choose what the field blocks and what it reports.
 5. Right-click the air with the tuner to open the Field Manager and reach any loaded field remotely.
 
-Rails are crafted four at a time from iron, copper, amethyst and redstone. Place one on a wall, floor or ceiling and another one facing it up to 20 blocks away. Place more rails side by side to widen the field.
+Rails are crafted four at a time from iron, copper, amethyst and redstone. Place one on a wall, floor or ceiling and another one facing it up to 20 blocks away by default. Place more rails side by side to widen the field.
 
 The [wiki](https://github.com/shikyo13/Field-Emitters/tree/main/docs/wiki) covers filters, detection output, rails, energy and troubleshooting.
 
 ## Energy
 
-With default settings a running field consumes 2 FE per projected block each tick. A twenty-block perimeter side costs about 190 FE/t; a whole 20 by 16 perimeter costs about 680 FE/t. Each emitter and rail stores 100,000 FE and accepts up to 10,000 FE/t. Redstone controls operation and carries detection output but does not supply energy. The server config sets the cost, capacity and transfer rate. Zero cost allows free operation. Fabric uses the same numeric energy scale through Team Reborn Energy. In Fabric 1.20.1 the server settings are in `config/fieldemitters-server.toml`; the other builds use the world’s `serverconfig` directory.
+With default settings a running field consumes 2 FE per projected block each tick. A twenty-block perimeter side costs about 190 FE/t; a whole 20 by 16 perimeter costs about 680 FE/t. Each emitter and rail stores 100,000 FE and accepts up to 10,000 FE/t. Redstone controls operation and carries detection output but does not supply energy. The server config sets the cost, capacity and transfer rate. Zero cost allows free operation. Fabric uses the same numeric energy scale through Team Reborn Energy. The Fabric and NeoForge builds keep server settings in `config/fieldemitters-server.toml`; the Forge builds use the world’s `serverconfig` directory.
 
 ## Compatibility
 
@@ -53,6 +54,12 @@ With default settings a running field consumes 2 FE per projected block each tic
 | 1.20.1 | Fabric Loader 0.16.14 or later | 17 |
 
 Install Field Emitters on both the server and clients. **ZeroMods Core is bundled; no separate Core download is needed.** An energy source from another mod is needed; Field Emitters does not generate power or keep chunks loaded. Use the matching Minecraft and loader file. Fabric requires Fabric API and Forge Config API Port; Team Reborn Energy is bundled.
+
+## Field distances
+
+The server setting `fields.maxConnectionDistance` controls the maximum spacing between linked posts and opposing rails. It defaults to 20 blocks and accepts 2–128. Longer fields use more energy because energy cost is calculated per projected block. Fields require loaded chunks; increasing this setting does not keep chunks loaded.
+
+The client setting `fieldRenderDistance` controls how far away fields are drawn, measured from their bounds rather than only their emitter. It defaults to 128 blocks and accepts 32–512. Minecraft's chunk render distance still limits what can be shown. This setting does not change collision, filters or energy use.
 
 ## Build
 

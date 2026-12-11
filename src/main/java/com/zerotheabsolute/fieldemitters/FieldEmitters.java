@@ -62,6 +62,11 @@ public final class FieldEmitters {
                       .sound(SoundType.NETHERITE_BLOCK)
                       .noOcclusion()
                       .lightLevel(s -> s.getValue(RailBlock.LIGHT) ? 8 : 0)));
+  public static final DeferredBlock<CornerRailBlock> CORNER_RAIL = BLOCKS.register("corner_field_rail",
+      () -> new CornerRailBlock(BlockBehaviour.Properties.of().strength(3.5f, HardwareProtection.BLAST_RESISTANCE)
+          .requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+          .lightLevel(s -> s.getValue(RailBlock.LIGHT) ? 8 : 0)));
+  public static final DeferredItem<BlockItem> CORNER_RAIL_ITEM = ITEMS.registerSimpleBlockItem(CORNER_RAIL);
   public static final DeferredItem<BlockItem> RAIL_ITEM = ITEMS.registerSimpleBlockItem(RAIL);
   public static final DeferredItem<BlockItem> EMITTER_ITEM = ITEMS.registerSimpleBlockItem(EMITTER);
   public static final DeferredItem<Item> BADGE = ITEMS.register("access_badge", () -> new Item(new Item.Properties().stacksTo(1)));
@@ -73,7 +78,7 @@ public final class FieldEmitters {
           TYPES.register(
               "emitter",
               () ->
-                  BlockEntityType.Builder.of(EmitterEntity::new, EMITTER.get(), RAIL.get(), TOWER.get())
+                  BlockEntityType.Builder.of(EmitterEntity::new, EMITTER.get(), RAIL.get(), CORNER_RAIL.get(), TOWER.get())
                       .build(null));
   public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FieldCell>> CELL_BE =
       TYPES.register(
@@ -91,6 +96,7 @@ public final class FieldEmitters {
                       (parameters, output) -> {
                         output.accept(EMITTER_ITEM.get());
                         output.accept(RAIL_ITEM.get());
+                        output.accept(CORNER_RAIL_ITEM.get());
                         output.accept(TUNER.get());
                         output.accept(TOWER_ITEM.get());
                         output.accept(BADGE.get()); output.accept(BADGE_HOLDER.get());
@@ -112,6 +118,7 @@ public final class FieldEmitters {
     BLOCKS.register(bus);
     ITEMS.register(bus);
     TYPES.register(bus);
+    MechanicalSounds.SOUNDS.register(bus);
     TABS.register(bus);
     bus.addListener(
         (RegisterCapabilitiesEvent e) ->
@@ -122,6 +129,7 @@ public final class FieldEmitters {
           if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             e.accept(EMITTER_ITEM);
             e.accept(RAIL_ITEM);
+            e.accept(CORNER_RAIL_ITEM);
             e.accept(TUNER);
           }
         });

@@ -4,7 +4,7 @@
 
 - Posts connect north, south, east or west to the nearest compatible post in range. The default maximum range is 20 blocks.
 - Check the height of the terrain between posts. The field can follow changes of up to four blocks per step.
-- Posts need five clear blocks of height; Projection Towers need seven.
+- Posts need five clear blocks of height; Dome Emitters need seven.
 - Posts connect to posts and rails to rails. Rails must face each other.
 - Both emitters must be loaded and have compatible ownership.
 

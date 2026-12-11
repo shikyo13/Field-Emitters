@@ -127,7 +127,7 @@ public final class ControlScreen extends FittedScreen
   private boolean filterEditable = true;
   private boolean enabled, reset = false;
   private boolean showGuides = FieldConfig.SHOW_GUIDES.get();
-  private String notice = UiText.text("screen.fieldemitters.control.changes_apply_automatically");
+  private String notice = "";
   private long textDue;
   private final ControlEditSession edits;
   private boolean inheritPending;
@@ -1075,7 +1075,17 @@ public final class ControlScreen extends FittedScreen
             inheritPending = true;
             applyChanges();
           });
-    if (emitter.isRail())
+    if (emitter.isRail() && Integer.bitCount(availablePlanes()) < 2) {
+      labels.add(new Label(UiText.text("screen.fieldemitters.control.field_shape", planeName()), left + 12, row));
+      row += ScreenMetrics.ROW_HEIGHT;
+      labels.add(new Label(UiText.text("screen.fieldemitters.control.orientation_from_mounts"), left + 12, row));
+      row += ScreenMetrics.ROW_HEIGHT;
+      if (effectivePlane() == Direction.Axis.Y && !draft.railCentered)
+        button(Control.FIELD_SHAPE, UiText.text("screen.fieldemitters.control.centered_pane"), () -> {
+          draft.railCentered = true;
+          redraw();
+        });
+    } else if (emitter.isRail())
       button(
           Control.FIELD_SHAPE,
           UiText.text("screen.fieldemitters.control.field_shape", planeName()),
@@ -1084,12 +1094,13 @@ public final class ControlScreen extends FittedScreen
             redraw();
           });
     if (emitter.isRail()
-        && emitter.getBlockState().getValue(RailBlock.FACING).getAxis() != Direction.Axis.Y)
+        && (availablePlanes() & (1 << Direction.Axis.Y.ordinal())) != 0)
       button(
           Control.BRIDGE_PRESET,
           UiText.text("screen.fieldemitters.control.bridge_preset_safe_walking_from_above"),
           () -> {
             draft.railNormal = Direction.Axis.Y.ordinal();
+            draft.railCentered = false;
             draft.barrier = new EntityFilter();
             draft.barrier.groups = com.zeromods.core.filter.EntityCategories.ALL;
             draft.barrier.exemptOwner = false;
@@ -1220,7 +1231,7 @@ public final class ControlScreen extends FittedScreen
     if (edits.submit(snapshot(), reset, inheritPending, false)) {
       reset = false;
       inheritPending = false;
-      notice = UiText.text("screen.fieldemitters.control.applying_changes");
+      notice = "";
     }
   }
 
@@ -1252,7 +1263,7 @@ public final class ControlScreen extends FittedScreen
           reply.data().getString("Status").equals("applied")
               ? UiText.text("message.fieldemitters.edit.conflict")
               : reply.message().getString();
-    else if (!result.poll()) notice = reply.message().getString();
+    else if (!result.poll()) notice = "";
     if (minecraft.screen == this
         && (result.conflict() || !before.equals(snapshot()) && !(getFocused() instanceof EditBox)))
       rebuildWidgets();
@@ -1287,11 +1298,12 @@ public final class ControlScreen extends FittedScreen
   }
 
   private Direction.Axis effectivePlane() {
-    var span = emitter.getBlockState().getValue(RailBlock.FACING).getAxis();
-    var normal = Direction.Axis.values()[draft.railNormal];
-    return normal == span
-        ? (span == Direction.Axis.Z ? Direction.Axis.X : Direction.Axis.Z)
-        : normal;
+    return RailGeometry.normal(draft, emitter.getBlockState(), emitter.getBlockState().getValue(RailBlock.FACING));
+  }
+
+  private int availablePlanes() {
+    int local = RailGeometry.planeMask(emitter.getBlockState());
+    return emitter.editScope.contains("RailPlanes") ? local & emitter.editScope.getInt("RailPlanes") : local;
   }
 
   private String planeName() {
@@ -1303,11 +1315,11 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void cyclePlane() {
-    var span = emitter.getBlockState().getValue(RailBlock.FACING).getAxis();
     var current = effectivePlane();
     for (var axis : Direction.Axis.values())
-      if (axis != span && axis != current) {
+      if ((availablePlanes() & (1 << axis.ordinal())) != 0 && axis != current) {
         draft.railNormal = axis.ordinal();
+        draft.railCentered = true;
         break;
       }
   }
@@ -1590,10 +1602,9 @@ public final class ControlScreen extends FittedScreen
     addRenderableWidget(box);
     box.setResponder(
         v -> {
+          notice = "";
           save.accept(v.trim());
           textDue = System.currentTimeMillis() + ScreenMetrics.TEXT_DEBOUNCE_MILLIS;
-          notice =
-              UiText.text("screen.fieldemitters.control.typing_valid_changes_apply_automatically");
         });
   }
 

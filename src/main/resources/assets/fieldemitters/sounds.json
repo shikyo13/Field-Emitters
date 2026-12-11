@@ -1,0 +1,38 @@
+{
+  "rail_assembly": {
+    "sounds": [
+      {
+        "name": "fieldemitters:rail_assembly",
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.fieldemitters.rail_assembly"
+  },
+  "post_assembly": {
+    "sounds": [
+      {
+        "name": "fieldemitters:post_assembly",
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.fieldemitters.post_assembly"
+  },
+  "tower_assembly": {
+    "sounds": [
+      {
+        "name": "fieldemitters:tower_assembly",
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.fieldemitters.tower_assembly"
+  },
+  "rail_adjust": {
+    "sounds": [
+      {
+        "name": "fieldemitters:rail_adjust",
+        "attenuation_distance": 16
+      }
+    ],
+    "subtitle": "subtitles.fieldemitters.rail_adjust"
+  }
+}

@@ -28,6 +28,7 @@ public final class ControlEdits {
     var tag = new CompoundTag();
     tag.putInt("Protocol", SettingsPatch.PROTOCOL);
     tag.putLong("PlacedAt", emitter.placedAt);
+    if (emitter.isRail()) tag.putInt("RailPlanes", emitter.railPlanes);
     if (emitter.managedNetwork != null) tag.putUUID("Network", emitter.managedNetwork.id());
     var links = new CompoundTag();
     for (var link : emitter.links)

@@ -63,6 +63,8 @@ public final class EmitterBlock extends BaseEntityBlock {
         e.placedAt = l.getGameTime();
         e.adoptPending = true;
         e.setChanged();
+      e.sync();
+      MechanicalSounds.placed(e);
       }
     }
   }

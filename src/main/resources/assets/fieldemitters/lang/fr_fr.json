@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Distance maximale de connexion",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Écart maximal entre les émetteurs reliés ou les rails opposés, en blocs. Par défaut : 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Distance d’affichage des champs",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Afficher les champs à cette distance de leurs limites, en blocs. Par défaut : 128. Limité aux chunks chargés ; ne modifie pas le fonctionnement du champ.",
   "block.fieldemitters.field_emitter": "Émetteur de champ",
   "block.fieldemitters.field_rail": "Rail émetteur",
   "block.fieldemitters.forcefield": "Champ de force",
-  "block.fieldemitters.projection_tower": "Tour de projection",
+  "block.fieldemitters.projection_tower": "Émetteur de dôme",
   "configuration.fieldemitters.emitterCapacity": "Capacité énergétique de l'émetteur",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE stocké par chaque émetteur de champ de force et rail émetteur de champ de force.",
   "configuration.fieldemitters.emitterTransferRate": "Limite d'apport d'énergie",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "Le mode pont rend le champ horizontal et le règle pour porter tout le monde, vous compris. Il désactive aussi les dégâts.",
   "screen.fieldemitters.guide.rails.step4": "Pour un grand mur, empilez des paires de rails à la verticale et choisissez une forme de champ verticale. Réglez le blocage pour le passage à travers le mur.",
   "screen.fieldemitters.guide.towers.title": "Dômes et sphères",
-  "screen.fieldemitters.guide.towers.step1": "Placez une tour de projection avec sept blocs libres en hauteur. Branchez une source d'énergie sur sa base.",
+  "screen.fieldemitters.guide.towers.step1": "Placez un émetteur de dôme avec sept blocs libres en hauteur. Branchez une source d’énergie sur sa base.",
   "screen.fieldemitters.guide.towers.step2": "Choisissez Dôme ou Sphère complète dans Connexions, puis réglez le rayon. Cet exemple montre un dôme en formation.",
   "screen.fieldemitters.guide.towers.step3": "Un dôme descend jusqu'à quatre blocs sous la tour pour rejoindre le sol. Vous pouvez construire et vous déplacer à l'intérieur.",
   "screen.fieldemitters.guide.towers.step4": "Une sphère complète s'étend aussi sous la tour. L'intérieur reste libre. Gardez chargés les chunks contenant le champ.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "%1$s carte révoquée pour %2$s.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Surface",
   "screen.fieldemitters.dimension.minecraft.the_nether": "Nether",
-  "screen.fieldemitters.dimension.minecraft.the_end": "L'End"
+  "screen.fieldemitters.dimension.minecraft.the_end": "L'End",
+  "block.fieldemitters.corner_field_rail": "Rail émetteur d’angle",
+  "screen.fieldemitters.control.centered_pane": "Panneau centré",
+  "screen.fieldemitters.control.orientation_from_mounts": "L’orientation dépend des faces de fixation.",
+  "subtitles.fieldemitters.rail_assembly": "Rail émetteur se déploie",
+  "subtitles.fieldemitters.rail_adjust": "Rail émetteur s’ajuste",
+  "subtitles.fieldemitters.post_assembly": "Émetteur de champ s’assemble",
+  "subtitles.fieldemitters.tower_assembly": "Émetteur de dôme s’assemble"
 }

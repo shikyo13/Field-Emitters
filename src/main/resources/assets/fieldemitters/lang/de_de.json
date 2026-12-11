@@ -1,8 +1,12 @@
 {
+  "configuration.fieldemitters.maxConnectionDistance": "Maximale Verbindungsdistanz",
+  "configuration.fieldemitters.maxConnectionDistance.tooltip": "Maximaler Abstand zwischen verbundenen Emittern oder gegenüberliegenden Schienen in Blöcken. Standard: 20.",
+  "configuration.fieldemitters.fieldRenderDistance": "Renderdistanz der Felder",
+  "configuration.fieldemitters.fieldRenderDistance.tooltip": "Felder bis zu diesem Abstand von ihrer Begrenzung anzeigen, in Blöcken. Standard: 128. Durch geladene Chunks begrenzt; ändert nicht die Feldfunktion.",
   "block.fieldemitters.field_emitter": "Feldemitter",
   "block.fieldemitters.field_rail": "Feldschiene",
   "block.fieldemitters.forcefield": "Kraftfeld",
-  "block.fieldemitters.projection_tower": "Projektionsturm",
+  "block.fieldemitters.projection_tower": "Kuppelemitter",
   "configuration.fieldemitters.emitterCapacity": "Emitter-Energiekapazität",
   "configuration.fieldemitters.emitterCapacity.tooltip": "FE wird von jedem Kraftfeld-Emitter und jeder Kraftfeld-Emitterschiene gespeichert.",
   "configuration.fieldemitters.emitterTransferRate": "Energieeintragsgrenze",
@@ -567,7 +571,7 @@
   "screen.fieldemitters.guide.rails.step3": "Der Brückenmodus legt das Feld waagerecht und lässt es alle tragen, auch dich. Außerdem schaltet er den Schaden aus.",
   "screen.fieldemitters.guide.rails.step4": "Für eine hohe Wand stapelst du Schienenpaare senkrecht und wählst eine senkrechte Feldform. Stelle das Blockieren für die Bewegung durch die Wand ein.",
   "screen.fieldemitters.guide.towers.title": "Kuppeln & Kugeln",
-  "screen.fieldemitters.guide.towers.step1": "Stelle einen Projektionsturm mit sieben freien Blöcken Höhe auf. Schließe eine Energiequelle an seinen Sockel an.",
+  "screen.fieldemitters.guide.towers.step1": "Stelle einen Kuppelemitter mit sieben freien Blöcken Höhe auf. Schließe eine Energiequelle an seinen Sockel an.",
   "screen.fieldemitters.guide.towers.step2": "Wähle unter „Verbindungen“ Kuppel oder Vollkugel und stelle dann den Radius ein. Dieses Beispiel zeigt, wie eine Kuppel entsteht.",
   "screen.fieldemitters.guide.towers.step3": "Eine Kuppel reicht bis zu vier Blöcke unter den Turm hinab, um den Boden zu erreichen. Darin kannst du bauen und dich bewegen.",
   "screen.fieldemitters.guide.towers.step4": "Eine Vollkugel reicht auch unter den Turm. Ihr Inneres bleibt frei. Halte die Chunks mit dem Feld geladen.",
@@ -767,5 +771,12 @@
   "message.fieldemitters.accesspackets.revoked_badge_for": "%1$s Ausweis für %2$s widerrufen.",
   "screen.fieldemitters.dimension.minecraft.overworld": "Oberwelt",
   "screen.fieldemitters.dimension.minecraft.the_nether": "Nether",
-  "screen.fieldemitters.dimension.minecraft.the_end": "Das Ende"
+  "screen.fieldemitters.dimension.minecraft.the_end": "Das Ende",
+  "block.fieldemitters.corner_field_rail": "Eck-Feldschiene",
+  "screen.fieldemitters.control.centered_pane": "Mittige Fläche",
+  "screen.fieldemitters.control.orientation_from_mounts": "Die Ausrichtung folgt den Befestigungsflächen.",
+  "subtitles.fieldemitters.rail_assembly": "Feldschiene entfaltet sich",
+  "subtitles.fieldemitters.rail_adjust": "Feldschiene verstellt sich",
+  "subtitles.fieldemitters.post_assembly": "Feldemitter baut sich auf",
+  "subtitles.fieldemitters.tower_assembly": "Kuppelemitter baut sich auf"
 }
