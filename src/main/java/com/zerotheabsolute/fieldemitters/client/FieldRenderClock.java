@@ -1,6 +1,7 @@
 package com.zerotheabsolute.fieldemitters.client;
 
 import com.zerotheabsolute.fieldemitters.EmitterEntity;
+import com.zerotheabsolute.fieldemitters.HardwareAssembly;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -9,6 +10,12 @@ final class FieldRenderClock {
   private static final Map<EmitterEntity, Float> PREVIEWS = new IdentityHashMap<>();
   static int previewDetail = 3, previewWeather = 372;
   private FieldRenderClock() {}
+
+  static double age(EmitterEntity emitter, double time) {
+    if (emitter.placedAt <= time) return HardwareAssembly.age(emitter, time);
+    return preview(emitter) ? HardwareAssembly.age(emitter, time)
+        : HardwareAssembly.visibleAge(emitter, time);
+  }
 
   static double time(EmitterEntity emitter, float partial) {
     Float preview = PREVIEWS.get(emitter);

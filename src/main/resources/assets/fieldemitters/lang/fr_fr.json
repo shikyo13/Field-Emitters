@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "L'assemblage hexagonal construit le champ cellule par cellule. Attendez la fin de la formation avant de compter sur la barrière.",
   "screen.fieldemitters.guide.formations.step3": "Les nervures tracées se dessinent sur le champ pendant sa formation. Sur les tours, l'animation suit la surface courbe.",
   "screen.fieldemitters.guide.formations.step4": "La graine projetée pousse depuis le centre. La formation comprend aussi Balayage, Dissolution / reformation, Fondu, Rideau laser et Dissolution plasma.",
+  "screen.fieldemitters.guide.adultSheep": "Mouton adulte",
+  "screen.fieldemitters.guide.lamb": "Agneau",
   "screen.fieldemitters.guide.age.title": "Créatures adultes et petits",
   "screen.fieldemitters.guide.age.step1": "Dans Blocage, sélectionnez Passif et réglez l'âge sur Adultes uniquement. Les moutons adultes sont arrêtés, les agneaux passent.",
   "screen.fieldemitters.guide.age.step2": "Réglez l'âge sur Petits uniquement pour arrêter les agneaux et laisser passer les moutons adultes.",

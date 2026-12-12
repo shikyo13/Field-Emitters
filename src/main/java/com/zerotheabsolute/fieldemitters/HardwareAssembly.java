@@ -36,6 +36,13 @@ public final class HardwareAssembly {
       return duration(emitter);
     return Math.max(0, now - emitter.placedAt);
   }
+  /** A new client block can precede its first data packet or be a tick behind the server. */
+  public static double visibleAge(EmitterEntity emitter, double now) {
+    if (emitter.preassembled || emitter.placementReceived && emitter.placedAt == Long.MAX_VALUE)
+      return duration(emitter);
+    return Math.max(0, now - emitter.placedAt);
+  }
+
   public static boolean ready(EmitterEntity emitter) {
     return age(emitter, emitter.getLevel().getGameTime()) >= duration(emitter);
   }

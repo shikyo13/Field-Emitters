@@ -73,6 +73,7 @@ public final class EmitterEntity extends BlockEntity {
   public CompoundTag editScope = new CompoundTag();
   public long placedAt = Long.MAX_VALUE;
   boolean preassembled;
+  boolean placementReceived;
   public long settingsRevision;
   public long networkEnergy, networkDemand, networkCapacity;
   public String operationStatus = "starting";
@@ -470,6 +471,7 @@ public final class EmitterEntity extends BlockEntity {
     if (t.hasUUID("EmitterId")) emitterId = t.getUUID("EmitterId");
     placedAt = t.contains("PlacedAt") ? t.getLong("PlacedAt") : Long.MAX_VALUE;
     preassembled = t.getBoolean("Preassembled");
+    placementReceived = true;
     settingsRevision = t.getLong("SettingsRevision");
     enclosed = t.getBoolean("Enclosed");
     networkEnergy = t.getLong("NetworkEnergy");
