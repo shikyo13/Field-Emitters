@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "力場導軌：展開",
   "subtitles.fieldemitters.rail_adjust": "力場導軌：調整",
   "subtitles.fieldemitters.post_assembly": "力場發射器：組裝",
-  "subtitles.fieldemitters.tower_assembly": "穹頂發射器：組裝"
+  "subtitles.fieldemitters.tower_assembly": "穹頂發射器：組裝",
+  "screen.fieldemitters.control.cut_glass": "切面玻璃",
+  "screen.fieldemitters.control.aurora": "極光",
+  "screen.fieldemitters.control.constellation": "星座",
+  "screen.fieldemitters.control.liquid_glass": "液態玻璃",
+  "screen.fieldemitters.control.magnetic_flux": "磁力線",
+  "screen.fieldemitters.control.circuitry": "電路",
+  "screen.fieldemitters.control.prism": "稜鏡",
+  "screen.fieldemitters.control.event_horizon": "事件視界",
+  "screen.fieldemitters.control.silk": "絲綢",
+  "screen.fieldemitters.control.runic": "符文",
+  "screen.fieldemitters.control.stealth": "隱形",
+  "screen.fieldemitters.control.ocean": "海洋",
+  "screen.fieldemitters.control.fireflies": "螢火蟲"
 }

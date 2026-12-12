@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Riel emisor se despliega",
   "subtitles.fieldemitters.rail_adjust": "Riel emisor se ajusta",
   "subtitles.fieldemitters.post_assembly": "Emisor de campo se ensambla",
-  "subtitles.fieldemitters.tower_assembly": "Emisor de cúpula se ensambla"
+  "subtitles.fieldemitters.tower_assembly": "Emisor de cúpula se ensambla",
+  "screen.fieldemitters.control.cut_glass": "Cristal tallado",
+  "screen.fieldemitters.control.aurora": "Aurora",
+  "screen.fieldemitters.control.constellation": "Constelación",
+  "screen.fieldemitters.control.liquid_glass": "Cristal líquido",
+  "screen.fieldemitters.control.magnetic_flux": "Flujo magnético",
+  "screen.fieldemitters.control.circuitry": "Circuitos",
+  "screen.fieldemitters.control.prism": "Prisma",
+  "screen.fieldemitters.control.event_horizon": "Horizonte de sucesos",
+  "screen.fieldemitters.control.silk": "Seda",
+  "screen.fieldemitters.control.runic": "Runas",
+  "screen.fieldemitters.control.stealth": "Sigilo",
+  "screen.fieldemitters.control.ocean": "Océano",
+  "screen.fieldemitters.control.fireflies": "Luciérnagas"
 }

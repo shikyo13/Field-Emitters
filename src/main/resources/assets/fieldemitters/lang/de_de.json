@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Feldschiene entfaltet sich",
   "subtitles.fieldemitters.rail_adjust": "Feldschiene verstellt sich",
   "subtitles.fieldemitters.post_assembly": "Feldemitter baut sich auf",
-  "subtitles.fieldemitters.tower_assembly": "Kuppelemitter baut sich auf"
+  "subtitles.fieldemitters.tower_assembly": "Kuppelemitter baut sich auf",
+  "screen.fieldemitters.control.cut_glass": "Kristallglas",
+  "screen.fieldemitters.control.aurora": "Polarlicht",
+  "screen.fieldemitters.control.constellation": "Sternbild",
+  "screen.fieldemitters.control.liquid_glass": "Flüssigglas",
+  "screen.fieldemitters.control.magnetic_flux": "Magnetfeld",
+  "screen.fieldemitters.control.circuitry": "Leiterbahnen",
+  "screen.fieldemitters.control.prism": "Prisma",
+  "screen.fieldemitters.control.event_horizon": "Ereignishorizont",
+  "screen.fieldemitters.control.silk": "Seide",
+  "screen.fieldemitters.control.runic": "Runen",
+  "screen.fieldemitters.control.stealth": "Tarnung",
+  "screen.fieldemitters.control.ocean": "Ozean",
+  "screen.fieldemitters.control.fireflies": "Glühwürmchen"
 }

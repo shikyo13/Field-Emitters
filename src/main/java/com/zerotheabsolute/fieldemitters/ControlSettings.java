@@ -35,6 +35,23 @@ public final class ControlSettings {
   public boolean damageEnabled = false, fizzleEffects = true;
   public float damageAmount = 2;
   public int damageInterval = DEFAULT_DAMAGE_INTERVAL;
+  public static final java.util.List<String> MATERIALS = java.util.List.of(
+      "hex_lattice", "smooth_glow", "drifting_pixels", "plasma",
+      "cut_glass", "aurora", "constellation", "liquid_glass",
+      "magnetic_flux", "circuitry", "prism", "event_horizon",
+      "silk", "runic", "stealth", "ocean",
+      "fireflies");
+  public int palette = 0;
+  public int intensity = 1;
+  public int finish = 0;
+  public boolean weather = false;
+  public boolean environment = false;
+  public boolean passage = true;
+  public boolean footsteps = true;
+  public boolean approach = false;
+  public boolean flow = false;
+  public boolean shelter = false;
+  public boolean passageSound = false;
   public int pattern = 0, formation = 0, particleColor = 0xFF55DD;
   public boolean customAccent = false;
 
@@ -188,6 +205,17 @@ public final class ControlSettings {
     t.putInt("DamageInterval", damageInterval);
     t.putBoolean("FizzleEffects", fizzleEffects);
     t.putInt("Pattern", pattern);
+    t.putInt("Palette", palette);
+    t.putInt("Intensity", intensity);
+    t.putInt("Finish", finish);
+    t.putBoolean("Weather", weather);
+    t.putBoolean("Environment", environment);
+    t.putBoolean("Passage", passage);
+    t.putBoolean("Footsteps", footsteps);
+    t.putBoolean("Approach", approach);
+    t.putBoolean("Flow", flow);
+    t.putBoolean("Shelter", shelter);
+    t.putBoolean("PassageSound", passageSound);
     t.putInt("Formation", formation);
     t.putInt("ParticleColor", particleColor);
     t.putBoolean("CustomAccent", customAccent);
@@ -235,6 +263,17 @@ public final class ControlSettings {
     damageInterval = source.damageInterval;
     fizzleEffects = source.fizzleEffects;
     pattern = source.pattern;
+    palette = source.palette;
+    intensity = source.intensity;
+    finish = source.finish;
+    weather = source.weather;
+    environment = source.environment;
+    passage = source.passage;
+    footsteps = source.footsteps;
+    approach = source.approach;
+    flow = source.flow;
+    shelter = source.shelter;
+    passageSound = source.passageSound;
     formation = source.formation;
     customAccent = source.customAccent;
     particleColor = source.particleColor;
@@ -301,7 +340,18 @@ public final class ControlSettings {
                 MIN_DAMAGE_INTERVAL, Math.min(MAX_DAMAGE_INTERVAL, t.getInt("DamageInterval")))
             : DEFAULT_DAMAGE_INTERVAL;
     s.fizzleEffects = !t.contains("FizzleEffects") || t.getBoolean("FizzleEffects");
-    s.pattern = Math.max(0, Math.min(3, t.getInt("Pattern")));
+    s.pattern = Math.max(0, Math.min(MATERIALS.size() - 1, t.getInt("Pattern")));
+    if (t.contains("Palette")) s.palette = Math.max(0, Math.min(5, t.getInt("Palette")));
+    if (t.contains("Intensity")) s.intensity = Math.max(0, Math.min(2, t.getInt("Intensity")));
+    if (t.contains("Finish")) s.finish = Math.max(0, Math.min(6, t.getInt("Finish")));
+    if (t.contains("Weather")) s.weather = t.getBoolean("Weather");
+    if (t.contains("Environment")) s.environment = t.getBoolean("Environment");
+    if (t.contains("Passage")) s.passage = t.getBoolean("Passage");
+    if (t.contains("Footsteps")) s.footsteps = t.getBoolean("Footsteps");
+    if (t.contains("Approach")) s.approach = t.getBoolean("Approach");
+    if (t.contains("Flow")) s.flow = t.getBoolean("Flow");
+    if (t.contains("Shelter")) s.shelter = t.getBoolean("Shelter");
+    if (t.contains("PassageSound")) s.passageSound = t.getBoolean("PassageSound");
     s.formation =
         Math.max(
             0,
