@@ -140,6 +140,11 @@ public final class FieldControls {
           var part = new CompoundTag();
           part.putLong("Pos", e.getBlockPos().asLong());
           part.putBoolean("Rail", e.isRail());
+          part.putBoolean("Tower", e.isTower());
+          part.putInt("Pattern", e.controls.pattern);
+          part.putInt("Gaps", e.gaps.size());
+          if(e.isTower()) part.putInt("Radius", e.controls.sphereRadius);
+          part.putLong("Demand", e.networkDemand);
           part.putBoolean("Powered", e.powered);
           parts.add(part);
           if (e.powered) running++;

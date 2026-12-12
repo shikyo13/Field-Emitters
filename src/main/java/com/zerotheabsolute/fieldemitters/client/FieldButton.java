@@ -89,6 +89,10 @@ final class FieldButton extends Button {
         !active ? 0xFF142330 : isHoveredOrFocused() ? 0xFF2B495C : selected ? 0xFF214755 : 0xFF1B2D3E);
     if (active && selected && swatch == null)
       g.fill(getX() + 1, getY() + 2, getX() + 3, getY() + height - 2, 0xFF71E6ED);
+    if (swatch != null && width <= 32) {
+      g.fill(getX()+3,getY()+3,getX()+width-3,getY()+height-3,0xFF000000|swatch);
+      return;
+    }
     if (swatch != null)
       g.fill(
           getX() + 2,
