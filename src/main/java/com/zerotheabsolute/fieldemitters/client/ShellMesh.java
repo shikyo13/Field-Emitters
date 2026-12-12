@@ -17,6 +17,8 @@ final class ShellMesh {
   final List<ShellDetails.Rim> rim;
   List<ShellDetails.Edge> lattice;
   SurfaceDetails details;
+  ShellTraces traces;
+  PackSurface.Samples shades;
   final Sample[] points;
   final int[] indices;
   final float[] reveal, impact, noise, pressure;
