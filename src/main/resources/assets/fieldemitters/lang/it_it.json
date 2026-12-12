@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Guida emettitrice si apre",
   "subtitles.fieldemitters.rail_adjust": "Guida emettitrice si regola",
   "subtitles.fieldemitters.post_assembly": "Emettitore di campo si assembla",
-  "subtitles.fieldemitters.tower_assembly": "Emettitore di cupola si assembla"
+  "subtitles.fieldemitters.tower_assembly": "Emettitore di cupola si assembla",
+  "screen.fieldemitters.control.cut_glass": "Vetro sfaccettato",
+  "screen.fieldemitters.control.aurora": "Aurora",
+  "screen.fieldemitters.control.constellation": "Costellazione",
+  "screen.fieldemitters.control.liquid_glass": "Vetro liquido",
+  "screen.fieldemitters.control.magnetic_flux": "Flusso magnetico",
+  "screen.fieldemitters.control.circuitry": "Circuiti",
+  "screen.fieldemitters.control.prism": "Prisma",
+  "screen.fieldemitters.control.event_horizon": "Orizzonte degli eventi",
+  "screen.fieldemitters.control.silk": "Seta",
+  "screen.fieldemitters.control.runic": "Rune",
+  "screen.fieldemitters.control.stealth": "Invisibilità",
+  "screen.fieldemitters.control.ocean": "Oceano",
+  "screen.fieldemitters.control.fireflies": "Lucciole"
 }

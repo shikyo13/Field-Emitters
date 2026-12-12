@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Rail émetteur se déploie",
   "subtitles.fieldemitters.rail_adjust": "Rail émetteur s’ajuste",
   "subtitles.fieldemitters.post_assembly": "Émetteur de champ s’assemble",
-  "subtitles.fieldemitters.tower_assembly": "Émetteur de dôme s’assemble"
+  "subtitles.fieldemitters.tower_assembly": "Émetteur de dôme s’assemble",
+  "screen.fieldemitters.control.cut_glass": "Verre taillé",
+  "screen.fieldemitters.control.aurora": "Aurore polaire",
+  "screen.fieldemitters.control.constellation": "Constellation",
+  "screen.fieldemitters.control.liquid_glass": "Verre liquide",
+  "screen.fieldemitters.control.magnetic_flux": "Flux magnétique",
+  "screen.fieldemitters.control.circuitry": "Circuits",
+  "screen.fieldemitters.control.prism": "Prisme",
+  "screen.fieldemitters.control.event_horizon": "Horizon des événements",
+  "screen.fieldemitters.control.silk": "Soie",
+  "screen.fieldemitters.control.runic": "Runes",
+  "screen.fieldemitters.control.stealth": "Furtif",
+  "screen.fieldemitters.control.ocean": "Océan",
+  "screen.fieldemitters.control.fireflies": "Lucioles"
 }

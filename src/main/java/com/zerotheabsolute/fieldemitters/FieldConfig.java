@@ -5,6 +5,8 @@ import net.minecraftforge.common.ForgeConfigSpec;
 public final class FieldConfig {
   public static final ForgeConfigSpec SPEC;
   public static final ForgeConfigSpec CLIENT_SPEC;
+  public static final ForgeConfigSpec.IntValue VISUAL_QUALITY, DETAIL, WEATHER_BUDGET;
+  public static final ForgeConfigSpec.BooleanValue REFRACTION, MOVING_PARTS, QUIET_CROSSINGS;
   public static final ForgeConfigSpec.BooleanValue SHOW_GUIDES;
   public static final ForgeConfigSpec.IntValue ENERGY_PER_CELL;
   public static final ForgeConfigSpec.IntValue CAPACITY;
@@ -53,6 +55,16 @@ public final class FieldConfig {
             .comment("Distance in blocks from the nearest part of a field at which it is drawn. Limited by loaded chunks; does not change field operation.")
             .translation("configuration.fieldemitters.fieldRenderDistance")
             .defineInRange("fieldRenderDistance", DEFAULT_RENDER_DISTANCE, 32, 512);
+    client.push("visuals");
+    VISUAL_QUALITY = client.comment("0 Minimal, 1 Balanced, 2 High, 3 Ultra, 4 Custom.")
+        .defineInRange("quality", 2, 0, 4);
+    DETAIL = client.comment("Custom material detail.").defineInRange("detail", 3, 0, 3);
+    WEATHER_BUDGET = client.comment("Maximum nearby weather accents per frame in Custom mode.")
+        .defineInRange("weatherBudget", 240, 0, 1000);
+    REFRACTION = client.define("refraction", true);
+    MOVING_PARTS = client.define("movingParts", true);
+    QUIET_CROSSINGS = client.define("quietCrossings", false);
+    client.pop();
     CLIENT_SPEC = client.build();
   }
 

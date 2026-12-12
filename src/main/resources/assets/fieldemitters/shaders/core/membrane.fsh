@@ -1,9 +1,13 @@
 #version 150
+uniform sampler2D SceneColor;
+uniform sampler2D SceneDepth;
+uniform int UseScene;
 in vec4 tint;
 in vec3 accent;
 in vec3 point;
 in vec3 eye;
 in vec2 pulse;
+in vec2 response;
 in float facing;
 flat in int flags;
 flat in float phase;
@@ -71,24 +75,192 @@ float motes(vec2 p, float aa, float hit) {
          * (1. - smoothstep(.08, .25, aa));
 }
 
+// Surface functions use network coordinates for flat fields and a unit direction on shells.
+float bell(float x) { return exp(-x*x); }
+float line(float x, float w, float aa) {
+    return (1.-smoothstep(max(0.,w-aa), w+aa, abs(x))) * min(1., 1.7*w/max(.0001,aa));
+}
+float filament(vec2 p, vec2 a, vec2 b, float w, float aa) {
+    vec2 v = b-a;
+    return line(length(p-a-v*clamp(dot(p-a,v)/max(.00001,dot(v,v)),0.,1.)),w,aa);
+}
+float star(vec2 q, float aa, float radius) {
+    float r = length(q);
+    float crosshair = bell(min(abs(q.x),abs(q.y))/max(aa,.006))*bell(r/(radius*4.));
+    return line(r,radius,aa)+.28*bell(r/(radius*3.))+.45*crosshair;
+}
+
+vec3 aurora(float x, float a, float pull, float detail) {
+    vec3 energy = vec3(0.);
+    // Every angular frequency is integral at the meridian and at the clock wrap.
+    float flow = x+.051*cos(x*5.+phase*7.)+.015*sin(12.*x-phase*13.)+
+                 .064*pull*sin(6.*x-phase*4.);
+    for (int j=0;j<3;++j) {
+        if (float(j)>detail) break;
+        float f=flow+1.37*float(j);
+        float anchor=.82+.16*float(j)+.138*sin(f*3.-phase*4.)+
+                    .091*cos(f*5.+phase*6.)+.042*sin(9.*f-phase*5.);
+        if (j==2) anchor=.52+.204*sin(f*2.-phase*3.)+.12*cos(f*3.+phase*6.);
+        float r=a-anchor+pull*.34;
+        float z=f+(.075+.04*float(j))*sin(4.*f+phase*4.)+r*(.17*sin(f*3.+phase*6.)+.138);
+        float fibers=.51+.24*pow(abs(sin(z*83.+phase*8.)),2.)+.19*pow(abs(cos(z*208.-phase*6.)),2.);
+        float billow=.72+.28*cos(z*31.-phase*4.)*sin(z*16.+phase*2.);
+        float high=exp(-abs(r)*(r<0.?51.:5.2))*fibers*billow;
+        float w=(j==2?.26:(j==1?.63:1.))*(.81+.19*sin(f*4.+phase*8.));
+        vec3 base=j==1?accent:mix(tint.rgb,accent,.15+.11*sin(f*4.+phase*6.));
+        energy+=w*(1.+.61*pull)*(mix(base,accent,smoothstep(.0,.29,r))*(high*.91+.16*bell(r*5.))
+            +mix(base,vec3(1.),.21)*(.39*bell(r*65.)+.14*bell(r*211.)));
+    }
+    return energy*(1.-smoothstep(1.14,1.57,abs(a)));
+}
+
+vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
+              float hit, float front, float pressure, float opening, int quality) {
+    vec3 base=tint.rgb;
+    vec3 core=mix(base,vec3(1.),.68);
+    float charge=clamp(hit+.78*pressure+front+.63*opening,0.,1.);
+    float t=phase;
+    float x=shell?atan(n.x,n.z+.000001):p.x*.41;
+    float a=shell?asin(clamp(n.y,-1.,1.)):p.y*.34;
+    vec3 light=base*(.048+rim*.23);
+    if (id==4 || id==10) {
+        // Barycentric edge distance and a different grazing response on each facet.
+        vec2 b=vec2(uv.x-uv.y*.57735027,uv.y*1.15470054);
+        vec2 f=fract(b);
+        float side=step(1.,f.x+f.y);
+        f=mix(f,1.-f,side);
+        vec3 bary=vec3(f,1.-f.x-f.y);
+        float edge=min(min(bary.x,bary.y),bary.z);
+        float seed=hash(floor(b)+side*7.);
+        float glint=bell((sin(p.x*.79-p.y*.91+p.z*.27+t*7.+seed*.25)-1.)*8.);
+        float latch=smoothstep(.07,.4,charge);
+        vec3 shine=id==4?mix(base,core,.32*seed):
+            mix(base,.56+.44*cos(vec3(0.,2.094,4.189)+seed*4.+rim*6.+t*2.+bary.y*.55),.79);
+        light+=shine*(.03+.23*rim+.12*glint+.48*latch)*(.18+seed*.82)*(.30+.7*bary.x);
+        light+=mix(shine,core,.44)*(.13+.31*glint+.11*rim+.74*latch)*
+            (line(edge,.009+.017*latch,aa)+.31*latch*line(edge-.054,.009,aa));
+    } else if (id==5) {
+        light+=aurora(x,a,max(pressure,.32*hit),float(quality));
+    } else if (id==6) {
+        light=vec3(.143,.148,.481)*(.24+rim*.87)+base*.032;
+        vec2 cell=floor(uv), q=fract(uv);
+        for(int j=0;j<3;++j) {
+            vec2 key=cell+float(j)*5.77;
+            float seed=hash(key);
+            vec2 spot=.09+.82*vec2(seed,hash(key.yx+1.2));
+            float flicker=.36+.64*abs(cos(seed*45.+t*(8.+floor(seed*13.))));
+            light+=mix(core,accent,seed)*star(q-spot,aa,.007+.009*seed)*flicker;
+        }
+    } else if (id==7 || id==15) {
+        vec3 d=p*.88;
+        d+=.47*sin(d.zxy*1.37+t*vec3(2.,-3.,4.));
+        vec3 v=sin(d*1.91+sin(d.yzx*1.53-t*3.)+t*vec3(4.,-5.,3.));
+        float c=v.x+v.y*.61+v.z*.77;
+        float caustic=bell((abs(c)-.27)*6.)*.28+bell(c*4.)*.37;
+        light+=mix(base,core,.43)*(id==15?caustic*(.45+.55*abs(v.z)):
+                (.059+.4*rim)*bell((c+.23)*2.7)+.08*abs(v.y));
+        if(id==15)light+=vec3(.015,.081,.146)*(1.+v.y*.65);
+    } else if(id==8 || id==12) {
+        vec2 d=shell?vec2(x*3.81971863,a*3.8):p.xy;
+        float f=id==8?d.y+.53*sin(d.x*1.570796+t*2.)+.26*sin(d.x*.785398-d.y*1.19-t*3.):
+            d.y+.18*sin(d.x*3.141593+t*4.);
+        float g=id==8?f*1.52:d.x+.19*sin(d.y*3.1-t*4.);
+        float weft=line(sin(g*12.56637),.17,aa*10.);
+        float warp=line(sin(f*12.56637),.17,aa*10.);
+        float flow=pow(.5+.5*cos(d.x*2.094395+floor(f*4.)-t*19.),7.);
+        light+=mix(base,core,.47*flow)*(warp*(.19+.57*flow)+weft*(id==8?.061:.18));
+    } else if(id==9 || id==13) {
+        vec2 g=uv*1.3, c=floor(g), q=fract(g);
+        float seed=hash(c);
+        if(id==9) {
+            if(seed>.5)q=q.yx;
+            float rail=abs(q.y-.5);
+            vec2 elbow=vec2(.5, .5);
+            float path=filament(q,vec2(0.,.5),elbow,.018,aa)+filament(q,elbow,
+                seed>.31?vec2(.5,1.):vec2(1.,.5),.018,aa);
+            float runner=pow(.5+.5*cos((q.x+q.y+seed)*6.283185-t*13.),14.);
+            light+=mix(base,core,runner)*(.23+.69*runner)*path+
+                accent*line(length(q-elbow)-.086,.018,aa)*.56;
+        } else {
+            q-=.5;
+            float r=length(q), f=atan(q.y,q.x+.00001);
+            float ring=line(r-.375,.011,aa)*smoothstep(-.7,.1,sin(3.*f+t*2.+seed*24.));
+            if(seed>.5) q.x=-q.x;
+            float rune=filament(q,vec2(0.,-.255),vec2(0.,.255),.016,aa)
+                +filament(q,vec2(0.,-.22),vec2(.18,-.06),.016,aa)
+                +filament(q,vec2(-.18,.14),vec2(.13,-.13),.016,aa);
+            if(seed>.33)rune+=filament(q,vec2(.17,-.06),vec2(-.09,.19),.016,aa);
+            light+=mix(base,accent,seed)*(.1+.57*pow(.5+.5*sin(t*5.+seed*6.28),3.)+.55*charge)
+                 *(.62*ring+rune);
+        }
+    } else if(id==11) {
+        float lens=pow(rim,3.);
+        light=vec3(.005,.004,.014)+mix(accent,core,rim)*(.82*lens+
+            .19*rim*pow(.5+.5*sin(rim*54.-t*14.+x*7.),3.));
+    } else if(id==14) {
+        light=base*(.004+.054*rim+.21*charge);
+    } else if(id==16) {
+        vec2 cell=floor(uv),q=fract(uv)-.5;
+        float s=hash(cell);
+        q-=.29*vec2(sin(t*4.+s*53.),cos(t*7.+s*37.));
+        float b=length(q);
+        light+=mix(base,vec3(1.,.935,.48),.69)*(.1+.84*pow(.5+.5*sin(t*8.+s*22.),3.))*
+              (line(b,.024,aa)+.41*bell(b*9.6)+.064*bell(b*3.7));
+    }
+    light+=mix(accent,core,.61)*(front*.81+pressure*.24+hit*.25+.26*opening);
+    return light;
+}
+
 void main() {
     // Borders and mechanical light strips share the same draw call.
     if ((flags & 1024) == 0) {
         fragColor = tint;
         return;
     }
-    bool shell = (flags & 4) != 0;
-    int pattern = flags & 3;
+    bool shell = (flags & 32) != 0;
+    int pattern = flags & 31;
     vec3 unit = shell ? normalize(point) : vec3(0., 0., 1.);
     vec3 p = shell ? unit * 8. : vec3(point.xy, 0.);
     vec3 face = cross(dFdx(eye), dFdy(eye));
-    float incidence = (flags & 8) != 0 ? abs(facing)
+    float incidence = (flags & 64) != 0 ? abs(facing)
         : abs(dot(face, eye)) * inversesqrt(max(1.e-24, dot(face,face)*dot(eye,eye)));
     float rim = max(0., 1. - incidence);
     rim *= rim;
     float footprint = max(.0001, max(length(dFdx(p)), length(dFdy(p))));
     float hit = pulse.x;
     float front = pulse.y;
+    float pressure = response.x;
+    float opening = response.y;
+    float intensity = ((flags >> 11) & 3) == 0 ? .55 : ((flags >> 11) & 3) == 2 ? 1.29 : 1.;
+    float nearFade = (flags & 8192) != 0 ? 1. : smoothstep(.12,.77,length(eye));
+    float coverage = tint.a*nearFade*(1.-smoothstep(.28,.92,opening));
+    if (pattern >= 4) {
+        vec2 uv=shell?geodesic(unit)*(8./14.):p.xy*.86;
+        vec3 radiance=material(pattern,shell,unit,p,uv,max(.001,footprint*.73),rim,
+                               hit,front,pressure,opening,(flags>>7)&3);
+        float brightest = max(max(radiance.r,radiance.g),radiance.b);
+        float opacity = pattern == 11 ? .45+.49*rim : .034+brightest*.89;
+        if(pattern==14)opacity=brightest;
+        vec3 rgb=radiance/max(.12,brightest);
+        rgb=mix(rgb,vec3(1.),smoothstep(.51,1.85,brightest)*.67);
+        float alpha=clamp(opacity*intensity,0.,.96)*coverage;
+        if (UseScene!=0 && (flags&8192)==0 && (pattern==4 || pattern==7 ||
+            pattern==10 || pattern==11 || pattern==15)) {
+            vec2 pixel=1./vec2(textureSize(SceneColor,0));
+            vec2 screen=gl_FragCoord.xy*pixel;
+            vec2 bend=vec2(sin(p.x+p.z*.7+phase*3.),cos(p.y*.9-p.z+phase*4.));
+            float strength=pattern==11?rim*7.:pattern==7||pattern==15?1.45+rim*2.:brightest*3.;
+            vec2 sampleAt=screen+pixel*bend*(strength+hit*2.)*coverage;
+            if (texture(SceneDepth,sampleAt).r>gl_FragCoord.z+.000005) {
+                float glass=clamp((.21+strength*.064)*coverage,0.,.66)*(1.-alpha);
+                vec3 reflected=texture(SceneColor,sampleAt).rgb;
+                rgb=(rgb*alpha+reflected*glass)/max(.001,glass+alpha);
+                alpha+=glass;
+            }
+        }
+        fragColor=vec4(rgb,alpha);
+        return;
+    }
     float sweep = .5 + .5 * cos(dot(p, vec3(.76, -.89, .49)) + phase * 9.);
     float flow = sweep * sweep * sweep * sweep;
     float base = (shell ? .064 : .092) + rim * .19;
@@ -156,5 +328,5 @@ void main() {
     float mixWeight = (pattern >= 2 ? detail : 0.) + contact + front * .46;
     vec3 energy = mix(tint.rgb, accent, clamp(mixWeight / max(opacity, .001), 0., 1.));
     vec3 color = mix(energy, vec3(1.), clamp(glow + front * .42, 0., .65));
-    fragColor = vec4(color, min(.93, opacity) * tint.a);
+    fragColor = vec4(color, min(.93, opacity * intensity) * coverage);
 }

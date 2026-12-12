@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "역장 레일이 펼쳐짐",
   "subtitles.fieldemitters.rail_adjust": "역장 레일이 조정됨",
   "subtitles.fieldemitters.post_assembly": "역장 방출기가 조립됨",
-  "subtitles.fieldemitters.tower_assembly": "돔 방출기가 조립됨"
+  "subtitles.fieldemitters.tower_assembly": "돔 방출기가 조립됨",
+  "screen.fieldemitters.control.cut_glass": "컷 유리",
+  "screen.fieldemitters.control.aurora": "오로라",
+  "screen.fieldemitters.control.constellation": "별자리",
+  "screen.fieldemitters.control.liquid_glass": "액체 유리",
+  "screen.fieldemitters.control.magnetic_flux": "자속",
+  "screen.fieldemitters.control.circuitry": "회로",
+  "screen.fieldemitters.control.prism": "프리즘",
+  "screen.fieldemitters.control.event_horizon": "사건의 지평선",
+  "screen.fieldemitters.control.silk": "비단",
+  "screen.fieldemitters.control.runic": "룬",
+  "screen.fieldemitters.control.stealth": "은신",
+  "screen.fieldemitters.control.ocean": "바다",
+  "screen.fieldemitters.control.fireflies": "반딧불이"
 }

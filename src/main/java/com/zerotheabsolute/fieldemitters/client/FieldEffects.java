@@ -56,11 +56,13 @@ public final class FieldEffects {
     if (PENDING.isEmpty() || ShaderPackCompat.active()) return;
     drawing = true;
     try {
+      FieldOptics.prepare(FieldMaterial.shader, PENDING.keySet());
       PENDING.forEach((emitter, draw) -> {
         if (!emitter.isRemoved()) draw.accept(buffers);
       });
       buffers.endBatch();
     } finally {
+      FieldOptics.reset(FieldMaterial.shader);
       drawing = false;
       PENDING.clear();
     }
@@ -126,6 +128,7 @@ public final class FieldEffects {
     modelView.set(MODEL_VIEW);
     RenderSystem.applyModelViewMatrix();
     try {
+      FieldOptics.prepare(FieldMaterial.shader, PENDING.keySet());
       PENDING.forEach((emitter, draw) -> {
         if (!emitter.isRemoved()) draw.accept(BUFFERS);
       });
@@ -133,6 +136,7 @@ public final class FieldEffects {
     } finally {
       modelView.popMatrix();
       RenderSystem.applyModelViewMatrix();
+      FieldOptics.reset(FieldMaterial.shader);
       drawing = false;
       PENDING.clear();
     }
