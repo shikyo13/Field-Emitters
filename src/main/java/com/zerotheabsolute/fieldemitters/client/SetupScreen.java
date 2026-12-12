@@ -7,27 +7,64 @@ import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import static com.zerotheabsolute.fieldemitters.client.RuleDraft.*;
 
 /** Simulate a crossing against a local draft, then submit its changes in one operation. */
 final class SetupScreen extends FittedScreen {
-  static final int PRESETS=5, LIBRARY=6;
-  private static final int W=590,H=380,R=296,P=282;
+  static final int PRESETS=5, LIBRARY=6, LOOKS=7, RECENT=8;
+  private static final Deque<String> recent=new ArrayDeque<>();
+  private AppearanceLibrary looks;
+  private RuleShelf shelf;
+  private Direction ruleSide;
+  private boolean shared=true;
+  private int playing=-1;
+  private boolean playContact;
+  private long playingUntil;
+  private TunerFrame frame;
+  private int presetBottom;
+  private boolean tutorial;
+
+  SetupScreen lesson(String name,int phase) {
+    tutorial=true;
+    compact=false;
+    if(name.equals("directions")) {
+      shared=false;
+      ruleSide=Direction.SOUTH;
+      if(phase>=2)draft.directions(BLOCK).set(ruleSide,EntityFilter.load(s.barrier.save()));
+    } else if(name.equals("rails") && phase>=2)selectedPreset="bridge";
+    return this;
+  }
+
+  net.minecraft.client.gui.components.AbstractWidget focus(String lesson,int phase) {
+    int x=R,y=switch(lesson) {
+      case "sound-master" -> 96;
+      case "sound-style" -> 120;
+      case "sound-power" -> 144;
+      case "sound-impact" -> 168;
+      case "directions" -> 43;
+      case "damage", "sensor" -> 232;
+      case "items", "age" -> 316;
+      default -> 135;
+    };
+    if(lesson.equals("directions")||lesson.equals("items")||lesson.equals("age"))x+=143;
+    for(var child:children())if(child instanceof FieldButton b && (lesson.equals("rails")?
+        b.getMessage().getString().equals(text("bridge")):b.getX()==left+x&&b.getY()==top+y))return b;
+    return null;
+  }
+  private static final int W=TunerFrame.BODY,R=296,P=282;
   private static final ControlTab[] SECTIONS={ControlTab.BLOCKING,ControlTab.SENSOR,ControlTab.DAMAGE,
       ControlTab.SOUNDS,ControlTab.APPEARANCE};
-  private static final String[] GROUPS={"hostile","passive","players","drops","nonliving","projectiles"};
-  private static final String[] STYLES={"soft_sizzle","crystal","electric","conduit"};
-  private static final String[] MODES={"off","pulse_on_crossing","on_while_touching"};
+  static final String[] GROUPS={"hostile","passive","players","drops","nonliving","projectiles"};
+  static final String[] STYLES={"soft_sizzle","crystal","electric","conduit"};
+  static final String[] MODES={"off","pulse_on_crossing","on_while_touching"};
   private final ControlScreen parent;
   private final EmitterEntity emitter;
   private final RuleDraft draft;
   private final ControlSettings s;
-  private final BlockPos target;
   private final RuleProbe probe;
-  private final RuleShelf shelf=new RuleShelf();
+
   private final boolean floorAvailable;
   private final Direction inward;
   private AppearancePreview preview;
@@ -36,7 +73,7 @@ final class SetupScreen extends FittedScreen {
   private int left,top,page,actor,slot,sections=RULE_MASK;
   private long start,lastSample;
   private SimpleSoundInstance sample;
-  private static boolean compact;
+  private boolean compact;
   private boolean struck,paused;
   private CrossingScene scene;
   private FieldEditBox focusNumber;
@@ -44,32 +81,55 @@ final class SetupScreen extends FittedScreen {
   private String name="",notice="",explanation="",summary="",travel="",confirm="";
   private Runnable confirmed;
   private String[] outcomes;
+  private String[] columnLabels;
   private String selectedPreset="";
-  private Direction presetMove;
-  private int currentTab;
+
   private String value="";
   private int numeric=-1;
   private int pulseTicks;
 
 
-  SetupScreen(ControlScreen parent,EmitterEntity emitter,ControlSettings settings,int tint,int link,
+  SetupScreen(ControlScreen parent,EmitterEntity emitter,int link,
       int page,boolean floorAvailable) {
     super(Component.literal(text("title")));
     this.parent=parent;
+    compact=parent.compact;
     this.emitter=emitter;
     this.floorAvailable=floorAvailable;
     this.page=page;
-    currentTab=page<SOUND+1?page:BLOCK;
-    draft=new RuleDraft(settings,tint,link>=0);
+    draft=parent.revision;
     s=draft.s;
     probe=new RuleProbe(emitter,s);
-    target=link<0?null:emitter.links.get(link).target();
     var span=emitter.links.isEmpty()?null:emitter.links.get(Math.max(0,link));
     inward=span==null?null:span.inward();
     move=inward!=null?inward:span==null?Direction.SOUTH:span.movement(span.normal()!=Direction.Axis.Y);
-    selectSlot(0);
+    if(parent.guardDirection==null) {
+      var b=s.barrier;
+      parent.guardDirection=b.relative(inward)?(b.crossings==2?inward.getOpposite():inward):
+          Integer.bitCount(b.directions)==1?Direction.values()[Integer.numberOfTrailingZeros(b.directions)]:move;
+    }
+    ruleSide=parent.guardDirection;
+    if(page<SOUND&&parent.editSides[page]!=null&&!draft.filter(page).relative(inward)) {
+      ruleSide=parent.editSides[page];
+      shared=false;
+    }
+    if(parent.testDirection!=null)move=parent.testDirection;
+    actor=Math.max(0,Math.min(probe.size()-1,parent.testActor));
+    if(page>=PRESETS)selectSlot(0);
     refreshPreview();
-    if(page<SOUND)example();
+  }
+
+  private void rememberTest() {
+    parent.testDirection=move;
+    parent.testActor=actor;
+  }
+
+  private Direction next(Direction side) {
+    if(draft.link||inward!=null||emitter.links.size()==1&&!emitter.isTower())return side.getOpposite();
+    return switch(side) {
+      case NORTH -> Direction.EAST; case EAST -> Direction.SOUTH; case SOUTH -> Direction.WEST;
+      case WEST -> Direction.DOWN; case DOWN -> Direction.UP; case UP -> Direction.NORTH;
+    };
   }
 
   static String text(String key,Object... args) { return UiText.text("screen.fieldemitters.setup."+key,args); }
@@ -77,21 +137,23 @@ final class SetupScreen extends FittedScreen {
   private static String studio(String key) { return AppearanceScreen.text(key); }
   private static String title(int i) { return UiText.text(SECTIONS[i].translationKey()); }
   private static String on(boolean value) { return common(value?"on":"off"); }
-  private static String hp(float n) { return (n==(int)n?Integer.toString((int)n):Float.toString(n))+" HP"; }
+  private static String number(float n) {return n==(int)n?Integer.toString((int)n):Float.toString(n);}
+  private static String hp(float n) {return number(n)+" HP";}
+  private static String hearts(float n) {
+    String label=text(n==2?"heart":"hearts");
+    return number(n/2)+" "+label;
+  }
   private String direction(Direction d) {
     if(inward!=null)return UiText.crossing(d==inward?CrossingSense.INWARD:CrossingSense.OUTWARD);
-    return UiText.direction(d.getOpposite())+" → "+UiText.direction(d);
+    return worldDirection(d);
   }
-
-  private void example() {
-    var f=effective();
-    if(f.groups!=0)actor=probe.find(Integer.lowestOneBit(f.groups));
-    if(!f.direction(move,inward)&&f.direction(move.getOpposite(),inward))move=move.getOpposite();
+  private static String worldDirection(Direction d) {
+    return UiText.direction(d.getOpposite())+" → "+UiText.direction(d);
   }
 
   private EntityFilter effective() {
     var f=draft.filter(page);
-    return f.relative(inward)?f:draft.directions(page).resolve(move,f);
+    return shared||f.relative(inward)?f:draft.directions(page).resolve(ruleSide,f);
   }
 
   private void refreshPreview() {
@@ -101,6 +163,7 @@ final class SetupScreen extends FittedScreen {
   }
 
   private void replay() {
+    playContact=false;
     start=System.nanoTime();
     struck=false;
     held=0;
@@ -113,20 +176,32 @@ final class SetupScreen extends FittedScreen {
     boolean centered=s.railCentered;
     var previous=draft.current();
     draft.change(action);
-    if(previous!=draft.current())selectedPreset="";
+    if(previous!=draft.current()) {
+      selectedPreset="";
+      parent.edited();
+      stopSample();
+    }
     if(plane!=s.railNormal||centered!=s.railCentered)refreshPreview();
     replay();refresh();
   }
 
   private void history(boolean back) {
+    parent.edited();
+    stopSample();
     draft.history(back);
+    var barrier=s.barrier;
+    if(barrier.relative(inward) && (barrier.crossings==1||barrier.crossings==2))
+      parent.guardDirection=barrier.crossings==1?inward:inward.getOpposite();
+    else if(Integer.bitCount(barrier.directions)==1)
+      parent.guardDirection=Direction.values()[Integer.numberOfTrailingZeros(barrier.directions)];
+    if(page<SOUND&&draft.filter(page).relative(inward))shared=true;
     selectedPreset="";
     refreshPreview();replay();refresh();
   }
 
   private void panel(int next) {
     page=next;
-    if(next<=SOUND)currentTab=next;
+    selectSlot(0);
     stopSample();
     refresh();
   }
@@ -147,6 +222,7 @@ final class SetupScreen extends FittedScreen {
   }
 
   private String groupLabel(EntityFilter filter) {
+    if(filter.inverted||!filter.included.isEmpty()||!filter.excluded.isEmpty())return common("custom");
     if(Integer.bitCount(filter.groups)==1)return common(GROUPS[Integer.numberOfTrailingZeros(filter.groups)]);
     return filter.groups==0&&filter.included.isEmpty()?common("off"):common("custom");
   }
@@ -156,102 +232,82 @@ final class SetupScreen extends FittedScreen {
     result=probe.evaluate(s,network,probe.actor(actor),move,inward);
     pulseTicks=network.pulseTicks;
     String detection=result.pulse()?text("pulse"):result.contact()?text("touch"):
-        result.matched()&&network.sensorMode==1?text("nopulse"):common("off");
-    outcomes=compact?new String[]{groupLabel(s.barrier),network.sensorMode==0?common("off"):
-        text(network.sensorMode==1?"pulse":"touch"),s.damageEnabled?hp(s.damageAmount):common("off"),on(s.sounds)}:
-        new String[]{text(result.blocked()?"blocked":"passes"),detection,
-            result.hit()?hp(s.damageAmount):common("off"),on(s.sounds)};
+        result.matched()&&network.sensorMode==1?text("nopulse"):network.sensorMode==0?common("off"):text("notTriggered");
+    columnLabels=new String[]{title(BLOCK),title(SENSOR),title(DAMAGE)};
+    outcomes=new String[]{text(result.blocked()?"blocked":"passes"),detection,
+        result.hit()?hp(s.damageAmount):s.damageEnabled?text("miss"):common("off")};
     explanation=result.held()?text("held"):result.checkpoint()?text("checked"):
         result.uncertain()?text("estimate"):result.card()?text("cardhelp"):
         network.sensorMode==1&&result.matched()&&result.blocked()?text("pulsehelp"):
         result.hit()?text("hithelp",hp(s.damageAmount),UiText.seconds(s.damageInterval)):
         result.contact()?text("touchhelp"):
         result.pulse()?common("pulse_length",UiText.seconds(network.pulseTicks))+" · "+common("output_side",UiText.direction(network.outputFace)):
-        text("simulate");
+        !result.blocked()&&s.barrier.groups!=0&&!s.barrier.direction(move,inward)&&s.barrier.direction(move.getOpposite(),inward)?
+            text("unguarded"):text("simulate");
     if(draft.hasDetails()||!draft.link&&!emitter.overrides.isEmpty())explanation=text("details")+" "+explanation;
     travel=direction(move);
-    var changed=new StringJoiner("  /  ");
-    for(int i=0;i<5;i++)if((draft.modified&(1<<i))!=0)changed.add(title(i));
-    summary=draft.modified==0?text("simulate"):text("pending")+"  "+changed;
   }
 
   @Override protected void init() {
-    int widthNeeded=compact?P+24:W;
-    fit(widthNeeded,compact?H+30:H);
-    left=(width-widthNeeded)/2-(compact?R-12:0);
-    top=(height-H+(compact?30:0))/2;
+    int body=compact?P+24:W;
+    fit(body+TunerFrame.NAV,TunerFrame.HEIGHT);
+    int x=(width-body-TunerFrame.NAV)/2,y=(height-TunerFrame.HEIGHT)/2;
+    top=y+36;
+    left=x+TunerFrame.NAV-(compact?R-12:0);
+    frame=new TunerFrame(parent,x,y,body,page>=PRESETS?ControlTab.PRESETS:SECTIONS[page],
+        b->addRenderableWidget(b),this::history);
     focusNumber=null;
     if(start==0)replay();
     readout();
-    if(!compact&&scene==null)scene=new CrossingScene(probe.actor(actor),result,move,preview.horizontal(),pulseTicks);
-    if(numeric>=0){numberInput();return;}
-    if(confirmed!=null) {
+    if(!compact&&!tutorial&&scene==null)scene=new CrossingScene(probe.actor(actor),result,move,preview.horizontal(),pulseTicks);
+    if(numeric>=0||confirmed!=null) {
+      for(var widget:children())if(widget instanceof net.minecraft.client.gui.components.AbstractWidget b)b.active=false;
+      if(numeric>=0){numberInput();return;}
       button(R,219,137,23,studio("cancel"),false,()->{confirmed=null;refresh();});
       button(R+143,219,139,23,text("confirm"),true,()->{
         var action=confirmed;confirmed=null;action.run();
       });
       return;
     }
-    button(R,9,92,22,studio("library"),page==PRESETS,()->panel(PRESETS))
-        .withTooltip(draft.link?common("this_setting_belongs_to_the_emitter_in_connections"):text("presetHelp")).active=!draft.link;
-    button(R+96,9,95,22,text("mine"),page==LIBRARY,()->panel(LIBRARY)).withTooltip(text("libraryHelp"));
-    button(R+195,9,87,22,text("resetAll"),false,()->ask(text(draft.link?"resetLink":"resetHelp"),
-        ()->change(()->draft.reset(-1))));
-    if(compact) {
-      button(R,-23,137,21,text("show"),false,()->{compact=false;replay();refresh();});
-      button(R+143,-23,68,21,text("undo"),false,()->history(true)).active=!draft.undo.isEmpty();
-      button(R+215,-23,67,21,text("redo"),false,()->history(false)).active=!draft.redo.isEmpty();
-    } else {
-      button(12,9,126,22,text("hide"),false,()->{compact=true;scene=null;refresh();});
-      button(142,9,138,22,UiText.text("screen.fieldemitters.guide.open"),false,()->
-          com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.open(this,"quick"));
+    if(compact)button(R,9,137,21,text("show"),false,()->{parent.compact=compact=false;replay();refresh();});
+    else {
+      button(12,9,126,22,text("hide"),false,()->{parent.compact=compact=true;scene=null;refresh();});
+      button(142,9,138,22,parent.testAudio?text("testAudio")+"  ·  "+on(true):text("muted"),parent.testAudio,()->{
+        parent.testAudio=!parent.testAudio;stopSample();paused=false;replay();playContact=parent.testAudio;refresh();
+      }).quiet().withTooltip(text("testHelp"));
       button(12,217,178,21,text("as",probe.actor(actor).name()),false,()->{
-        actor=Math.floorMod(actor+(Screen.hasShiftDown()?-1:1),probe.size());replay();refresh();
+        actor=Math.floorMod(actor+(Screen.hasShiftDown()?-1:1),probe.size());rememberTest();replay();playContact=true;refresh();
       }).withTooltip(text("ashelp"));
-      button(194,217,86,21,studio("replay"),false,()->{paused=false;replay();refresh();});
-      button(12,242,178,21,travel,false,()->{
-        if(draft.link||inward!=null||emitter.links.size()==1&&!emitter.isTower())move=move.getOpposite();
-        else move=switch(move) {
-          case NORTH -> Direction.EAST; case EAST -> Direction.SOUTH; case SOUTH -> Direction.WEST;
-          case WEST -> Direction.DOWN; case DOWN -> Direction.UP; case UP -> Direction.NORTH;
-        };
-        replay();refresh();
+      button(194,217,86,21,studio("replay"),false,()->{paused=false;replay();playContact=true;refresh();}).quiet();
+      button(12,242,178,21,text("test")+"   "+travel,false,()->{
+        move=next(move);rememberTest();replay();playContact=true;refresh();
       }).withTooltip(text("directionHelp"));
-      button(194,242,86,21,text("reverse"),false,()->{move=move.getOpposite();replay();refresh();});
-    }
-    for(int i=0;i<4;i++) {
-      int id=i;
-      var btn=button(R+i*71,42,69,32,title(i),page==i,()->panel(id)).detail(outcomes[i]);
-      if(i==SOUND)btn.withTooltip(common(STYLES[s.soundStyle]));
-      if(i==SOUND&&draft.link)btn.withTooltip(common("this_setting_belongs_to_the_emitter_in_connections")).active=false;
-    }
-    if(page==PRESETS)presets();
-    else if(page==LIBRARY)library();
-    else if(page==SOUND)sounds();
-    else rules();
-    if(page<=SOUND) {
-      button(R,316,137,21,text("resetSection"),false,()->{
-        if(page<SOUND&&draft.hasDetails())ask(text("resetHelpRule"),()->change(()->draft.reset(page)));
-        else change(()->draft.reset(page));
-      });
-      button(R+143,316,139,21,text("advanced"),false,()->{
-        if(draft.modified!=0)ask(text("applyFirst"),()->apply(true));
-        else parent.returnTo(SECTIONS[page]);
-      }).withTooltip(text("advancedHelp"));
-    }
-    if(!compact) {
-      button(12,348,78,23,text("undo"),false,()->history(true)).active=!draft.undo.isEmpty();
-      button(94,348,78,23,text("redo"),false,()->history(false)).active=!draft.redo.isEmpty();
-      button(176,348,104,23,text(paused?"resume":"pause"),paused,()->{
-        if(paused)start=System.nanoTime()-held;
-        else held=System.nanoTime()-start;
+      button(194,242,86,21,text(paused?"resume":"pause"),paused,()->{
+        if(paused)start=System.nanoTime()-held;else held=System.nanoTime()-start;
         paused=!paused;refresh();
       });
     }
-    button(R,348,99,23,studio("cancel"),false,this::onClose);
-    var apply=button(R+104,348,178,23,studio("apply"),true,()->apply(false));
-    apply.active=draft.modified!=0&&!emitter.presetLocked;
-    apply.withTooltip(emitter.presetLocked?common("locked_preset",emitter.presetId):summary);
+    if(page>=PRESETS) {
+      button(R+143,9,139,21,text("resetAll"),false,()->ask(text(draft.link?"resetLink":"resetHelp"),
+          ()->change(()->draft.reset(-1))));
+      String[] names={text("builtin"),text("mine"),text("looks"),text("recent")};
+      for(int i=0;i<4;i++) {
+        int next=i+PRESETS;
+        button(R+i*71,42,69,28,names[i],page==next,()->panel(next)).active=!draft.link||next==LIBRARY;
+      }
+      if(page==PRESETS||page==RECENT)presets();
+      else library();
+      return;
+    }
+    if(page==SOUND)sounds();
+    else rules();
+    button(R,316,page==SOUND?P:137,21,text("resetSection"),false,()->{
+      if(page<SOUND&&draft.hasDetails())ask(text("resetHelpRule"),()->change(()->draft.reset(page)));
+      else change(()->draft.reset(page));
+    });
+    if(page<SOUND)button(R+143,316,139,21,text("advanced"),false,()->{
+      parent.advanced(SECTIONS[page],effective()==draft.filter(page)?null:ruleSide,false);
+    }).withTooltip(text("advancedHelp")).active=shared||effective()!=draft.filter(page);
   }
 
   private void presets() {
@@ -260,12 +316,17 @@ final class SetupScreen extends FittedScreen {
     ids.add("gate");
     if(floorAvailable)ids.add("bridge");
     if(emitter.isTower()||floorAvailable&&s.railNormal==1)ids.add("shelter");
+    if(page==RECENT) {
+      var available=ids;
+      ids=new ArrayList<>(recent.stream().filter(available::contains).toList());
+    }
+    presetBottom=79+((ids.size()+1)/2)*30;
     for(int i=0;i<ids.size();i++) {
       var id=ids.get(i);
       String detail=switch(id) {
         case "alarm" -> common("on_while_touching");
         case "counter","items" -> common("pulse_on_crossing");
-        case "gate" -> direction(inward!=null?inward:selectedPreset.equals(id)?presetMove:move)+" · 2 HP";
+        case "gate" -> direction(parent.guardDirection)+" · 2 HP";
         case "shelter" -> studio("shelter");
         case "bridge" -> direction(Direction.DOWN);
         case "pets","contain" -> UiText.crossing(CrossingSense.OUTWARD)+" · "+text("blocked");
@@ -273,72 +334,91 @@ final class SetupScreen extends FittedScreen {
         case "open" -> text("passes");
         default -> common(id.equals("guard")?"hostile":"players")+" · "+text("blocked");
       };
-      button(R+143*(i%2),83+33*(i/2),139,30,text(id),selectedPreset.equals(id),()->{
-        if(inward!=null)move=switch(id) {case "pets","contain","exit" -> inward.getOpposite(); default -> inward;};
-        if(id.equals("bridge"))move=Direction.DOWN;
-        actor=probe.find(switch(id) {
-          case "private","counter","entry","exit","bridge" -> 4;
-          case "items" -> 8;case "pets" -> 2;default -> 1;
-        });
-        selectedPreset=id;
-        presetMove=move;
-        int previous=s.railNormal;
-        boolean centered=s.railCentered;
-        draft.change(()->draft.preset(id,move,inward));
-        if(previous!=s.railNormal||centered!=s.railCentered)refreshPreview();
-        replay();refresh();
-      }).detail(detail).withTooltip(text(id)+" · "+detail+"\n"+text("presetHelp"));
+      String effect=switch(id) {
+        case "bridge" -> text("bridgeHelp");
+        case "shelter" -> studio("shelterHint");
+        default -> title(BLOCK)+"  /  "+title(SENSOR)+"  /  "+title(DAMAGE);
+      };
+      button(R+143*(i%2),77+30*(i/2),139,28,text(id),selectedPreset.equals(id),
+          ()->selectPreset(id)).detail(detail).withTooltip(text(id)+" · "+detail+"\\n"+effect+"\\n"+text("presetHelp"));
     }
+    if(ids.contains("gate")) {
+      button(R,presetBottom,P,20,text("guardSide")+"   "+direction(parent.guardDirection),false,()->{
+        parent.guardDirection=next(parent.guardDirection);
+        if(selectedPreset.equals("gate"))selectPreset("gate");
+        else refresh();
+      }).withTooltip(text("guardHelp"));
+      presetBottom+=25;
+    }
+    summary=ids.isEmpty()?text("noneRecent"):selectedPreset.equals("bridge")?text("bridgeHelp"):
+        selectedPreset.equals("shelter")?studio("shelterHint"):text("presetHelp");
+    if(draft.hasDetails()||!emitter.overrides.isEmpty())summary=text("details")+" "+summary;
+  }
+
+  private void selectPreset(String id) {
+    parent.edited();
+    selectedPreset=id;
+    recent.remove(id);
+    recent.addFirst(id);
+    if(recent.size()>6)recent.removeLast();
+    int previous=s.railNormal;
+    boolean centered=s.railCentered;
+    draft.change(()->draft.preset(id,parent.guardDirection,inward));
+    if(previous!=s.railNormal||centered!=s.railCentered)refreshPreview();
+    if(parent.testActor<0)actor=probe.find(switch(id) {
+      case "private","counter","entry","exit","bridge" -> 4;
+      case "items" -> 8;case "pets" -> 2;default -> 1;
+    });
+    if(parent.testDirection==null) {
+      if(id.equals("gate"))move=parent.guardDirection;
+      if(id.equals("bridge"))move=Direction.DOWN;
+      if(inward!=null)move=switch(id) {
+        case "pets","contain","exit" -> inward.getOpposite();
+        case "gate" -> parent.guardDirection;
+        default -> inward;
+      };
+    }
+    replay();refresh();
   }
 
   private void rules() {
     var f=effective();
-    var shared=draft.filter(page);
+    var baseFilter=draft.filter(page);
     var dirs=draft.directions(page);
-    boolean custom=f!=shared;
-    var scope=button(R,84,P,19,custom?direction(move)+" · "+common("custom"):common("all_directions"),
-        custom,()->change(()->{
-          if(custom)dirs.inherit(move);else dirs.set(move,EntityFilter.load(shared.save()));
-        }));
-    scope.withTooltip(text("scopeHelp")).active=!shared.relative(inward);
-    String[] picks=page==BLOCK?new String[]{"guard","private","open"}:
-        page==SENSOR?new String[]{"alarm","counter","items"}:new String[]{"off","gentle","strong"};
-    for(int i=0;i<3;i++) {
-      int n=i;
-      var btn=button(R+95*i,108,92,20,picks[i].equals("off")?common("off"):text(picks[i]),false,()->change(()->{
-        if(page==DAMAGE) {
-          s.damageEnabled=n>0;
-          if(n>0){s.damageAmount=n==1?1:4;s.damageInterval=20;f.groups=1;f.exemptOwner=true;}
-        } else if(page==SENSOR) {
-          f.groups=n==0?1:n==1?4:8;f.exemptOwner=false;
-          s.sensorMode=n==0?2:1;s.countItems=n==2;
-        } else { f.groups=n==0?1:n==1?4:0;f.exemptOwner=true; }
-        if(!custom)travel(f,move,inward,0);
-        else f.directions|=1<<move.ordinal();
-        if(n!=0||page!=DAMAGE)actor=probe.find(Integer.lowestOneBit(f.groups));
-      }));
-      if(page==SENSOR&&draft.link)btn.withTooltip(common("this_setting_belongs_to_the_emitter_in_connections")).active=false;
+    boolean custom=f!=baseFilter;
+    button(R,43,this.shared?P:139,23,this.shared?text("baseRule")+"    ▸":worldDirection(ruleSide),!this.shared,()->{
+      if(this.shared){this.shared=false;ruleSide=Direction.DOWN;}
+      else if(ruleSide==Direction.EAST)this.shared=true;
+      else ruleSide=Direction.values()[ruleSide.ordinal()+1];
+      parent.editSides[page]=this.shared?null:ruleSide;
+      refresh();
+    }).withTooltip(text("scopeHelp")).active=!baseFilter.relative(inward);
+    if(!this.shared)button(R+143,43,139,23,text(custom?"inheritFilter":"createFilter"),custom,()->{
+      if(custom)ask(text("inheritSide"),()->change(()->dirs.inherit(ruleSide)));
+      else change(()->dirs.set(ruleSide,EntityFilter.load(baseFilter.save())));
+    }).withTooltip(text("scopeHelp")).active=!this.shared&&!baseFilter.relative(inward);
+    boolean editable=this.shared||custom;
+    if(page==DAMAGE) {
+      for(int i=0;i<3;i++) {
+        int amount=1<<i;
+        button(R+95*i,108,92,20,hp(amount),s.damageAmount==amount,
+            ()->change(()->s.damageAmount=amount)).withTooltip(text("amountHelp"));
+      }
     }
     for(int i=0;i<6;i++) {
       int bit=1<<i;
       button(R+95*(i%3),135+23*(i/3),92,20,common(GROUPS[i]),(f.groups&bit)!=0,
-          ()->change(()->f.groups^=bit));
+          ()->change(()->f.groups^=bit)).withTooltip(FilterListPanel.text("category."+GROUPS[i]))
+          .active=editable&&!(i<2&&f.mobMode!=0||i==2&&f.playerMode!=0||i==3&&f.itemMode!=0);
     }
-    boolean relative=inward!=null&&!custom;
-    String dir=custom?direction(move)+" · "+on(f.direction(move)):f.relative(inward)?
+    String dir=custom?worldDirection(ruleSide)+" · "+on(f.direction(ruleSide)):f.relative(inward)?
         f.crossings==3?text("both"):f.crossings==0?common("off"):direction(f.crossings==1?inward:inward.getOpposite()):
         f.directions==63?text("both"):f.directions==0?common("off"):Integer.bitCount(f.directions)>1?
-        common("custom"):direction(Direction.values()[Integer.numberOfTrailingZeros(f.directions)]);
-    set(184,text("travel")+"    "+dir,custom,()->{
-      if(custom)f.directions^=1<<move.ordinal();
-      else {
-        boolean all=f.relative(inward)?f.crossings==3:f.directions==63;
-        boolean forward=f.relative(inward)?f.crossings==1:f.directions==(1<<move.ordinal());
-        travel(f,move,relative?inward:null,all?1:forward?2:0);
-      }
-    }).withTooltip(text("travelHelp"));
+        common("custom"):worldDirection(Direction.values()[Integer.numberOfTrailingZeros(f.directions)]);
+    button(R,184,P,20,text("travel")+"    "+dir,custom,
+        ()->parent.advanced(SECTIONS[page],custom?ruleSide:null,true)).withTooltip(text("travelHelp")).active=editable;
     set(208,common("skip_owner",common(f.exemptOwner?"yes":"no")),f.exemptOwner,
-        ()->f.exemptOwner=!f.exemptOwner);
+        ()->f.exemptOwner=!f.exemptOwner).active=editable;
     if(page==SENSOR) {
       var network=draft.link?emitter.controls:s;
       set(232,common("signal",common(MODES[network.sensorMode])),network.sensorMode>0,
@@ -354,7 +434,7 @@ final class SetupScreen extends FittedScreen {
     }
     if(page==DAMAGE) {
       set(232,common("damage",on(s.damageEnabled)),s.damageEnabled,()->s.damageEnabled=!s.damageEnabled);
-      step(256,hp(s.damageAmount)+"   /   "+(s.damageAmount/2f)+" ♥",
+      step(256,hp(s.damageAmount)+"   /   "+hearts(s.damageAmount),
           delta->s.damageAmount=Math.max(0,Math.min(ControlSettings.MAX_DAMAGE,s.damageAmount+delta)));
       step(280,common("hit_interval",UiText.seconds(s.damageInterval)),delta->s.damageInterval=
           Math.max(ControlSettings.MIN_DAMAGE_INTERVAL,Math.min(ControlSettings.MAX_DAMAGE_INTERVAL,s.damageInterval+delta)));
@@ -413,96 +493,117 @@ final class SetupScreen extends FittedScreen {
   private void sounds() {
     for(int i=0;i<4;i++) {
       int id=i;
-      button(R+143*(i%2),83+24*(i/2),139,21,text("audio"+i),false,
+      button(R+143*(i%2),43+24*(i/2),139,21,text("audio"+i),false,
           ()->{stopSample();change(()->draft.sound(id));});
     }
-    set(135,common("all_field_sounds",on(s.sounds)),s.sounds,()->{stopSample();s.sounds=!s.sounds;});
-    set(159,common("sound_palette",common(STYLES[s.soundStyle])),false,()->{
+    set(96,common("all_field_sounds",on(s.sounds)),s.sounds,()->{stopSample();s.sounds=!s.sounds;});
+    set(120,common("sound_palette",common(STYLES[s.soundStyle])),false,()->{
       stopSample();s.soundStyle=(s.soundStyle+1)%FieldSounds.PALETTES;
-    });
-    set(183,common("power_on_off_sounds",on(s.powerSounds)),s.powerSounds,()->s.powerSounds=!s.powerSounds);
-    set(207,common("impact_sounds",on(s.impactSounds)),s.impactSounds,()->s.impactSounds=!s.impactSounds);
-    set(231,common("damage_sounds",on(s.damageSounds)),s.damageSounds,()->s.damageSounds=!s.damageSounds);
-    set(255,studio("passageSound")+"  ·  "+on(s.passageSound),s.passageSound,()->s.passageSound=!s.passageSound);
+    }).active=s.sounds;
+    set(144,common("power_on_off_sounds",on(s.powerSounds)),s.powerSounds,()->s.powerSounds=!s.powerSounds).active=s.sounds;
+    set(168,common("impact_sounds",on(s.impactSounds)),s.impactSounds,()->s.impactSounds=!s.impactSounds).active=s.sounds;
+    set(192,common("damage_sounds",on(s.damageSounds)),s.damageSounds,()->s.damageSounds=!s.damageSounds).active=s.sounds;
+    set(216,studio("passageSound")+"  ·  "+on(s.passageSound),s.passageSound,()->s.passageSound=!s.passageSound)
+        .withTooltip(text("passageHelp")).active=s.sounds&&s.passage;
     for(int i=0;i<4;i++) {
       int id=i;
-      String label=switch(i){ case 0 -> common("on");case 1 -> common("off");case 2 -> studio("impact");default -> title(DAMAGE);};
-      button(R+71*i,282,68,22,"▶ "+label,false,()->listen(id)).withTooltip(text("listen"))
-          .active=s.sounds&&(i<2?s.powerSounds:i==2?s.impactSounds:s.damageSounds);
+      String label=switch(i){case 0 -> common("on");case 1 -> common("off");case 2 -> studio("impact");default -> title(DAMAGE);};
+      button(R+143*(i%2),248+25*(i/2),139,22,text("play")+" "+label,false,()->listen(id,true))
+          .playing(()->playing==id&&sample!=null&&(System.nanoTime()<playingUntil||minecraft.getSoundManager().isActive(sample)))
+          .withTooltip(text("listen")).active=s.sounds&&(i<2?s.powerSounds:i==2?s.impactSounds:s.damageSounds);
     }
   }
 
-  private void listen(int event) {
+  private void listen(int event,boolean manual) {
     long now=System.nanoTime();
     if(now-lastSample<120_000_000L||minecraft.player==null)return;
     lastSample=now;
     stopSample();
     var voice=FieldSounds.voice(s.soundStyle,event);
     var p=minecraft.player;
-    sample=new SimpleSoundInstance(voice.sound(),net.minecraft.sounds.SoundSource.BLOCKS,voice.volume(),
+    float gain=s.soundStyle==1&&event==2?.8f:1f;
+    sample=new SimpleSoundInstance(voice.sound(),net.minecraft.sounds.SoundSource.BLOCKS,voice.volume()*gain,
         voice.pitch(),net.minecraft.util.RandomSource.create(),p.getX(),p.getEyeY(),p.getZ());
     minecraft.getSoundManager().play(sample);
-    if(event==2){paused=false;replay();start-=(long)(CrossingScene.CONTACT*1e9);struck=true;preview.hitExample();refresh();}
+    playing=manual?event:-1;
+    playingUntil=now+450_000_000L;
+    if(!manual)return;
+    if(event>=2){paused=false;replay();start-=(long)(CrossingScene.CONTACT*1e9);struck=true;preview.hitExample();refresh();}
     if(event==0){paused=false;replay();preview.formExample();refresh();}
   }
   private void stopSample() {
-    if(sample!=null)minecraft.getSoundManager().stop(sample);
-    sample=null;
+    if(sample!=null&&minecraft.getSoundManager().isActive(sample))minecraft.getSoundManager().stop(sample);
+    sample=null;playing=-1;
   }
 
   private void selectSlot(int i) {
     slot=i;
+    if(page==LOOKS) {
+      if(looks==null)looks=new AppearanceLibrary();
+      name=looks.name(slot);
+      return;
+    }
+    if(page!=LIBRARY)return;
+    if(shelf==null)shelf=new RuleShelf();
     name=shelf.name(slot);
     sections=shelf.sections(i)==0?RULE_MASK:shelf.sections(i)&(draft.link?RULE_MASK:FULL_MASK);
   }
   private void library() {
-    for(int i=0;i<RuleShelf.COUNT;i++) {
+    boolean visual=page==LOOKS;
+    for(int i=0;i<(visual?6:RuleShelf.COUNT);i++) {
       int id=i;
-      String label=shelf.sections(i)!=0?shelf.name(i):shelf.exists(i)?"!":"—";
+      String label=visual?(looks.available(i)?looks.name(i):looks.used(i)?"!":"—"):shelf.sections(i)!=0?shelf.name(i):shelf.exists(i)?"!":"—";
       button(R+143*(i%2),82+23*(i/2),139,20,(i+1)+"   "+label,slot==i,
           ()->{selectSlot(id);refresh();});
     }
     var box=addRenderableWidget(new FieldEditBox(font,left+R+2,top+178,P-4,18,Component.literal(studio("name"))));
     box.setMaxLength(28);box.setValue(name);box.setHint(Component.literal(studio("name")));
     box.setResponder(value->name=value);
-    for(int i=0;i<5;i++) {
+    if(!visual)for(int i=0;i<5;i++) {
       int bit=1<<i;
       button(R+95*(i%3),201+(i/3)*23,92,20,((sections&bit)!=0?"✔ ":"+ ")+title(i),(sections&bit)!=0,()->{sections^=bit;refresh();})
           .withTooltip(text("libraryHelp")).active=!draft.link||i<3;
     }
-    button(R+190,224,92,20,studio("load"),true,()->{
-      page=currentTab;change(()->shelf.load(slot,sections,draft));
-    }).withTooltip(text("loadHelp")).active=(shelf.sections(slot)&sections)!=0;
-    button(R,249,92,20,studio("save"),false,()->{
-      if(shelf.exists(slot))ask(studio("replace")+"  "+shelf.name(slot)+"?",()->write(0));
+    boolean exists=visual?looks.used(slot):shelf.exists(slot);
+    boolean readable=visual?looks.available(slot):shelf.sections(slot)!=0;
+    String old=visual?looks.name(slot):shelf.name(slot);
+    button(R,252,53,21,studio("load"),true,()->{
+      change(()->{
+        if(visual)draft.color=looks.restore(slot,s);
+        else shelf.load(slot,sections,draft);
+      });
+    }).withTooltip(text("loadHelp")).active=visual?readable:(shelf.sections(slot)&sections)!=0;
+    button(R+56,252,102,21,text("savePreset"),false,()->{
+      if(exists)ask(studio("replace")+"  "+old+"?",()->write(0));
       else write(0);
-    }).active=sections!=0&&!draft.link;
-    button(R+95,249,92,20,text("rename"),false,()->write(1)).active=shelf.sections(slot)!=0;
-    button(R+190,249,92,20,text("delete"),false,()->ask(text("delete")+"  "+
-        (slot+1)+"  "+shelf.name(slot)+"?",()->write(2))).active=shelf.exists(slot);
+    }).withTooltip(text("localSave")).active=(visual||sections!=0)&&!draft.link;
+    button(R+161,252,60,21,text("rename"),false,()->write(1)).active=readable;
+    button(R+224,252,58,21,text("delete"),false,()->ask(text("delete")+"  "+
+        (slot+1)+"  "+old+"?",()->write(2))).active=exists;
   }
+
   private void write(int action) {
     try {
       if(action!=2&&name.isBlank()){notice=studio("name");refresh();return;}
-      if(action==0)shelf.save(slot,name.strip(),sections,draft);
-      if(action==1)shelf.rename(slot,name.strip());
-      if(action==2)shelf.remove(slot);
+      if(page==LOOKS) {
+        if(action==0)looks.save(slot,name.strip(),draft.color,s);
+        if(action==1)looks.rename(slot,name.strip());
+        if(action==2)looks.remove(slot);
+      } else {
+        if(action==0)shelf.save(slot,name.strip(),sections,draft);
+        if(action==1)shelf.rename(slot,name.strip());
+        if(action==2)shelf.remove(slot);
+      }
       selectSlot(slot);
       notice=action==2?text("removed"):studio("saved");
     } catch(java.io.IOException ex) {notice=studio("error");}
     refresh();
   }
 
-  private void apply(boolean advanced) {
-    var problem=parent.acceptSetup(draft,target);
-    if(!problem.isEmpty()){notice=problem;refresh();return;}
-    parent.returnTo(advanced?SECTIONS[currentTab]:ControlTab.OVERVIEW);
-  }
-
   @Override public void onClose() {
     if(numeric>=0){numeric=-1;notice="";refresh();return;}
     if(confirmed!=null){confirmed=null;refresh();return;}
-    parent.returnTo(ControlTab.OVERVIEW);
+    parent.onClose();
   }
 
   @Override public void removed() { stopSample();super.removed(); }
@@ -530,46 +631,55 @@ final class SetupScreen extends FittedScreen {
   @Override public void render(GuiGraphics g,int mx,int my,float partial) {
     beginFit(g);
     mx=fitMouse(mx);my=fitMouse(my);
-    g.fill(0,0,width,height,0xB5080F19);
-    int x=left+(compact?R-12:0),y=top-(compact?30:0);
-    g.fill(x,y,left+W,top+H,0xFF111D2C);
-    g.fill(x,y,left+W,y+2,0xFF000000|FieldVisuals.tint(s,draft.color));
-    if(!compact) {
+    frame.draw(g,width,height);
+    if(!compact&&!tutorial) {
       g.fill(left+287,top+39,left+288,top+339,0xFF33485C);
       fitScissor(g,left+12,top+42,left+280,top+211);
       try {
         double t=(paused?held:System.nanoTime()-start)*1e-9;
         boolean contact=!struck&&t>=CrossingScene.CONTACT&&(result.blocked()||result.hit());
-        if(contact)struck=true;
+        if(contact) {
+          struck=true;
+          if(playContact && parent.testAudio && s.sounds && !paused) {
+            if(result.hit()&&s.damageSounds)listen(3,false);
+            else if(result.blocked()&&s.impactSounds)listen(2,false);
+          }
+        }
         preview.crossing(g,left+12,top+42,268,169,draft.color,scene,t,contact);
       } finally {g.disableScissor();}
-      g.fill(left+12,top+270,left+280,top+336,0xFF172D40);
+      g.fill(left+12,top+270,left+280,top+350,0xFF172D40);
+      label(g,text("result")+"   ·   "+travel,21,275,249,0xFF9BE3F0);
       int tone=result.blocked()?0xFFFFBC85:0xFF77E8B8;
-      g.fill(left+12,top+270,left+15,top+336,tone);
-      label(g,outcomes[0]+"   /   "+outcomes[1]+"   /   "+outcomes[2],21,277,251,tone);
-      paragraph(g,explanation,21,291,252,3,0xFFCBDEEB);
+      g.fill(left+12,top+270,left+15,top+350,tone);
+      for(int i=0;i<3;i++) {
+        int x=21+85*i;
+        label(g,columnLabels[i],x,288,82,0xFF9BB6C8);
+        label(g,outcomes[i],x,299,82,i==0?tone:0xFFE3F7FE);
+      }
+      paragraph(g,explanation,21,313,251,3,0xFFCBDEEB);
     }
     if(numeric>=0)paragraph(g,limits(),R,116,P,3,0xFFCBF6FF);
     else if(confirmed!=null)paragraph(g,confirm,R,116,P,8,0xFFFFD6A0);
     else {
-      if(page==BLOCK)paragraph(g,text("scopeHelp"),R,246,P,5,0xFFB3CCDC);
-      if(page==PRESETS) {
-        int next=inward!=null?288:emitter.isRail()?255:225;
-        paragraph(g,text("presetHelp"),R,next,P,4,0xFFB3CCDC);
-        if(next<282)paragraph(g,summary,R,294,P,3,0xFF9DE8E4);
+      if(!compact)label(g,page>=PRESETS?Component.translatable(ControlTab.PRESETS.translationKey()).getString():
+          title(page)+"   /   "+(page==BLOCK?groupLabel(effective()):page==SENSOR?
+              common(MODES[(draft.link?emitter.controls:s).sensorMode]):page==DAMAGE?
+              (s.damageEnabled?hp(s.damageAmount):common("off")):common(STYLES[s.soundStyle])),R,16,P-143,0xFFB6F2FA);
+      if(page<SOUND) {
+        paragraph(g,!shared&&effective()==draft.filter(page)?common("this_direction_uses_the_shared_filter_choose_rule"):
+            text("scopeHelp"),R,75,P,page==DAMAGE?2:4,0xFFA8C9DA);
       }
-      if(page==LIBRARY)paragraph(g,text("libraryHelp"),R,277,P,6,0xFFB3CCDC);
+      if(page==BLOCK)paragraph(g,text("advancedHelp"),R,246,P,5,0xFFB3CCDC);
+      if(page==PRESETS||page==RECENT)paragraph(g,summary,R,presetBottom,P,(347-presetBottom)/11,0xFFB3CCDC);
+      if(page==LIBRARY||page==LOOKS)paragraph(g,page==LOOKS?studio("libraryHint"):text("libraryHelp"),R,281,P,5,0xFFB3CCDC);
       if(page==SENSOR&&draft.link)paragraph(g,common("this_setting_belongs_to_the_emitter_in_connections"),R,281,P,3,0xFFB3CCDC);
-    }
-    if(!compact&&notice.isEmpty()) {
-      label(g,target==null?common("default_rules_for_this_emitter"):target.toShortString(),21,325,250,0xFF8DAFC8);
     }
     if(!notice.isEmpty()) {
       if(compact) {
         g.fill(left+R,top+276,left+R+P,top+342,0xFF27384B);
         paragraph(g,notice,R+5,282,P-10,4,0xFFFFD5A6);
       } else {
-        g.fill(left+12,top+270,left+280,top+336,0xFF27384B);
+        g.fill(left+12,top+270,left+280,top+350,0xFF27384B);
         paragraph(g,notice,21,282,248,4,0xFFFFD5A6);
       }
     }

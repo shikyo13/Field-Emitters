@@ -66,10 +66,20 @@ public final class MaterialLesson {
     };
     var font=Minecraft.getInstance().font;
     g.fill(270,0,480,180,0xFF101F2F);
-    g.drawString(font,AppearanceScreen.text(heading),282,17,0xFF9DE4FC,false);
+    String page=id==2?UiText.text(ControlTab.PRESETS.translationKey())+" / "+SetupScreen.text("looks"):
+        AppearanceScreen.text(heading);
+    g.drawString(font,font.plainSubstrByWidth(page,187),282,17,0xFF9DE4FC,false);
     int highlight=Math.min(labels.length-1,(int)(seconds/1.5));
     for(int i=0;i<labels.length;i++) {
-      var button=new FieldButton(280,36+i*26,190,22,Component.literal(AppearanceScreen.text(labels[i])),
+      String caption=switch(labels[i]) {
+        case "shelter" -> UiText.text(ControlTab.FIELD.translationKey())+" / "+AppearanceScreen.text(labels[i]);
+        case "passageSound" -> UiText.text(ControlTab.SOUNDS.translationKey())+" / "+AppearanceScreen.text(labels[i]);
+        case "quiet" -> AppearanceScreen.text("quality")+" / "+AppearanceScreen.text(labels[i]);
+        case "apply" -> SetupScreen.text("applyNetwork");
+        case "save" -> SetupScreen.text("savePreset");
+        default -> AppearanceScreen.text(labels[i]);
+      };
+      var button=new FieldButton(280,36+i*26,190,22,Component.literal(caption),
           b->{},i==highlight);
       button.render(g,-100,-100,0);
     }
