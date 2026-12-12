@@ -90,7 +90,7 @@ float star(vec2 q, float aa, float radius) {
     return line(r,radius,aa)+.28*bell(r/(radius*3.))+.45*crosshair;
 }
 
-vec3 aurora(float x, float a, float pull, float detail) {
+vec3 aurora(float x, float a, float pull, float detail, bool shell) {
     vec3 energy = vec3(0.);
     // Every angular frequency is integral at the meridian and at the clock wrap.
     float flow = x+.051*cos(x*5.+phase*7.)+.015*sin(12.*x-phase*13.)+
@@ -102,16 +102,19 @@ vec3 aurora(float x, float a, float pull, float detail) {
                     .091*cos(f*5.+phase*6.)+.042*sin(9.*f-phase*5.);
         if (j==2) anchor=.52+.204*sin(f*2.-phase*3.)+.12*cos(f*3.+phase*6.);
         float r=a-anchor+pull*.44;
+        // Latitude is bounded on a dome. Flat fields can be far from their network root.
+        if (!shell) r=mod(r+.42,.84)-.42;
         float z=f+(.075+.04*float(j))*sin(4.*f+phase*4.)+r*(.17*sin(f*3.+phase*6.)+.138);
         float fibers=.51+.24*pow(abs(sin(z*83.+phase*8.)),2.)+.19*pow(abs(cos(z*208.-phase*6.)),2.);
         float billow=.72+.28*cos(z*31.-phase*4.)*sin(z*16.+phase*2.);
         float high=exp(-abs(r)*(r<0.?51.:5.2))*fibers*billow;
         float w=(j==2?.26:(j==1?.63:1.))*(.81+.19*sin(f*4.+phase*8.));
+        if (!shell) w*=1.-smoothstep(.32,.42,abs(r));
         vec3 base=j==1?accent:mix(tint.rgb,accent,.15+.11*sin(f*4.+phase*6.));
         energy+=w*(1.+.61*pull)*(mix(base,accent,smoothstep(.0,.29,r))*(high*.91+.16*bell(r*5.))
             +mix(base,vec3(1.),.21)*(.39*bell(r*65.)+.14*bell(r*211.)));
     }
-    return energy*(1.-smoothstep(1.14,1.57,abs(a)));
+    return shell ? energy*(1.-smoothstep(1.14,1.57,abs(a))) : energy;
 }
 
 vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
@@ -141,14 +144,14 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
             (line(edge,.009+.017*latch,aa)+.31*latch*line(edge-.054,.009,aa));
     } else if (id==5) {
         float spear=pow(abs(sin(x*84.+a*3.-phase*11.)),8.);
-        light+=aurora(x-.341,a,min(1.,pressure+.28*hit),float(quality))*1.32;
+        light+=aurora(x-.341,a,min(1.,pressure+.28*hit),float(quality),shell)*1.32;
         light+=mix(base,accent,.38)*(.045+.17*rim);
         light+=mix(base,core,.56+.31*spear)*(.10*pressure+hit*(.14+.24*spear));
     } else if (id==6) {
         light=mix(vec3(.143,.148,.481),vec3(.356,.22,.73),.5+.5*sin(x*5.+phase*4.+a*8.))*(.29+rim*.91)+base*.04;
         light+=mix(core,accent,.34)*(.11*rim+.16*pressure);
         vec2 cell=floor(uv), q=fract(uv);
-        for(int j=0;j<3;++j) {
+        for(int j=0;j<(shell?3:1);++j) {
             vec2 key=cell+float(j)*5.77;
             float seed=hash(key);
             vec2 spot=.09+.82*vec2(seed,hash(key.yx+1.2));
@@ -173,7 +176,7 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         float warp=line(sin(f*12.56637),.17,aa*10.);
         float flow=pow(.5+.5*cos(d.x*2.094395+floor(f*4.)-t*19.),7.);
         light+=mix(base,core,.47*flow)*(warp*(.19+.57*flow)+weft*(id==8?.061:.18));
-    } else if(id==9 || id==13) {
+    } else if((id==9 && shell) || id==13) {
         vec2 g=uv*1.3, c=floor(g), q=fract(g);
         float seed=hash(c);
         if(id==9) {
@@ -219,6 +222,8 @@ void main() {
     // Borders and mechanical light strips share the same draw call.
     if ((flags & 1024) == 0) {
         fragColor = tint;
+        // Apply the same near fade to surface strokes without dimming borders or hardware.
+        if ((flags & 512) != 0) fragColor.a *= smoothstep(.12,.77,length(eye));
         return;
     }
     bool shell = (flags & 32) != 0;
