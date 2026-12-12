@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "力场导轨：展开",
   "subtitles.fieldemitters.rail_adjust": "力场导轨：调整",
   "subtitles.fieldemitters.post_assembly": "力场发射器：组装",
-  "subtitles.fieldemitters.tower_assembly": "穹顶发射器：组装"
+  "subtitles.fieldemitters.tower_assembly": "穹顶发射器：组装",
+  "screen.fieldemitters.control.cut_glass": "切面玻璃",
+  "screen.fieldemitters.control.aurora": "极光",
+  "screen.fieldemitters.control.constellation": "星座",
+  "screen.fieldemitters.control.liquid_glass": "液态玻璃",
+  "screen.fieldemitters.control.magnetic_flux": "磁力线",
+  "screen.fieldemitters.control.circuitry": "电路",
+  "screen.fieldemitters.control.prism": "棱镜",
+  "screen.fieldemitters.control.event_horizon": "事件视界",
+  "screen.fieldemitters.control.silk": "丝绸",
+  "screen.fieldemitters.control.runic": "符文",
+  "screen.fieldemitters.control.stealth": "隐形",
+  "screen.fieldemitters.control.ocean": "海洋",
+  "screen.fieldemitters.control.fireflies": "萤火虫"
 }

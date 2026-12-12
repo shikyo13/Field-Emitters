@@ -100,7 +100,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     if (!FieldRenderClock.preview(e)) FieldGuide.render(e, pose, buffers);
     if (!e.powered && charge == 0) return;
     var m = pose.last().pose();
-    var material = FieldMaterial.supported() ? new FieldMaterial(e, partial, m, buffers) : null;
+    var material = (FieldMaterial.supported() || e.controls.pattern >= 4) ? new FieldMaterial(e, partial, m, buffers) : null;
     var v = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
     int color = e.color;
     // An exposed lens, segmented calibration orbit and rising charge packets animate the hardware.

@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Listwa pola rozkłada się",
   "subtitles.fieldemitters.rail_adjust": "Listwa pola przestawia się",
   "subtitles.fieldemitters.post_assembly": "Emiter pola składa się",
-  "subtitles.fieldemitters.tower_assembly": "Emiter kopuły składa się"
+  "subtitles.fieldemitters.tower_assembly": "Emiter kopuły składa się",
+  "screen.fieldemitters.control.cut_glass": "Szlifowane szkło",
+  "screen.fieldemitters.control.aurora": "Zorza",
+  "screen.fieldemitters.control.constellation": "Gwiazdozbiór",
+  "screen.fieldemitters.control.liquid_glass": "Płynne szkło",
+  "screen.fieldemitters.control.magnetic_flux": "Strumień magnetyczny",
+  "screen.fieldemitters.control.circuitry": "Obwody",
+  "screen.fieldemitters.control.prism": "Pryzmat",
+  "screen.fieldemitters.control.event_horizon": "Horyzont zdarzeń",
+  "screen.fieldemitters.control.silk": "Jedwab",
+  "screen.fieldemitters.control.runic": "Runy",
+  "screen.fieldemitters.control.stealth": "Kamuflaż",
+  "screen.fieldemitters.control.ocean": "Ocean",
+  "screen.fieldemitters.control.fireflies": "Świetliki"
 }

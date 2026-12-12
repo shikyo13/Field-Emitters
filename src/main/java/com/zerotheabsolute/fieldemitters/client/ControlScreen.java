@@ -297,12 +297,7 @@ public final class ControlScreen extends FittedScreen
   }
 
   private String patternLabel() {
-    String key = switch (draft.pattern) {
-      case 1 -> "smooth_glow";
-      case 2 -> "drifting_pixels";
-      case 3 -> "plasma";
-      default -> "hex_lattice";
-    };
+    String key = ControlSettings.MATERIALS.get(draft.pattern);
     return UiText.text("screen.fieldemitters.control.pattern", UiText.text("screen.fieldemitters.control." + key));
   }
 
@@ -885,7 +880,7 @@ public final class ControlScreen extends FittedScreen
         Control.PATTERN,
         patternLabel(),
         () -> {
-          draft.pattern = (draft.pattern + 1) % 4;
+          draft.pattern = (draft.pattern + 1) % ControlSettings.MATERIALS.size();
           redraw();
         });
     if (emitter.isTower())

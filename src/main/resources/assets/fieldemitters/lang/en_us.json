@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Field Rail unfolds",
   "subtitles.fieldemitters.rail_adjust": "Field Rail adjusts",
   "subtitles.fieldemitters.post_assembly": "Field Emitter assembles",
-  "subtitles.fieldemitters.tower_assembly": "Dome Emitter assembles"
+  "subtitles.fieldemitters.tower_assembly": "Dome Emitter assembles",
+  "screen.fieldemitters.control.cut_glass": "Cut glass",
+  "screen.fieldemitters.control.aurora": "Aurora",
+  "screen.fieldemitters.control.constellation": "Constellation",
+  "screen.fieldemitters.control.liquid_glass": "Liquid glass",
+  "screen.fieldemitters.control.magnetic_flux": "Magnetic flux",
+  "screen.fieldemitters.control.circuitry": "Circuitry",
+  "screen.fieldemitters.control.prism": "Prism",
+  "screen.fieldemitters.control.event_horizon": "Event horizon",
+  "screen.fieldemitters.control.silk": "Silk",
+  "screen.fieldemitters.control.runic": "Runic",
+  "screen.fieldemitters.control.stealth": "Stealth",
+  "screen.fieldemitters.control.ocean": "Ocean",
+  "screen.fieldemitters.control.fireflies": "Fireflies"
 }

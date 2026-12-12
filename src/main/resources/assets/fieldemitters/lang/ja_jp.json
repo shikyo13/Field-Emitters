@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "フィールドレールが展開する",
   "subtitles.fieldemitters.rail_adjust": "フィールドレールが動く",
   "subtitles.fieldemitters.post_assembly": "フィールドエミッターが組み上がる",
-  "subtitles.fieldemitters.tower_assembly": "ドームエミッターが組み上がる"
+  "subtitles.fieldemitters.tower_assembly": "ドームエミッターが組み上がる",
+  "screen.fieldemitters.control.cut_glass": "カットガラス",
+  "screen.fieldemitters.control.aurora": "オーロラ",
+  "screen.fieldemitters.control.constellation": "星座",
+  "screen.fieldemitters.control.liquid_glass": "液体ガラス",
+  "screen.fieldemitters.control.magnetic_flux": "磁束",
+  "screen.fieldemitters.control.circuitry": "電子回路",
+  "screen.fieldemitters.control.prism": "プリズム",
+  "screen.fieldemitters.control.event_horizon": "事象の地平面",
+  "screen.fieldemitters.control.silk": "絹",
+  "screen.fieldemitters.control.runic": "ルーン",
+  "screen.fieldemitters.control.stealth": "ステルス",
+  "screen.fieldemitters.control.ocean": "海",
+  "screen.fieldemitters.control.fireflies": "蛍"
 }
