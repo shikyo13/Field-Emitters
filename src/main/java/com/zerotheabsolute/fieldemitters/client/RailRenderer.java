@@ -21,7 +21,7 @@ public final class RailRenderer {
     float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
     float reveal = RailActivation.progress(e, FieldRenderClock.time(e, partial));
     if (reveal <= 0) return;
-    var material = FieldMaterial.supported() ? new FieldMaterial(e, partial, pose.last().pose(), buffers) : null;
+    var material = (FieldMaterial.supported() || e.controls.pattern >= 4) ? new FieldMaterial(e, partial, pose.last().pose(), buffers) : null;
     var v = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
     for (var link : e.links) {
       var l = RailBeamGeometry.materialLink(e, link);

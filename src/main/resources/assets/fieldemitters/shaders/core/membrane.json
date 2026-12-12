@@ -6,7 +6,14 @@
   },
   "vertex": "fieldemitters:membrane",
   "fragment": "fieldemitters:membrane",
-  "samplers": [],
+  "samplers": [
+    {
+      "name": "SceneColor"
+    },
+    {
+      "name": "SceneDepth"
+    }
+  ],
   "attributes": [
     "Position",
     "Color",
@@ -60,6 +67,14 @@
         0,
         0,
         1
+      ]
+    },
+    {
+      "name": "UseScene",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
       ]
     }
   ]

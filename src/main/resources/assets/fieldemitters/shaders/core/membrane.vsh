@@ -12,6 +12,7 @@ out vec3 accent;
 out vec3 point;
 out vec3 eye;
 out vec2 pulse;
+out vec2 response;
 out float facing;
 flat out int flags;
 flat out float phase;
@@ -26,6 +27,7 @@ void main() {
     accent = Normal;
     float z = sqrt(max(0., 1. - dot(UV0, UV0)));
     point = vec3(UV0, UV1.x < 0 ? -z : z);
-    facing = float(abs(UV1.x) - 1) / 16383. - 1.;
-    pulse = vec2(UV1.y & 255, UV1.y >> 8) / vec2(255., 127.);
+    facing = float((abs(UV1.x) & 1023) - 1) / 511. - 1.;
+    pulse = vec2(UV1.y & 127, (UV1.y >> 7) & 15) / vec2(127., 15.);
+    response = vec2(UV1.y >> 11, abs(UV1.x) >> 10) / vec2(15., 31.);
 }

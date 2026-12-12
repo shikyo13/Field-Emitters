@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Trilho emissor se abre",
   "subtitles.fieldemitters.rail_adjust": "Trilho emissor se ajusta",
   "subtitles.fieldemitters.post_assembly": "Emissor de campo se monta",
-  "subtitles.fieldemitters.tower_assembly": "Emissor de cúpula se monta"
+  "subtitles.fieldemitters.tower_assembly": "Emissor de cúpula se monta",
+  "screen.fieldemitters.control.cut_glass": "Vidro lapidado",
+  "screen.fieldemitters.control.aurora": "Aurora",
+  "screen.fieldemitters.control.constellation": "Constelação",
+  "screen.fieldemitters.control.liquid_glass": "Vidro líquido",
+  "screen.fieldemitters.control.magnetic_flux": "Fluxo magnético",
+  "screen.fieldemitters.control.circuitry": "Circuitos",
+  "screen.fieldemitters.control.prism": "Prisma",
+  "screen.fieldemitters.control.event_horizon": "Horizonte de eventos",
+  "screen.fieldemitters.control.silk": "Seda",
+  "screen.fieldemitters.control.runic": "Runas",
+  "screen.fieldemitters.control.stealth": "Furtivo",
+  "screen.fieldemitters.control.ocean": "Oceano",
+  "screen.fieldemitters.control.fireflies": "Vaga-lumes"
 }

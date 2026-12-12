@@ -16,6 +16,7 @@ final class ShellMesh {
   private final double minimum;
   final List<ShellDetails.Rim> rim;
   List<ShellDetails.Edge> lattice;
+  SurfaceDetails details;
   final Sample[] points;
   final int[] indices;
   final float[] reveal, impact, noise;
