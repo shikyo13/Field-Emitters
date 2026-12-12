@@ -14,7 +14,8 @@ import java.util.List;
 final class SphereRenderer {
   private static final float IDLE_ALPHA = .085f;
 
-  record Ripple(Vec3 normal, double radius, float fade, double minDot, double maxDot) {}
+  record Ripple(Vec3 normal, double radius, float fade, double minDot, double maxDot,
+      double crest, double scale, float strength, float residual) {}
 
   private static List<Ripple> ripples(EmitterEntity emitter, float partial) {
     if (emitter.impactWaves.isEmpty()) return List.of();
@@ -31,10 +32,18 @@ final class SphereRenderer {
         case 4, 6, 10 -> 13.7;
         default -> 9.0;
       };
-      double low = Math.max(0, (radius - 2.7) / emitter.controls.sphereRadius);
-      double high = Math.min(Math.PI, (radius + 2.7) / emitter.controls.sphereRadius);
+      double r = emitter.controls.sphereRadius;
+      double theta = Math.min(Math.PI, radius / r);
+      double width = Math.max(.57, r*.043) * (.77 + .28 * wave.strength());
+      double low = Math.max(0, theta - 3.6 * width / r);
+      double high = Math.min(Math.PI, theta + 2.4 * width / r);
+      // Chord lengths avoid an inverse cosine for every vertex and contact.
+      double scale = 1 / (width * Math.max(.29, Math.cos(theta*.5)));
+      float memory = (float)(1-seconds*.5);
+      float residual = wave.strength() * memory*memory * (float)(.22+.78*Math.exp(-seconds*4.1));
       result.add(new Ripple(wave.position().subtract(center).normalize(), radius,
-          (float) (1 - seconds / 2), Math.cos(high), Math.cos(low)));
+          (float) (1 - seconds / 2), Math.cos(high), Math.cos(low),
+          2*r*Math.sin(theta*.5), scale, wave.strength(), residual));
     }
     return result;
   }
@@ -59,14 +68,34 @@ final class SphereRenderer {
     boolean impacts = !waves.isEmpty();
     boolean plasma = material == null && e.controls.pattern == 3;
     float seconds = e.controls.animation ? FieldRenderClock.phase(e, partial) / 20 : 0;
-    if (forming || impacts || plasma) {
+    var local = material == null ? null : material.response;
+    if (forming || impacts || plasma || local != null) {
       for (int i = 0; i < mesh.points.length; i++) {
         var p = mesh.points[i];
         if (forming)
           mesh.reveal[i] = e.controls.projection.coverage(p.angle(), p.height(),
               e.controls.projection == com.zeromods.core.animation.SphereFormation.PLASMA_DISSOLVE
                   ? shellNoise(p.normal(), 0) : 0, progress);
-        if (impacts) mesh.impact[i] = ripple(p.normal(), waves, radius);
+        if (impacts) {
+          mesh.impact[i] = sample(p.normal(), waves, radius, mesh, i);
+          if (e.controls.pattern==FieldVisuals.AURORA) {
+            Vec3 n=p.normal();
+            double a=n.x*n.x+n.z*n.z;
+            float pull=0;
+            for (int k=0;k<waves.size();k++) {
+              var wave=waves.get(k);
+              var dir=wave.normal();
+              double dot=n.x*dir.x+n.z*dir.z;
+              double b=dir.x*dir.x+dir.z*dir.z;
+              if (dot<=0 || dot*dot<a*b*.53 || a*b<.001) continue;
+              double step=1-dot/Math.sqrt(a*b);
+              float weight=(float)(Math.min(1,wave.radius()*.69)*Math.max(0,wave.fade()-.18)*1.31);
+              pull=Math.max(pull,(float)(weight/(1+step*28+step*step*650)));
+            }
+            mesh.pressure[i]=Math.max(mesh.pressure[i],pull);
+          }
+        }
+        if (local != null) mesh.response[i] = local.sample(p.position().x,p.position().y,p.position().z);
         if (plasma) mesh.noise[i] = shellNoise(p.normal(), seconds);
       }
     }
@@ -83,8 +112,11 @@ final class SphereRenderer {
       float hit = impacts ? mesh.impact[i] : 0;
       if (material != null) {
         var n = sample.normal();
-        material.vertex((float)p.x, (float)p.y, (float)p.z, (float)n.x, (float)n.y, (float)n.z,
-            opacity * reveal, hit, edge);
+        int mark = local == null ? 0 : mesh.response[i];
+        float pressure = Math.max(impacts ? mesh.pressure[i] : 0, (mark >> 8)/255f);
+        float offset = .093f*hit - .24f*pressure;
+        material.surface((float)(p.x+n.x*offset), (float)(p.y+n.y*offset), (float)(p.z+n.z*offset),
+            (float)n.x, (float)n.y, (float)n.z, opacity * reveal, hit, edge, pressure, mark & 255);
       } else {
         int color = hit > 0 || edge > 0
             ? com.zeromods.core.animation.EnergyColors.mix(e.color, accent, Math.max(hit, edge)) : e.color;
@@ -107,6 +139,7 @@ final class SphereRenderer {
     }
     if (impacts && e.controls.pattern == 1 && progress >= 1)
       ShellDetails.rings(e, vertices, matrix, terrain, waves, opacity);
+    if (progress>=1) FieldWeather.shell(e,vertices,matrix,partial,opacity,terrain);
     if (terrain != null) renderRim(e, vertices, matrix, mesh, progress, opacity, minimum);
     if (material == null && (e.controls.pattern == 0 || e.controls.pattern == 2))
       ShellDetails.draw(e, vertices, matrix, mesh, seconds, progress, opacity, minimum, waves, terrain);
@@ -117,27 +150,44 @@ final class SphereRenderer {
   }
 
   static float ripple(Vec3 normal, List<Ripple> waves, int radius) {
-    float energy = 0;
-    for (int i = 0; i < waves.size(); i++) {
-      var wave = waves.get(i);
-      double dot = normal.dot(wave.normal());
-      if (dot < wave.minDot() || dot > wave.maxDot()) continue;
-      double arc = Math.acos(Mth.clamp(dot, -1, 1)) * radius;
-      double band = (arc - wave.radius()) / Math.max(.54, radius * .042);
-      float crest = (float)Math.exp(-band * band) * wave.fade();
-      energy += (1 - energy) * crest;
+    return sample(normal,waves,radius,null,0);
+  }
+
+  private static float sample(Vec3 n, List<Ripple> waves, int radius, ShellMesh mesh, int index) {
+    float sum = 0, pressure = 0;
+    double diameter = 2.0*radius*radius;
+    double core = 1 - 18/diameter;
+    for (int i=0;i<waves.size();i++) {
+      var w=waves.get(i);
+      double dot=n.dot(w.normal());
+      if (dot < w.minDot()) continue;
+      double d2=Math.max(0,(1-dot)*diameter);
+      if (dot > core) {
+        float press = (float)(w.residual()/(1+d2*1.44/w.strength()));
+        pressure += press*(1-pressure);
+      }
+      if (dot > w.maxDot()) continue;
+      double band=(Math.sqrt(d2)-w.crest())*w.scale();
+      double tail=band+1.74;
+      double a=1+band*band*.78, b=1+tail*tail;
+      sum+=w.fade()*w.strength()*(float)(1/(a*a)-.355/(b*b));
     }
-    return energy;
+    if (mesh!=null) mesh.pressure[index]=Mth.clamp(pressure,0,1);
+    return Math.min(1,Math.abs(sum)+pressure*.57f);
   }
 
   private static void renderRim(EmitterEntity e, VertexConsumer v, Matrix4f matrix, ShellMesh mesh,
       float progress, float opacity, double minimum) {
-    int core = com.zeromods.core.animation.EnergyColors.mix(e.color, 0xFFFFFF, .65f);
+    int hue = e.controls.pattern==FieldVisuals.STARS ? FieldVisuals.accent(e.controls,e.color) :
+        FieldVisuals.tint(e.controls,e.color);
+    int core = com.zeromods.core.animation.EnergyColors.mix(hue, 0xFFFFFF, .65f);
+    boolean lit=e.controls.pattern>=4 && e.controls.pattern!=FieldVisuals.STEALTH;
+    float glow=lit?.41f:.24f;
     for (var rim : mesh.rim) {
       float fade = opacity * ShellDetails.visibility(e, rim.direction(), minimum, progress);
       if (fade <= 0) continue;
-      rim.halo().draw(v,matrix,e.color,.24f * fade);
-      rim.haloCross().draw(v,matrix,e.color,.24f * fade);
+      rim.halo().draw(v,matrix,hue,glow * fade);
+      rim.haloCross().draw(v,matrix,hue,glow * fade);
       rim.core().draw(v,matrix,core,.95f * fade);
       rim.coreCross().draw(v,matrix,core,.95f * fade);
     }

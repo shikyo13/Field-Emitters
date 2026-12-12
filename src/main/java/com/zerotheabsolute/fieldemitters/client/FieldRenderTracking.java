@@ -19,6 +19,7 @@ public final class FieldRenderTracking {
   static void beginFrame(float partial) {
     DRAWN.clear();
     HardwareChunks.beginFrame();
+    FieldWeather.begin();
     for (var emitter : TRACKED)
       if (current(emitter)) HardwareChunks.sync(emitter, FieldRenderClock.time(emitter, partial), true);
   }

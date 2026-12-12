@@ -14,6 +14,17 @@ public final class FieldSounds {
 
   private record Voice(SoundEvent sound, float volume, float pitch) {}
 
+  static <T> void contact(ServerLevel level, EmitterEntity e, Vec3 pos,
+      java.util.List<ImpactSelection.Choice<T>> hits) {
+    // A continuous touch can keep the waves moving without ringing on every refresh.
+    for (var hit : hits) {
+      if (!hit.sustained()) {
+        play(level, e, pos, 2);
+        return;
+      }
+    }
+  }
+
   public static void play(ServerLevel level, EmitterEntity e, Vec3 pos, int event) {
     var c = e.controls;
     if (!c.sounds || (event < 2 && !c.powerSounds)

@@ -36,6 +36,9 @@ final class FieldMaterial {
   }
 
   private final PackSurface pack;
+  final SurfaceResponse response;
+  private net.minecraft.core.Direction.Axis plane;
+  void plane(net.minecraft.core.Direction.Axis normal) { plane=normal; }
   private final VertexConsumer vertices;
   private final Matrix4f transform;
   private final int flags;
@@ -46,6 +49,7 @@ final class FieldMaterial {
 
   FieldMaterial(EmitterEntity e, float partial, Matrix4f m, MultiBufferSource buffers) {
     transform = m;
+    response = SurfaceResponse.of(e,partial);
     boolean nativeShader = supported();
     vertices = buffers.getBuffer(nativeShader ? Pass.MEMBRANE : FieldRenderType.ENERGY);
     color = FieldVisuals.tint(e.controls, e.color);
@@ -81,7 +85,24 @@ final class FieldMaterial {
 
   // Overlay Y holds the contact wave and reveal front. Light carries the clock and style.
   void vertex(float x, float y, float z, float u, float v, float w, float alpha, float hit, float front) {
+    int local = response == null ? 0 : response.sample(x,y,z);
+    float pressure = (local >> 8)/255f;
+    if (plane != null && (pressure>0 || hit>0)) {
+      float d = .052f * hit - .132f * pressure;
+      switch (plane) {
+        case X -> x+=d;
+        case Y -> y+=d;
+        case Z -> z+=d;
+      }
+    }
+    surface(x,y,z,u,v,w,alpha,hit,front,pressure,local & 255);
+  }
+
+  void surface(float x,float y,float z,float u,float v,float w,float alpha,float hit,float front,
+      float pressure,int open) {
     if (pack != null) {
+      if (open>0) alpha*=1-Math.min(1,open/205f);
+      hit=Math.min(1,hit+.82f*pressure+open*.003f);
       float incidence = eye == null ? 1 : (Math.abs(incidence(u,v,w))-1)/511f-1;
       float power = pack.sample(u,v,w,incidence,hit,front);
       int rgb = pack.rgb;
@@ -92,11 +113,13 @@ final class FieldMaterial {
       return;
     }
     int pulses = Math.round(Math.min(1, hit) * 127) | Math.round(Math.min(1, front) * 15) << 7;
-    pulses |= Math.round(Math.min(1, hit) * 15) << 11;
+    pulses |= Math.round(Math.min(1, pressure) * 15) << 11;
+    int angle=incidence(u,v,w);
+    if(open>0) angle+=Integer.signum(angle)*((open >> 3) << 10);
     vertices.addVertex(transform, x, y, z)
         .setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha)
         .setUv(u, v)
-        .setOverlay((incidence(u, v, w) & 65535) | pulses << 16)
+        .setOverlay((angle & 65535) | pulses << 16)
         .setLight(flags)
         .setNormal(red, green, blue);
   }
@@ -112,7 +135,8 @@ final class FieldMaterial {
     boolean projecting = frame != null && e.controls.animation && progress < 1;
     boolean dissolving = e.controls.formation == 1 && progress < 1 && e.controls.animation;
     boolean impacts = waves != ImpactWaves.NONE;
-    int density = impacts ? 5 : projecting || dissolving ? 4 : twisted ? 1 : 0;
+    boolean local = SurfaceResponse.active(e,FieldRenderClock.time(e,0));
+    int density = impacts || local ? ((right-left)*(top-bottom)>560 ? 2 : 5) : e.controls.approach ? 2 : projecting || dissolving ? 4 : twisted ? 1 : 0;
     if (!supported() && e.controls.pattern>=4)
       density = Math.max(density, (right-left)*(top-bottom)>500 ? 1 : 2+FieldVisuals.detail(e));
     float opacity = projecting || dissolving ? 1 : progress;

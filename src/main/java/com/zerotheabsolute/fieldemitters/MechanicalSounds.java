@@ -13,6 +13,7 @@ public final class MechanicalSounds {
   public static final Supplier<SoundEvent> RAIL_MOVE = register("rail_adjust");
   public static final Supplier<SoundEvent> POST = register("post_assembly");
   public static final Supplier<SoundEvent> TOWER = register("tower_assembly");
+  public static final Supplier<SoundEvent> PASSAGE = register("passage");
   private MechanicalSounds() {}
   private static Supplier<SoundEvent> register(String name) {
     var sound = SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(FieldEmitters.ID, name));
