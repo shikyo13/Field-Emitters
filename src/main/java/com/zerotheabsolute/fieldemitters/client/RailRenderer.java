@@ -20,7 +20,9 @@ public final class RailRenderer {
     if (!e.controls.visible) return;
     float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
     float reveal = RailActivation.progress(e, FieldRenderClock.time(e, partial));
-    var v = buffers.getBuffer(FieldRenderType.ENERGY);
+    if (reveal <= 0) return;
+    var material = FieldMaterial.supported() ? new FieldMaterial(e, partial, pose.last().pose(), buffers) : null;
+    var v = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
     for (var link : e.links) {
       var l = RailBeamGeometry.materialLink(e, link);
       var surface = RailBeamGeometry.surface(e, l, FieldRenderClock.time(e, partial));
@@ -30,7 +32,7 @@ public final class RailRenderer {
       boolean symmetric = e.controls.formation == 0 && RailFormation.symmetric(e, link);
       var regions = symmetric ? RailFormation.regions(l.length(), l.width(), reveal)
           : java.util.List.of(new RailFormation.Region(FIELD_START, end, -.5f, l.width() - .5f));
-      for (var region : regions) renderRegion(e, l, surface, age, partial, m, v, region);
+      for (var region : regions) renderRegion(e, l, surface, age, partial, m, v, region, material);
       if (symmetric && reveal > 0 && reveal < 1 && !FieldPattern.projected(e)) {
         float x = (fieldEnd(l) - FIELD_START) * reveal / 2;
         float low = -.5f + (l.width() > 1 ? l.width() * reveal / 2 : 0);
@@ -48,7 +50,7 @@ public final class RailRenderer {
   }
 
   private static void renderRegion(EmitterEntity e, EmitterEntity.Link l, RailBeamGeometry.Surface surface,
-      float age, float partial, Matrix4f m, VertexConsumer v, RailFormation.Region region) {
+      float age, float partial, Matrix4f m, VertexConsumer v, RailFormation.Region region, FieldMaterial material) {
       float start = region.start(), end = region.end(), low = region.low(), high = region.high();
       if (end <= start || high <= low || FieldPattern.progress(e, age) <= 0) return;
       var along = new Vec3(l.dx(), l.dy(), l.dz());
@@ -118,15 +120,25 @@ public final class RailRenderer {
                   projectedEnd,
                   low,
                   high);
-      if (FieldPattern.projected(e)) {
-        var frame = projectionFrame(e, l, across, uAxis, vAxis, origin);
+      float progress = FieldPattern.progress(e, age);
+      var frame = FieldPattern.projected(e) && progress < 1
+          ? projectionFrame(e, l, across, uAxis, vAxis, origin) : null;
+      var impacts = waves(e, l, surface, partial, u0, v0, au, av, bu, bv);
+      if (material != null) {
+        FieldMaterial.sheet(left, right, bottom, top, progress, e, impacts, frame, surface.twisted(),
+            (u, h, alpha, hit, front) -> {
+              var p = surface.point((u - u0) * au + (h - v0) * av, (u - u0) * bu + (h - v0) * bv);
+              material.vertex((float)p.x, (float)p.y, (float)p.z, u, h, 0, alpha, hit, front);
+            });
+        FieldPattern.guides(e, frame, progress, stroke);
+      } else if (frame != null) {
         FieldPattern.project(
             left,
             right,
             bottom,
             top,
             time,
-            waves(e, l, surface, partial, u0, v0, au, av, bu, bv),
+            impacts,
             e.color,
             e.controls,
             FieldPattern.progress(e, age),
@@ -145,7 +157,7 @@ public final class RailRenderer {
             bottom,
             top,
             time,
-            waves(e, l, surface, partial, u0, v0, au, av, bu, bv),
+            impacts,
             e.color,
             e.controls,
             FieldPattern.progress(e, age),
@@ -225,10 +237,12 @@ public final class RailRenderer {
 
   private static com.zeromods.core.animation.ImpactWaves waves(EmitterEntity e, EmitterEntity.Link link,
       RailBeamGeometry.Surface surface, float partial, float u0, float v0, float au, float av, float bu, float bv) {
+    if (e.impactWaves.isEmpty()) return com.zeromods.core.animation.ImpactWaves.NONE;
+    double now = FieldRenderClock.time(e, partial);
     var result = new java.util.ArrayList<com.zeromods.core.animation.ImpactWaves.Wave>();
     var along = new Vec3(link.dx(), link.dy(), link.dz());
     for (var wave : e.impactWaves) {
-      float age = (float) (FieldRenderClock.time(e, partial) - wave.time());
+      float age = (float) (now - wave.time());
       if (age < 0 || age >= 32) continue;
       var point = wave.position().subtract(Vec3.atLowerCornerOf(e.getBlockPos()));
       float x = FIELD_START + (float)point.subtract(surface.near()).dot(along);

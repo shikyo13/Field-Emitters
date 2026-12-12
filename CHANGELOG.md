@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.3
+
+- Hex lattice now follows the curve of domes and spheres. Smooth glow brightens at the edges, Drifting pixels moves in small clusters, and Plasma has flowing strands that retain the selected color.
+- Impacts send ripples through each pattern. The guide shows the same effects as placed fields.
+- Connected walls and rails share continuous patterns. Level spans and terrain-following domes reuse more of their geometry.
+- Reduced repeated work when the server checks groups of emitters and rails.
+
 ## 1.5.2
 
 - Shortened deployment for emitters, domes and both rail types. Recorded servo sounds follow the new movement and end with a short latch.

@@ -9,30 +9,29 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
+
 
 final class SphereRenderer {
-  private static final int LONGITUDES = 96, LATITUDES = 48;
-  private static final float IDLE_ALPHA = .11f;
-  // Fixed pattern coordinates bound detail work even on the largest sphere.
-  private static final float PATTERN_RADIUS = 8;
-  private static final double DETAIL_OFFSET = .015;
+  private static final float IDLE_ALPHA = .085f;
 
-  private record MeshKey(int radius, double minimum) {}
-  private static final Map<MeshKey, Vec3[][]> MESHES = new HashMap<>();
-  private record Ripple(Vec3 normal, double radius, float fade, double minDot, double maxDot) {}
+  record Ripple(Vec3 normal, double radius, float fade, double minDot, double maxDot) {}
 
   private static List<Ripple> ripples(EmitterEntity emitter, float partial) {
+    if (emitter.impactWaves.isEmpty()) return List.of();
     var result = new ArrayList<Ripple>();
     double now = FieldRenderClock.time(emitter, partial);
     var center = SphereField.center(emitter);
     for (var wave : emitter.impactWaves) {
       double seconds = (now - wave.time()) / 20.0;
       if (seconds < 0 || seconds >= 2) continue;
-      double radius = seconds * 9;
-      double low = Math.max(0, (radius - 1.8) / emitter.controls.sphereRadius);
-      double high = Math.min(Math.PI, (radius + 1.8) / emitter.controls.sphereRadius);
+      double radius = seconds * switch (emitter.controls.pattern) {
+        case 0 -> 5.5;
+        case 2 -> 4.0;
+        case 3 -> 7.0;
+        default -> 9.0;
+      };
+      double low = Math.max(0, (radius - 2.7) / emitter.controls.sphereRadius);
+      double high = Math.min(Math.PI, (radius + 2.7) / emitter.controls.sphereRadius);
       result.add(new Ripple(wave.position().subtract(center).normalize(), radius,
           (float) (1 - seconds / 2), Math.cos(high), Math.cos(low)));
     }
@@ -42,130 +41,103 @@ final class SphereRenderer {
   private SphereRenderer() {}
 
   static void render(EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
-    if (e.controls.pattern == 3 && !com.zeromods.core.client.ShaderPackCompat.active()) {
-      PlasmaDomeRenderer.render(e, partial, pose, buffers);
-      return;
-    }
     if (!e.controls.visible) return;
     float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
     float progress = e.powered ? Mth.clamp(age / SphereField.FORMATION_TICKS, 0, 1) : 1;
     float opacity = e.powered ? 1 : FieldShutdown.remaining(age);
     if (opacity <= 0) return;
-    var vertices = buffers.getBuffer(FieldRenderType.ENERGY);
     var matrix = pose.last().pose();
     int radius = e.controls.sphereRadius;
-    double depth = Math.min(SphereField.DOME_DEPTH,
-        Math.max(0, e.getBlockPos().getY() - e.getLevel().getMinBuildHeight()));
-    double minLatitude = e.controls.dome ? Math.asin(-depth / radius) : -Math.PI / 2;
-    double range = Math.PI / 2 - minLatitude;
-    var waves = (e.controls.pattern == 0 || e.controls.pattern == 2) ? List.<Ripple>of() : ripples(e, partial);
-    float time = e.controls.animation ? FieldRenderClock.phase(e, partial) / 20 : 0;
     var terrain = e.controls.dome ? DomeSurface.terrain(e) : null;
-    if (terrain != null) {
-      var shell = DomeSurface.mesh(e, terrain, LONGITUDES, LATITUDES);
-      for (var face : shell.faces()) {
-        surfaceVertex(e, vertices, matrix, face.a(), waves, progress, opacity, minLatitude);
-        surfaceVertex(e, vertices, matrix, face.b(), waves, progress, opacity, minLatitude);
-        surfaceVertex(e, vertices, matrix, face.c(), waves, progress, opacity, minLatitude);
-        surfaceVertex(e, vertices, matrix, face.c(), waves, progress, opacity, minLatitude);
-        if (e.controls.pattern == 3)
-          SpherePlasma.triangle(e, vertices, matrix, face.a(), face.b(), face.c(), time, progress, opacity, minLatitude);
+    double minimum = terrain == null ? -Math.PI / 2 : Math.asin(terrain.bottom / radius);
+    var mesh = ShellMesh.get(e, terrain, minimum);
+    var material = FieldMaterial.supported() ? new FieldMaterial(e, partial, matrix, buffers) : null;
+    var vertices = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
+    var waves = ripples(e, partial);
+    boolean forming = progress < 1 && e.controls.animation;
+    boolean impacts = !waves.isEmpty();
+    boolean plasma = material == null && e.controls.pattern == 3;
+    float seconds = e.controls.animation ? FieldRenderClock.phase(e, partial) / 20 : 0;
+    if (forming || impacts || plasma) {
+      for (int i = 0; i < mesh.points.length; i++) {
+        var p = mesh.points[i];
+        if (forming)
+          mesh.reveal[i] = e.controls.projection.coverage(p.angle(), p.height(),
+              e.controls.projection == com.zeromods.core.animation.SphereFormation.PLASMA_DISSOLVE
+                  ? shellNoise(p.normal(), 0) : 0, progress);
+        if (impacts) mesh.impact[i] = ripple(p.normal(), waves, radius);
+        if (plasma) mesh.noise[i] = shellNoise(p.normal(), seconds);
       }
-      renderRim(e, vertices, matrix, shell, progress, opacity, minLatitude);
-    } else {
-    var mesh = MESHES.computeIfAbsent(new MeshKey(radius, minLatitude), key -> {
-      var points = new Vec3[LONGITUDES + 1][LATITUDES + 1];
-      for (int x = 0; x <= LONGITUDES; x++)
-        for (int y = 0; y <= LATITUDES; y++)
-          points[x][y] = point(radius, x * Math.PI * 2 / LONGITUDES, minLatitude + range * y / LATITUDES);
-      return points;
-    });
-    var alpha = new float[LONGITUDES + 1][LATITUDES + 1];
-    var colors = new int[LONGITUDES + 1][LATITUDES + 1];
-    for (int x = 0; x <= LONGITUDES; x++)
-      for (int y = 0; y <= LATITUDES; y++) {
-        alpha[x][y] = shellAlpha(e, mesh[x][y], waves, progress, opacity, minLatitude);
-        colors[x][y] = e.color;
-        if (e.controls.customAccent && e.controls.pattern == 1 && !waves.isEmpty()) {
-          float base = shellAlpha(e, mesh[x][y], List.of(), progress, opacity, minLatitude);
-          float weight = (alpha[x][y] - base) / Math.max(.001f, alpha[x][y]);
-          colors[x][y] = com.zeromods.core.animation.EnergyColors.mix(e.color, e.controls.accentColor(e.color), weight);
+    }
+    int accent = e.controls.accentColor(e.color);
+    Vec3 eye = material == null && !FieldRenderClock.preview(e)
+        ? net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+            .subtract(SphereField.center(e)).scale(1.0/radius) : null;
+    double eyeDistance = eye == null ? 0 : eye.lengthSqr();
+    for (int i : mesh.indices) {
+      var sample = mesh.points[i];
+      var p = sample.position();
+      float reveal = forming ? mesh.reveal[i] : progress;
+      float edge = forming ? 4 * reveal * (1 - reveal) : 0;
+      float hit = impacts ? mesh.impact[i] : 0;
+      if (material != null) {
+        var n = sample.normal();
+        material.vertex((float)p.x, (float)p.y, (float)p.z, (float)n.x, (float)n.y, (float)n.z,
+            opacity * reveal, hit, edge);
+      } else {
+        int color = hit > 0 || edge > 0
+            ? com.zeromods.core.animation.EnergyColors.mix(e.color, accent, Math.max(hit, edge)) : e.color;
+        float rim = 0;
+        if (eye != null) {
+          double dot = sample.normal().dot(eye);
+          float grazing = 1 - (float)(Math.abs(1 - dot) / Math.sqrt(Math.max(1e-9, eyeDistance + 1 - 2*dot)));
+          rim = grazing * grazing * (e.controls.pattern == 1 ? .35f : .14f);
         }
-      }
-    for (int longitude = 0; longitude < LONGITUDES; longitude++) {
-      for (int latitude = 0; latitude < LATITUDES; latitude++) {
-        Vec3 a = mesh[longitude][latitude], b = mesh[longitude + 1][latitude],
-            c = mesh[longitude + 1][latitude + 1], d = mesh[longitude][latitude + 1];
-        vertex(vertices, matrix, a, colors[longitude][latitude], alpha[longitude][latitude]);
-        vertex(vertices, matrix, b, colors[longitude + 1][latitude], alpha[longitude + 1][latitude]);
-        vertex(vertices, matrix, c, colors[longitude + 1][latitude + 1], alpha[longitude + 1][latitude + 1]);
-        vertex(vertices, matrix, d, colors[longitude][latitude + 1], alpha[longitude][latitude + 1]);
-        if (e.controls.pattern == 3) {
-          SpherePlasma.triangle(e, vertices, matrix, a, b, c, time, progress, opacity, minLatitude);
-          SpherePlasma.triangle(e, vertices, matrix, a, c, d, time, progress, opacity, minLatitude);
-        }
+        vertex(vertices, matrix, p, color,
+            Math.min(1, (IDLE_ALPHA + rim + hit * .60f) * reveal + .48f * edge) * opacity);
       }
     }
+    if (plasma) {
+      for (int j = 0; j < mesh.indices.length; j += 4) {
+        int a = mesh.indices[j], b = mesh.indices[j+1], c = mesh.indices[j+2], d = mesh.indices[j+3];
+        SpherePlasma.triangle(e, vertices, matrix, mesh, a, b, c, progress, opacity, minimum);
+        if (c != d) SpherePlasma.triangle(e, vertices, matrix, mesh, a, c, d, progress, opacity, minimum);
+      }
     }
-    renderPattern(e, vertices, matrix, partial, progress, opacity, minLatitude, terrain);
-    if (e.powered && progress < 1 && e.controls.animation)
-      SphereProjection.render(
-          e.controls.projection, vertices, matrix, radius, minLatitude, progress, e.color, terrain);
+    if (impacts && e.controls.pattern == 1 && progress >= 1)
+      ShellDetails.rings(e, vertices, matrix, terrain, waves, opacity);
+    if (terrain != null) renderRim(e, vertices, matrix, mesh, progress, opacity, minimum);
+    if (material == null && (e.controls.pattern == 0 || e.controls.pattern == 2))
+      ShellDetails.draw(e, vertices, matrix, mesh, seconds, progress, opacity, minimum, waves, terrain);
+    if (forming) SphereProjection.render(e.controls.projection, vertices, matrix, radius, minimum,
+        progress, e.color, terrain);
   }
 
-  private static void surfaceVertex(EmitterEntity e, VertexConsumer vertices, Matrix4f matrix,
-      Vec3 p, List<Ripple> waves, float progress, float opacity, double minimum) {
-    float alpha = shellAlpha(e, p, waves, progress, opacity, minimum);
-    int color = e.color;
-    if (e.controls.customAccent && e.controls.pattern == 1 && !waves.isEmpty()) {
-      float base = shellAlpha(e, p, List.of(), progress, opacity, minimum);
-      color = com.zeromods.core.animation.EnergyColors.mix(color, e.controls.accentColor(color),
-          (alpha - base) / Math.max(.001f, alpha));
-    }
-    vertex(vertices, matrix, p, color, alpha);
-  }
-
-  static void renderRim(EmitterEntity e, VertexConsumer v, Matrix4f matrix, DomeSurface.Mesh mesh,
-      float progress, float opacity, double minimum) {
-    int core = com.zeromods.core.animation.EnergyColors.mix(e.color, 0xFFFFFF, .65f);
-    for (var edge : mesh.rim()) {
-      Vec3 middle = edge.a().lerp(edge.b(), .5).subtract(.5, 0, .5);
-      float reveal = coverage(e, Math.atan2(middle.z, middle.x),
-          Math.asin(Mth.clamp(middle.y / e.controls.sphereRadius, -1, 1)), minimum, progress);
-      if (reveal <= 0) continue;
-      Vec3 a = rimPoint(edge.a()), b = rimPoint(edge.b());
-      ray(v, matrix, a, b, e.color, .045f, .24f * opacity * reveal);
-      ray(v, matrix, a, b, core, .014f, .95f * opacity * reveal);
-    }
-  }
-
-  private static Vec3 rimPoint(Vec3 p) {
-    return p.add(p.subtract(.5, 0, .5).normalize().scale(.015)).add(0, .012, 0);
-  }
-
-  private static float shellAlpha(EmitterEntity e, Vec3 point, List<Ripple> waves,
-      float progress, float opacity, double minimum) {
-    if (progress >= 1 && waves.isEmpty()) return IDLE_ALPHA * opacity;
-    Vec3 normal = point.subtract(.5, 0, .5).scale(1.0 / e.controls.sphereRadius);
-    float ripple = 0;
-    for (var wave : waves) {
+  static float ripple(Vec3 normal, List<Ripple> waves, int radius) {
+    float energy = 0;
+    for (int i = 0; i < waves.size(); i++) {
+      var wave = waves.get(i);
       double dot = normal.dot(wave.normal());
       if (dot < wave.minDot() || dot > wave.maxDot()) continue;
-      double arc = Math.acos(Mth.clamp(dot, -1, 1)) * e.controls.sphereRadius;
-      double band = (arc - wave.radius()) / .6;
-      ripple = Math.max(ripple, (float) Math.exp(-band * band) * wave.fade());
+      double arc = Math.acos(Mth.clamp(dot, -1, 1)) * radius;
+      double band = (arc - wave.radius()) / Math.max(.54, radius * .042);
+      float crest = (float)Math.exp(-band * band) * wave.fade();
+      energy += (1 - energy) * crest;
     }
-    if (progress >= 1) return (IDLE_ALPHA + ripple * .45f) * opacity;
-    double azimuth = Math.atan2(normal.z, normal.x);
-    double height = (Math.asin(Mth.clamp(normal.y, -1, 1)) - minimum) / (Math.PI / 2 - minimum);
-    float noise = shellNoise(normal, 0);
-    float reveal =
-        e.controls.animation
-            ? e.controls.projection.coverage(azimuth, height, noise, progress)
-            : progress;
-    float edge =
-        e.controls.animation ? e.controls.projection.edge(azimuth, height, noise, progress) : 0;
-    return ((IDLE_ALPHA * reveal) + edge * .38f + ripple * .45f) * opacity;
+    return energy;
+  }
+
+  private static void renderRim(EmitterEntity e, VertexConsumer v, Matrix4f matrix, ShellMesh mesh,
+      float progress, float opacity, double minimum) {
+    int core = com.zeromods.core.animation.EnergyColors.mix(e.color, 0xFFFFFF, .65f);
+    for (var rim : mesh.rim) {
+      float fade = opacity * ShellDetails.visibility(e, rim.direction(), minimum, progress);
+      if (fade <= 0) continue;
+      rim.halo().draw(v,matrix,e.color,.24f * fade);
+      rim.haloCross().draw(v,matrix,e.color,.24f * fade);
+      rim.core().draw(v,matrix,core,.95f * fade);
+      rim.coreCross().draw(v,matrix,core,.95f * fade);
+    }
   }
 
   static float shellNoise(Vec3 normal, float seconds) {
@@ -214,70 +186,6 @@ final class SphereRenderer {
     Vec3 normal = point(1, azimuth, elevation).subtract(.5, 0, .5);
     return e.controls.projection.coverage(
         azimuth, (elevation - minimum) / (Math.PI / 2 - minimum), shellNoise(normal, 0), progress);
-  }
-
-  private static void renderPattern(
-      EmitterEntity e,
-      VertexConsumer vertices,
-      Matrix4f matrix,
-      float partial,
-      float progress,
-      float opacity,
-      double minLatitude, DomeTerrain.Profile terrain) {
-    if (e.controls.pattern == 3) return;
-    float right = (float) (Math.PI * 2 * PATTERN_RADIUS);
-    float bottom = (float) (minLatitude * PATTERN_RADIUS);
-    float top = (float) (Math.PI / 2 * PATTERN_RADIUS);
-    float time = e.controls.animation ? FieldRenderClock.phase(e, partial) : 0;
-    com.zeromods.core.animation.HexFieldPattern.Stroke stroke =
-        (x1, y1, x2, y2, width, color, alpha) -> {
-          // The curved shell above supplies the broad fill. Keep the detailed strokes and tiles.
-          if (width > .2f) return;
-          float middle = (x1 + x2) * .5f;
-          if (middle < 0 || middle > right) return;
-          float reveal =
-              coverage(
-                  e,
-                  middle / PATTERN_RADIUS,
-                  (y1 + y2) * .5 / PATTERN_RADIUS,
-                  minLatitude,
-                  progress);
-          if (reveal <= 0) return;
-          float dx = x2 - x1, dy = y2 - y1;
-          float length = (float) Math.hypot(dx, dy);
-          if (length < .0001f) return;
-          float ox = -dy / length * width, oy = dx / length * width;
-          double radius = e.controls.sphereRadius + DETAIL_OFFSET;
-          Vec3 a = mapped(radius, x1 + ox, y1 + oy, right, bottom, top),
-              b = mapped(radius, x2 + ox, y2 + oy, right, bottom, top),
-              c = mapped(radius, x2 - ox, y2 - oy, right, bottom, top),
-              d = mapped(radius, x1 - ox, y1 - oy, right, bottom, top);
-          if (terrain == null) quad(vertices, matrix, a, b, c, d, color, alpha * opacity * reveal);
-          else DomeSurface.clip(terrain, List.of(a, b, c, d), polygon -> {
-            for (int i = 1; i + 1 < polygon.size(); i++)
-              quad(vertices, matrix, polygon.get(0), polygon.get(i), polygon.get(i + 1),
-                  polygon.get(i + 1), color, alpha * opacity * reveal);
-          }, null);
-        };
-    if (e.controls.pattern == 0)
-      com.zeromods.core.animation.HexFieldPattern.render(0, right, bottom, top, time,
-          new SphereSurfaceRipples(e, partial, PATTERN_RADIUS), e.color, e.controls.accentColor(e.color),
-          com.zeromods.core.animation.HexFieldPattern.Style.forAccent(e.controls.accentColor(e.color)), stroke);
-    else if (e.controls.pattern == 2)
-      com.zeromods.core.animation.EnergySurface.render(0, right, bottom, top, time,
-          new SphereSurfaceRipples(e, partial, PATTERN_RADIUS), e.color, e.controls.accentColor(e.color),
-          e.controls.pattern, 0, 1, false, stroke);
-    else
-      com.zeromods.core.animation.EnergySurface.render(0, right, bottom, top, time,
-          -1000, 0, 0, e.color, e.controls.accentColor(e.color), e.controls.pattern, 0, 1, stroke);
-  }
-
-  private static Vec3 mapped(
-      double radius, float u, float v, float right, float bottom, float top) {
-    return point(
-        radius,
-        Mth.clamp(u, 0, right) / PATTERN_RADIUS,
-        Mth.clamp(v, bottom, top) / PATTERN_RADIUS);
   }
 
   static Vec3 point(double radius, double azimuth, double elevation) {
