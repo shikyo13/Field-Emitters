@@ -210,15 +210,12 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
               color, e.controls, progress, stroke);
         }
         if (projected) continue;
-        strip(v, m, link, from, top, to, top, .22f, color, .075f * progress);
-        strip(v, m, link, from, top, to, top, .075f, color, .22f * progress);
-        strip(v, m, link, from, top, to, top, .015f, color, .72f * progress);
-        strip(v, m, link, from, floor, to, floor, .15f, color, .12f * progress);
-        strip(v, m, link, from, floor, to, floor, .012f, color, .60f * progress);
+        fieldEdge(v, m, link, from, to, top, -1, color, progress);
+        fieldEdge(v, m, link, from, to, floor, 1, color, progress);
         if (first > 0) {
           float previous = link.ground()[first - 1] - e.getBlockPos().getY() + .035f;
-          strip(v, m, link, from, previous + 4.93f, from, top, .014f, color, .60f * progress);
-          strip(v, m, link, from, previous, from, floor, .012f, color, .45f * progress);
+          strip(v, m, link, from, previous + 4.93f, from, top, EDGE_RADIUS, color, EDGE_ALPHA * progress);
+          strip(v, m, link, from, previous, from, floor, EDGE_RADIUS, color, EDGE_ALPHA * progress);
         }
         if (extent < link.length() && extent > from && extent <= to) {
           float fade = Math.min(1, (link.length() - extent) * 3) * progress;
@@ -230,6 +227,22 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
         }
       }
     }
+  }
+
+  private static final float EDGE_RADIUS = .015f;
+  private static final float EDGE_ALPHA = .80f;
+
+  // Both borders cast their glow into the field, clear of the ground and ceiling.
+  private static void fieldEdge(VertexConsumer v, Matrix4f m, EmitterEntity.Link link,
+      float from, float to, float edge, int inward, int color, float progress) {
+    float start = edge + inward * EDGE_RADIUS;
+    float end = edge + inward * .225f;
+    float glow = .26f * progress;
+    projectionVertex(v, m, link, from, start, color, glow);
+    projectionVertex(v, m, link, to, start, color, glow);
+    projectionVertex(v, m, link, to, end, color, 0);
+    projectionVertex(v, m, link, from, end, color, 0);
+    strip(v, m, link, from, edge, to, edge, EDGE_RADIUS, color, EDGE_ALPHA * progress);
   }
 
   private static void projectionVertex(

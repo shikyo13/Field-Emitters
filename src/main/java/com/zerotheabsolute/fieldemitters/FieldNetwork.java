@@ -13,6 +13,13 @@ public final class FieldNetwork {
   private static final Set<Level> TOPOLOGY_DIRTY = Collections.newSetFromMap(new WeakHashMap<>());
   private static final Map<Level, Set<BlockPos>> SIMULATING = new WeakHashMap<>();
 
+  static void setEnabled(EmitterEntity emitter, boolean enabled) {
+    // A completed shutdown drops its links. Restore them on the next simulation tick.
+    if (enabled && !emitter.enabled && emitter.getLevel() instanceof ServerLevel level)
+      TOPOLOGY_DIRTY.add(level);
+    emitter.enabled = enabled;
+  }
+
   static void removed(EmitterEntity e) {
     if (e.getLevel() instanceof ServerLevel level) TOPOLOGY_DIRTY.add(level);
   }
@@ -319,6 +326,12 @@ public final class FieldNetwork {
    */
   static void clampFutureTicks(EmitterEntity e, long now) {
     boolean changed = false;
+    // Keep the placement timestamp for network ordering and open tuner sessions.
+    // Imported hardware must stay assembled when this world's clock catches up.
+    if (!e.preassembled && e.placedAt != Long.MAX_VALUE && e.placedAt > now) {
+      e.preassembled = true;
+      changed = true;
+    }
     if (e.transition > now) {
       e.transition = now;
       changed = true;
@@ -448,6 +461,10 @@ public final class FieldNetwork {
             BlockPos p = link.cell(e.getBlockPos(), i, h);
             if (!l.hasChunkAt(p)) continue;
             var state = l.getBlockState(p);
+            // The rail block supplies collision at each mount. Clipping a second
+            // time before the ground has stopped gravity catches feet on the rim.
+            if (link.rail() && (i == 0 || i == link.length()) && (h == 0 || h == link.width() - 1)
+                && state.getBlock() instanceof RailBlock) continue;
             FieldVegetation.Parked parked = null;
             if (e.powered
                 && now - e.transition >= e.formationTicks(link, i, h)

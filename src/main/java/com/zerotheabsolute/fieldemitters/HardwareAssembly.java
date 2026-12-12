@@ -32,7 +32,8 @@ public final class HardwareAssembly {
   public static int duration(String model) { return CLIPS.get(model).placementTicks(); }
   public static int duration(EmitterEntity emitter) { return duration(model(emitter)); }
   public static double age(EmitterEntity emitter, double now) {
-    if (emitter.placedAt == Long.MAX_VALUE || emitter.placedAt > now) return duration(emitter);
+    if (emitter.preassembled || emitter.placedAt == Long.MAX_VALUE || emitter.placedAt > now)
+      return duration(emitter);
     return Math.max(0, now - emitter.placedAt);
   }
   public static boolean ready(EmitterEntity emitter) {

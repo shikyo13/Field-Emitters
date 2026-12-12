@@ -31,7 +31,6 @@ final class FieldPattern {
   }
 
   static float progress(EmitterEntity e, float age) {
-    if (e.isRail()) return com.zerotheabsolute.fieldemitters.RailActivation.progress(e, (double)e.transition + age);
     if (!e.powered) return com.zerotheabsolute.fieldemitters.FieldShutdown.remaining(age);
     if (projected(e))
       return Math.max(
