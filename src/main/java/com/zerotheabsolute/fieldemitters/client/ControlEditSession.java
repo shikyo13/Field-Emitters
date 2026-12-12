@@ -37,6 +37,15 @@ final class ControlEditSession {
     }
   }
 
+  boolean polling() {return polling;}
+
+  void cancelPoll() {
+    if (outstanding != 0 && polling) {
+      PENDING.remove(id);
+      outstanding = 0;
+    }
+  }
+
   boolean busy() {
     if (outstanding != 0 && System.nanoTime() - sentAt > REPLY_TIMEOUT_NANOS) {
       PENDING.remove(id); outstanding = 0; timedOut = true;

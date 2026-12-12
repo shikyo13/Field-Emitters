@@ -50,7 +50,7 @@ final class LinkMap extends FittedScreen {
     }
     button(12,267,79,24,AppearanceScreen.text("cancel"),false,this::onClose);
     button(95,267,157,24,SetupScreen.common("default_rules_for_this_emitter"),false,()->parent.inspectLink(null));
-    button(258,267,242,24,SetupScreen.text("testLink"),true,()->parent.inspectLink(links.get(selected).target()));
+    button(258,267,242,24,SetupScreen.text("testLink")+" "+(selected+1),true,()->parent.inspectLink(links.get(selected).target()));
   }
 
   @Override public void onClose() {parent.returnTo(ControlTab.OVERVIEW);}

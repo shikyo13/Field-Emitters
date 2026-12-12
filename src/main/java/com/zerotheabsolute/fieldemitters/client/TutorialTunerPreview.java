@@ -18,6 +18,8 @@ public final class TutorialTunerPreview {
   private static final float WIDTH = 480, HEIGHT = 180;
   private ControlScreen screen;
   private String chapter;
+  private net.minecraft.client.gui.screens.Screen panel;
+  private int previousPhase=-1;
   private int windowWidth, windowHeight;
 
   public static double minimumSeconds(String lesson) {
@@ -41,6 +43,7 @@ public final class TutorialTunerPreview {
       screen = ControlScreen.tutorialPreview(emitter);
       screen.init(minecraft, width, height);
       chapter = lesson;
+      previousPhase=-1;
       windowWidth = width;
       windowHeight = height;
     }
@@ -50,15 +53,15 @@ public final class TutorialTunerPreview {
     var page = page(lesson);
     boolean opened = seconds >= TAB_CLICK_SECONDS;
     screen.tutorialTab(opened ? page : ControlTab.OVERVIEW);
-    AbstractWidget target = opened
-        ? lesson.equals("studio") ? screen.children().stream().filter(AbstractWidget.class::isInstance)
-            .map(AbstractWidget.class::cast).filter(w -> w.getMessage().getString().equals(AppearanceScreen.text("title")))
-            .findFirst().orElseThrow()
-            : lesson.equals("items") ? screen.tutorialItemAdd()
-            : submenu(lesson) && phase < 2 ? screen.tutorialMenu(lesson.equals("damage"))
-            : screen.tutorialControl(control(lesson))
-        : null;
-    if (opened && target == null) throw new IllegalStateException("Missing tutorial control: " + lesson);
+    if(phase!=previousPhase) {
+      panel=screen.lessonPanel(lesson,phase);
+      if(panel!=screen)panel.init(minecraft,width,height);
+      previousPhase=phase;
+    }
+    AbstractWidget target = !opened ? null :
+        panel instanceof SetupScreen rules ? rules.focus(lesson,phase) :
+        panel instanceof AppearanceScreen appearance ? appearance.focus(lesson) :
+        lesson.equals("items") ? screen.tutorialItemAdd() : screen.tutorialControl(control(lesson));
     if (target == null) {
       String label = Component.translatable(page.translationKey()).getString();
       target = screen.children().stream().filter(AbstractWidget.class::isInstance)
@@ -75,8 +78,10 @@ public final class TutorialTunerPreview {
         : new int[] {target.getX(), target.getY(), target.getWidth(), target.getHeight()};
     float ty = focus[1] + focus[3] / 2f;
     float cx = bounds[0] + bounds[2] / 2f, cy = bounds[1] + bounds[3] / 2f;
-    float cameraY = opened && (lesson.equals("blocking") || lesson.equals("sensor"))
-        ? screen.tutorialFilterCenterY() : ty;
+    float cameraY=ty;
+    float side=WIDTH/(2*zoom);
+    float cameraX=Math.max(bounds[0]+side,Math.min(bounds[0]+bounds[2]-side,focus[0]+focus[2]/2f));
+    cx+=(cameraX-cx)*progress;
     float margin = HEIGHT / (2 * zoom);
     cameraY = Math.max(bounds[1] + margin, Math.min(bounds[1] + bounds[3] - margin, cameraY));
     cy += (cameraY - cy) * progress;
@@ -85,7 +90,7 @@ public final class TutorialTunerPreview {
       graphics.pose().translate(WIDTH / 2, HEIGHT / 2, 500);
       graphics.pose().scale(zoom / fit, zoom / fit, 1);
       graphics.pose().translate(-cx * fit, -cy * fit, 0);
-      screen.render(graphics, -10000, -10000, 0);
+      panel.render(graphics, -10000, -10000, 0);
       graphics.pose().scale(fit, fit, 1);
       int x = focus[0], y = focus[1], w = focus[2], h = focus[3];
       graphics.fill(x - 2, y - 2, x + w + 2, y, 0xFF00D9ED);
@@ -102,12 +107,13 @@ public final class TutorialTunerPreview {
   }
 
   private static boolean submenu(String lesson) {
-    return lesson.equals("directions") || lesson.equals("damage");
+    return lesson.equals("items") || lesson.equals("age");
   }
 
   private static ControlTab page(String chapter) {
     return switch (chapter) {
-      case "rails", "towers" -> ControlTab.CONNECTIONS;
+      case "rails" -> ControlTab.PRESETS;
+      case "towers" -> ControlTab.FIELD;
       case "sound-master", "sound-power", "sound-impact", "sound-style" -> ControlTab.SOUNDS;
       case "blocking", "directions", "age", "items" -> ControlTab.BLOCKING;
       case "sensor" -> ControlTab.SENSOR;
