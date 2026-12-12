@@ -1,0 +1,6 @@
+{
+  "parent": "fieldemitters:item/field_tuner",
+  "textures": {
+    "metal": "fieldemitters:block/finish/steel"
+  }
+}

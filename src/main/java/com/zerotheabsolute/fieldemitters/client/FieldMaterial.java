@@ -43,12 +43,18 @@ final class FieldMaterial {
   private final Matrix4f transform;
   private final int flags;
   private final int color;
+  private final FieldPower.Sweep sweep;
+
+  static VertexConsumer edges(MultiBufferSource buffers) {
+    return buffers.getBuffer(supported() ? Pass.MEMBRANE : FieldRenderType.ENERGY);
+  }
   private final float red, green, blue;
   private final Vec3 eye;
   private final double distanceSquared;
 
   FieldMaterial(EmitterEntity e, float partial, Matrix4f m, MultiBufferSource buffers) {
     transform = m;
+    sweep = FieldPower.recolor(e, partial);
     response = SurfaceResponse.of(e,partial);
     boolean nativeShader = supported();
     vertices = buffers.getBuffer(nativeShader ? Pass.MEMBRANE : FieldRenderType.ENERGY);
@@ -100,12 +106,18 @@ final class FieldMaterial {
 
   void surface(float x,float y,float z,float u,float v,float w,float alpha,float hit,float front,
       float pressure,int open) {
+    int tint=color;
+    if (sweep!=null) {
+      float arrival=sweep.arrival(x,y,z);
+      tint=com.zeromods.core.animation.EnergyColors.mix(sweep.from(),color,arrival);
+      front=Math.max(front,arrival*(1-arrival)*3.6f);
+    }
     if (pack != null) {
       if (open>0) alpha*=1-Math.min(1,open/205f);
       hit=Math.min(1,hit+.82f*pressure+open*.003f);
       float incidence = eye == null ? 1 : (Math.abs(incidence(u,v,w))-1)/511f-1;
       float power = pack.sample(u,v,w,incidence,hit,front);
-      int rgb = pack.rgb;
+      int rgb = sweep==null ? pack.rgb : com.zeromods.core.animation.EnergyColors.mix(tint,pack.rgb,.52f);
       vertices.addVertex(transform,x,y,z).setColor((rgb>>16&255)/255f,(rgb>>8&255)/255f,
           (rgb&255)/255f,alpha*power).setUv(.5f,.5f)
           .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
@@ -117,7 +129,7 @@ final class FieldMaterial {
     int angle=incidence(u,v,w);
     if(open>0) angle+=Integer.signum(angle)*((open >> 3) << 10);
     vertices.addVertex(transform, x, y, z)
-        .setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha)
+        .setColor((tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f, alpha)
         .setUv(u, v)
         .setOverlay((angle & 65535) | pulses << 16)
         .setLight(flags)

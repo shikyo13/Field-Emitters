@@ -14,10 +14,12 @@ final class HardwareChunks {
   /** Each new pose owns a fresh request. A worker finishing an old mesh cannot acknowledge a new pose. */
   static final class Mesh {
     final Object pose;
+    final int finish;
     private final AtomicInteger pending;
     private volatile long completed = Long.MAX_VALUE;
 
-    Mesh(Object pose, int height) {
+    Mesh(Object pose, int height, int finish) {
+      this.finish = finish;
       this.pose = pose;
       pending = new AtomicInteger((1 << height) - 1);
     }
@@ -58,9 +60,11 @@ final class HardwareChunks {
     if (level == null || !level.isClientSide || FieldRenderClock.preview(emitter) || !supported.getAsBoolean()) return;
     var settled = settled(emitter, time);
     var previous = emitter.bakedHardware instanceof Mesh mesh ? mesh.pose : null;
-    if (Objects.equals(settled, previous)) return;
+    int finish = FieldVisuals.finish(emitter);
+    if (Objects.equals(settled, previous)
+        && (!(emitter.bakedHardware instanceof Mesh mesh) || mesh.finish == finish)) return;
     int height = emitter.isTower() ? TowerBlock.HEIGHT : emitter.isRail() ? 1 : 5;
-    emitter.bakedHardware = settled == null ? null : new Mesh(settled, height);
+    emitter.bakedHardware = settled == null ? null : new Mesh(settled, height, finish);
     for (int i = 0; i < height; i++) {
       var pos = emitter.getBlockPos().above(i);
       var state = level.getBlockState(pos);
