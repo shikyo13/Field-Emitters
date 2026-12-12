@@ -19,7 +19,7 @@ final class SphereSurfaceRipples implements HexFieldPattern.Ripples {
     this.textureRadius = textureRadius;
     radius = emitter.controls.sphereRadius;
     var style = HexFieldPattern.Style.FIELD;
-    double now = emitter.getLevel().getGameTime() + partial;
+    double now = FieldRenderClock.time(emitter, partial);
     for (var hit : emitter.impactWaves) {
       float age = (float)(now - hit.time());
       if (age < 0 || age >= style.lifetime()) continue;

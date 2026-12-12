@@ -43,8 +43,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
 
   public void renderPreview(EmitterEntity emitter, float ticks, PoseStack pose,
       MultiBufferSource buffers) {
-    FieldRenderClock.preview(emitter, ticks, () -> renderProjection(emitter, 0, pose, buffers,
-        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+    FieldRenderClock.preview(emitter, ticks, () -> renderProjection(emitter, 0, pose, buffers));
   }
 
   public void renderPreviewHardware(EmitterEntity emitter, float ticks, PoseStack pose,
@@ -69,26 +68,24 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     if (e.getLevel() == null) return;
     if (!FieldRenderClock.preview(e) && !FieldRenderTracking.current(e)) return;
     if (!FieldRenderClock.preview(e)) FieldRenderTracking.rendered(e);
-    if (!FieldEffects.drawing()) {
-      renderHardware(e, partial, pose, buffers, light, overlay);
-    }
-    renderProjection(e, partial, pose, buffers, light, overlay);
+    renderHardware(e, partial, pose, buffers, light, overlay);
+    renderProjection(e, partial, pose, buffers);
   }
 
-  private void renderProjection(EmitterEntity e, float partial, PoseStack pose,
-      MultiBufferSource buffers, int light, int overlay) {
+  private void renderProjection(EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
     if (HardwareAssembly.age(e, FieldRenderClock.time(e, partial)) < HardwareAssembly.duration(e)) return;
     if (!FieldRenderClock.preview(e) && !fieldInRange(e,
         net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())) return;
-    if (!FieldRenderClock.preview(e) && com.zeromods.core.client.ShaderPackCompat.active()) {
+    if (!FieldRenderClock.preview(e)) {
       if (com.zeromods.core.client.ShaderPackCompat.shadowPass()) return;
       if (FieldEffects.defer(e, pose,
-          (copy, target) -> render(e, partial, copy, target, light, overlay))) return;
+          (copy, target) -> drawProjection(e, partial, copy, target))) return;
     }
+    drawProjection(e, partial, pose, buffers);
+  }
+
+  private void drawProjection(EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
     if (e.isTower()) {
-      float time = FieldRenderClock.time(e, partial);
-      float age = time - e.transition;
-      float charge = e.powered ? Mth.clamp(age / 12, 0, 1) : FieldShutdown.remaining(age);
       SphereRenderer.render(e, partial, pose, buffers);
       return;
     }
@@ -97,10 +94,11 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
       RailRenderer.render(e, partial, pose, buffers);
       return;
     }
-    float time = FieldRenderClock.time(e, partial);
-    float age = time - e.transition;
+    float time = e.controls.animation ? FieldRenderClock.phase(e, partial) : 0;
+    float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
     float charge = e.powered ? Mth.clamp(age / 12, 0, 1) : FieldShutdown.remaining(age);
     if (!FieldRenderClock.preview(e)) FieldGuide.render(e, pose, buffers);
+    if (!e.powered && charge == 0) return;
     var v = buffers.getBuffer(FieldRenderType.ENERGY);
     var m = pose.last().pose();
     int color = e.color;
@@ -110,61 +108,36 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
       pose.translate(.5, 0, .5);
       pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * 90));
       var railMatrix = pose.last().pose();
-      for (int section = 1; section < 4; section++) {
-        float local = Mth.clamp(charge * 4 - section + .8f, 0, 1);
-        float y = section + .10f + Mth.frac(time * .018f - section * .21f) * .74f;
-        quad(
-            v,
-            railMatrix,
-            -.055f,
-            y,
-            -.253f,
-            .055f,
-            y,
-            -.253f,
-            .055f,
-            y + .10f,
-            -.253f,
-            -.055f,
-            y + .10f,
-            -.253f,
-            color,
-            local * .64f);
-        quad(
-            v,
-            railMatrix,
-            -.11f,
-            y - .025f,
-            -.254f,
-            .11f,
-            y - .025f,
-            -.254f,
-            .11f,
-            y + .125f,
-            -.254f,
-            -.11f,
-            y + .125f,
-            -.254f,
-            color,
-            local * .10f);
+      // Each sleeve has a shorter perimeter and its own recessed light pipe.
+      for (int i = 0; i < 5; i++) {
+        float local = Mth.clamp(charge * 5 - i, 0, 1);
+        if (local == 0) break;
+        float radius = .286f - i * .018f;
+        float half = (radius - .044f) * .16f;
+        float start = .127f + (i + 1) * .7022f;
+        float phase = Mth.frac(time * .018f - i * .21f);
+        float y = start + .150f + phase * .340f;
+        float z = -radius - .006f;
+        float glow = local * Mth.sin(phase * Mth.PI);
+        quad(v, railMatrix, -half, y, z, half, y, z, half, y + .076f, z, -half, y + .076f, z,
+            color, glow * .66f);
+        half *= 1.55f;
+        z -= .001f;
+        quad(v, railMatrix, -half, y - .017f, z, half, y - .017f, z, half, y + .093f, z,
+            -half, y + .093f, z, color, glow * .14f);
       }
       pose.popPose();
     }
-    float lensY = 4.68f + charge * .08f + Mth.sin(time * .035f) * .018f * charge;
-    for (int ring = 0; ring < 2; ring++)
-      for (int i = 0; i < 64; i++) {
-        if (i % 16 >= 11) continue;
-        double a = i * Math.PI * 2 / 64 + time * .009 * (ring == 0 ? 1 : -1), b = a + .073;
-        ring(
-            v,
-            m,
-            a,
-            b,
-            .22f + ring * .08f,
-            lensY + (ring == 0 ? -.04f : .04f),
-            color,
-            charge * .65f);
+    float lensY = 4.760f + charge * (.018f + Mth.sin(time * .035f) * .014f);
+    // The four gaps between the conductors frame a travelling pair of arcs.
+    for (int ring = 0; ring < 2; ring++) {
+      for (int i = 0; i < 32; i++) {
+        double a = (i / 8) * Math.PI / 2 + (i % 8 - 4) * .105;
+        float pulse = Mth.sin(i * Mth.PI / 4 + time * (ring == 0 ? .075f : -.075f));
+        ring(v, m, a, a + .088, .201f + ring * .08f, lensY + (ring == 0 ? -.042f : .042f),
+            color, charge * (.50f + .24f * pulse));
       }
+    }
     pose.pushPose();
     pose.translate(.5, lensY, .5);
     pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(time * .8f));
@@ -175,12 +148,11 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
           z1 = (float) Math.sin(a) * .125f,
           x2 = (float) Math.cos(b) * .125f,
           z2 = (float) Math.sin(b) * .125f;
-      quad(v, lensMatrix, 0, .21f, 0, x1, 0, z1, x2, 0, z2, 0, .21f, 0, 0xC9F8FF, charge * .68f);
-      quad(v, lensMatrix, 0, -.21f, 0, x2, 0, z2, x1, 0, z1, 0, -.21f, 0, color, charge * .65f);
+      quad(v, lensMatrix, 0, .170f, 0, x1, 0, z1, x2, 0, z2, 0, .170f, 0, 0xC9F8FF, charge * .68f);
+      quad(v, lensMatrix, 0, -.155f, 0, x2, 0, z2, x1, 0, z1, 0, -.155f, 0, color, charge * .65f);
     }
     pose.popPose();
     if (!e.controls.visible) return;
-    if (!e.controls.animation) time = 0;
     for (var link : e.links) {
       float extent =
           e.powered ? Math.min(link.length(), age / 2) : link.length() * FieldShutdown.remaining(age);

@@ -42,7 +42,7 @@ final class PlasmaDomeRenderer {
 
   static void render(EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
     if (!e.controls.visible) return;
-    float age = FieldRenderClock.time(e, partial) - e.transition;
+    float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
     float progress = e.powered ? Mth.clamp(age / SphereField.FORMATION_TICKS, 0, 1) : 1;
     float opacity = e.powered ? 1 : FieldShutdown.remaining(age);
     if (opacity <= 0) return;
