@@ -17,10 +17,17 @@ final class AppearanceScreen extends FittedScreen {
   private final EmitterEntity emitter;
   private final ControlSettings s;
   private final AppearancePreview preview;
-  private final AppearanceLibrary library=new AppearanceLibrary();
-  private int left,top,tab,color,slot;
-  private boolean replace;
-  private String notice="", name="";
+  private TunerFrame frame;
+  private boolean tutorial;
+  AppearanceScreen lesson() {tutorial=true;return this;}
+
+  net.minecraft.client.gui.components.AbstractWidget focus(String lesson) {
+    int y=switch(lesson){case "studio" -> 256;case "formations" -> 289;default -> 93;};
+    for(var child:children())if(child instanceof FieldButton b && b.getY()==top+y &&
+        b.getX()==left+(lesson.equals("studio")?77:lesson.equals("formations")?R:R+134))return b;
+    return null;
+  }
+  private int left,top,tab,color;
   private int quality=FieldVisuals.quality(), detail=FieldConfig.DETAIL.get();
   private int budget=FieldConfig.WEATHER_BUDGET.get(), defaultFinish=FieldVisuals.finish();
   private boolean glass=FieldConfig.REFRACTION.get(), parts=FieldConfig.MOVING_PARTS.get();
@@ -30,7 +37,7 @@ final class AppearanceScreen extends FittedScreen {
   private long lastSample;
 
   private void audition(boolean impact) {
-    if (!s.sounds || minecraft.player==null || (impact && !s.impactSounds)) return;
+    if (!parent.testAudio || !s.sounds || minecraft.player==null || (impact && !s.impactSounds)) return;
     long now=System.nanoTime();
     if (now-lastSample<120_000_000L) return;
     lastSample=now;
@@ -41,14 +48,15 @@ final class AppearanceScreen extends FittedScreen {
         : FieldSounds.voice(s.soundStyle,impact?2:0);
     if (!preview.hardware && !impact && !s.powerSounds) return;
     stopSample();
+    float gain=!preview.hardware&&impact&&s.soundStyle==1?.8f:1f;
     audition=new net.minecraft.client.resources.sounds.SimpleSoundInstance(voice.sound(),
-        net.minecraft.sounds.SoundSource.BLOCKS,voice.volume(),voice.pitch(),
+        net.minecraft.sounds.SoundSource.BLOCKS,voice.volume()*gain,voice.pitch(),
         net.minecraft.util.RandomSource.create(),player.getX(),player.getEyeY(),player.getZ());
     minecraft.getSoundManager().play(audition);
   }
 
   private void stopSample() {
-    if (audition!=null) minecraft.getSoundManager().stop(audition);
+    if (audition!=null&&minecraft.getSoundManager().isActive(audition)) minecraft.getSoundManager().stop(audition);
     audition=null;
   }
 
@@ -64,17 +72,15 @@ final class AppearanceScreen extends FittedScreen {
 
   private double dx,dy;
 
-  AppearanceScreen(ControlScreen parent,EmitterEntity emitter,ControlSettings settings,int color) {
+  AppearanceScreen(ControlScreen parent,EmitterEntity emitter) {
     super(Component.literal(text("title")));
     this.parent=parent;
     this.emitter=emitter;
-    revision=new RuleDraft(settings,color,false);
-    s=ControlSettings.load(settings.save());
-    this.color=color;
-    s.visible=true;
-    preview=new AppearancePreview(emitter,s);
-    name=library.name(0);
-    current=capture();
+    revision=parent.revision;
+    s=revision.s;
+    readPreferences();
+    preview=new AppearancePreview(emitter,s,emitter.isRail()&&RailGeometry.normal(s,
+        emitter.getBlockState(),emitter.getBlockState().getValue(RailBlock.FACING))==net.minecraft.core.Direction.Axis.Y);
   }
 
   static String text(String key) { return UiText.text("screen.fieldemitters.studio."+key); }
@@ -82,37 +88,38 @@ final class AppearanceScreen extends FittedScreen {
   private static String choice(String key,boolean value) { return text(key)+"   "+common(value?"on":"off"); }
   private static String pair(String key,String value) { return text(key)+"   /   "+value; }
   private String pattern() { return common(ControlSettings.PATTERNS.get(s.pattern)); }
-  private record View(net.minecraft.nbt.CompoundTag controls,int color,int quality,int detail,
-      int budget,int finish,boolean glass,boolean parts,boolean quiet) {}
-  private final java.util.ArrayDeque<View> past=new java.util.ArrayDeque<>(),future=new java.util.ArrayDeque<>();
   private final RuleDraft revision;
-  private View current;
-  private boolean deleting,advance;
 
-  private View capture() {
-    return new View(s.save(),color,quality,detail,budget,defaultFinish,glass,parts,quiet);
+  private void readPreferences() {
+    var data=revision.device;
+    color=revision.color;
+    quality=data.getInt("Quality");
+    detail=data.getInt("Detail");
+    defaultFinish=data.getInt("Inventory");
+    budget=data.getInt("Budget");
+    glass=data.getBoolean("Glass");
+    parts=data.getBoolean("Motion");
+    quiet=data.getBoolean("Quiet");
   }
 
   private void refresh() {
-    View next=capture();
-    if(!current.equals(next)) {
-      past.push(current);
-      if(past.size()>24)past.removeLast();
-      current=next;
-      future.clear();
-      advance=false;
-    }
+    revision.color=color;
+    var data=revision.device;
+    data.putInt("Quality",quality);
+    data.putInt("Detail",detail);
+    data.putInt("Budget",budget);
+    data.putInt("Inventory",defaultFinish);
+    data.putBoolean("Glass",glass);
+    data.putBoolean("Motion",parts);
+    data.putBoolean("Quiet",quiet);
+    if(!tutorial)parent.edited();
+    revision.record();
     clearWidgets();init();
   }
 
   private void history(boolean back) {
-    var entries=back?past:future;
-    if(entries.isEmpty())return;
-    (back?future:past).push(current);
-    current=entries.pop();
-    s.copyFrom(ControlSettings.load(current.controls));
-    color=current.color;quality=current.quality;detail=current.detail;budget=current.budget;
-    defaultFinish=current.finish;glass=current.glass;parts=current.parts;quiet=current.quiet;
+    revision.history(back);
+    readPreferences();
     refresh();
   }
 
@@ -126,26 +133,17 @@ final class AppearanceScreen extends FittedScreen {
       }
       case 1 -> {s.finish=0;defaultFinish=0;}
       case 2 -> {
-        s.weather=s.environment=s.approach=s.flow=s.passageSound=s.shelter=false;
+        s.weather=s.environment=s.approach=s.flow=false;
         s.passage=s.footsteps=true;
-        if(emitter.isTower()){s.dome=true;s.sphereRadius=defaults.sphereRadius;}
       }
       case 4 -> {quality=2;detail=3;budget=240;glass=parts=true;quiet=false;}
     }
     refresh();
   }
 
-  private void removeStyle() {
-    if(!deleting){deleting=true;replace=false;refresh();return;}
-    try {
-      library.remove(slot);name="";notice=SetupScreen.text("removed");
-    } catch(java.io.IOException ex) {notice=text("error");}
-    deleting=false;refresh();
-  }
-
   private FieldButton button(int x,int y,int w,int h,String label,boolean current,Runnable action) {
     return addRenderableWidget(new FieldButton(left+x,top+y,w,h,Component.literal(label),
-        b -> { notice=""; action.run(); },current));
+        b -> action.run(),current));
   }
   private FieldButton setting(int row,String label,boolean selected,Runnable action) {
     return button(R,69+row*25,PANEL,21,label,selected,()->{ action.run();refresh(); });
@@ -154,32 +152,34 @@ final class AppearanceScreen extends FittedScreen {
     return setting(row,choice(key,value),value,()->action.accept(!value));
   }
   @Override protected void init() {
-    fit(W,H);
-    left=(width-W)/2;
-    top=(height-H)/2;
-    button(225,8,64,20,SetupScreen.text("undo"),false,()->history(true)).active=!past.isEmpty();
-    button(293,8,64,20,SetupScreen.text("redo"),false,()->history(false)).active=!future.isEmpty();
-    if(tab==3)button(361,8,96,20,SetupScreen.text(deleting?"confirm":"delete"),deleting,this::removeStyle)
-        .active=library.used(slot);
-    else button(361,8,96,20,SetupScreen.text("resetSection"),false,this::resetSection);
-    button(461,8,97,20,advance?SetupScreen.text("confirm"):SetupScreen.text("advanced"),advance,()->{
-      if(!past.isEmpty()&&!advance){advance=true;notice=SetupScreen.text("applyFirst");refresh();return;}
-      if(advance) apply();else parent.returnTo(ControlTab.APPEARANCE);
-    }).withTooltip(SetupScreen.text("advancedHelp"));
+    fit(TunerFrame.NAV+TunerFrame.BODY,TunerFrame.HEIGHT);
+    int x=(width-TunerFrame.NAV-TunerFrame.BODY)/2,y=(height-TunerFrame.HEIGHT)/2;
+    left=x+TunerFrame.NAV+10;
+    top=y+35;
+    frame=new TunerFrame(parent,x,y,TunerFrame.BODY,ControlTab.APPEARANCE,
+        b->addRenderableWidget(b),this::history);
+    button(225,8,129,20,parent.testAudio?SetupScreen.text("testAudio")+"  ·  "+common("on"):SetupScreen.text("muted"),
+        parent.testAudio,()->{parent.testAudio=!parent.testAudio;stopSample();refresh();}).quiet()
+        .withTooltip(SetupScreen.text("testHelp"));
+    button(361,8,96,20,SetupScreen.text("resetSection"),false,this::resetSection);
+    button(461,8,97,20,SetupScreen.text("advanced"),false,
+        ()->parent.advanced(ControlTab.APPEARANCE,null,false));
     for(int i=0;i<TABS.length;i++) {
       int id=i;
-      button(12+110*i,36,106,22,text(TABS[i]),tab==id,()->{
-        stopSample();tab=id;replace=deleting=advance=false;preview.hardware=tab==1;preview.compact=false;refresh();
+      if(i==3)continue;
+      button(12+138*(i>3?i-1:i),36,133,22,text(TABS[i]),tab==id,()->{
+        stopSample();tab=id;preview.hardware=tab==1;preview.compact=false;refresh();
       });
     }
-    button(12,256,85,20,text("replay"),false,()->{preview.replay();audition(false);refresh();});
+    button(12,256,62,20,text("replay"),false,()->{preview.replay();audition(false);refresh();}).quiet();
     if(preview.hardware) {
-      button(102,256,86,20,text(preview.compact?"extended":"folded"),preview.compact,()->{
+      button(77,256,65,20,text(preview.compact?"extended":"folded"),preview.compact,()->{
         stopSample();preview.compact=!preview.compact;
         refresh();
       });
-    } else button(102,256,86,20,text("impact"),false,()->strike(.66,.43));
-    button(193,256,85,20,text(preview.night?"day":"night"),false,()->{preview.night=!preview.night;refresh();}).withTooltip(text("light"));
+    } else button(77,256,65,20,text("impact"),false,()->strike(.66,.43)).quiet();
+    button(145,256,58,20,text(preview.night?"day":"night"),false,()->{preview.night=!preview.night;refresh();}).withTooltip(text("light"));
+    button(206,256,72,20,text("reset"),false,()->preview.yaw=-24);
     for (int i=0;i<8;i++) {
       int value=SWATCHES[i];
       addRenderableWidget(new FieldButton(left+12+i*34,top+282,28,17,Component.literal(common(HUES[i])),
@@ -187,19 +187,14 @@ final class AppearanceScreen extends FittedScreen {
     }
     button(12,305,129,21,pair("strength",text("level"+s.intensity)),false,
         ()->{s.intensity=(s.intensity+1)%3;refresh();});
-    if(s.pattern==FieldVisuals.AURORA)
-      button(146,305,132,21,text("palette"+s.palette),false,()->{s.palette=(s.palette+1)%6;refresh();});
-    else button(146,305,132,21,UiText.text("screen.fieldemitters.control.animate_field_pattern",common(s.animation?"on":"off")),
+    button(146,305,132,21,UiText.text("screen.fieldemitters.control.animate_field_pattern",common(s.animation?"on":"off")),
         s.animation,()->{s.animation=!s.animation;refresh();});
     switch(tab) {
       case 0 -> field();
       case 1 -> hardware();
       case 2 -> response();
-      case 3 -> library();
       case 4 -> graphics();
     }
-    button(R,332,102,21,text("cancel"),false,this::onClose);
-    button(R+107,332,157,21,text("apply"),true,this::apply);
   }
 
   private void field() {
@@ -208,7 +203,8 @@ final class AppearanceScreen extends FittedScreen {
       button(R+134*(i%2),69+i/2*24,130,21,common(ControlSettings.PATTERNS.get(i)),
           i==s.pattern,()->{s.pattern=id;refresh();});
     }
-    button(R+134,261,130,21,text("reset"),false,()->preview.yaw=-24);
+    if(s.pattern==FieldVisuals.AURORA)
+      button(R+134,261,130,21,text("palette"+s.palette),false,()->{s.palette=(s.palette+1)%6;refresh();});
     String title=emitter.isTower()?UiText.formation(s.projection):UiText.formation(s.formation);
     button(R,289,PANEL,25,UiText.text("screen.fieldemitters.control.formation",title),false,()->{
       if(emitter.isTower())s.projection=s.projection.next();
@@ -230,50 +226,12 @@ final class AppearanceScreen extends FittedScreen {
     toggle(0,"weather",s.weather,v->s.weather=v);
     toggle(1,"environment",s.environment,v->s.environment=v);
     toggle(2,"passage",s.passage,v->s.passage=v);
-    toggle(3,"passageSound",s.passageSound,v->s.passageSound=v).active=s.passage && s.sounds;
-    toggle(4,"approach",s.approach,v->s.approach=v);
-    if(emitter.isTower()) {
-      setting(5,common(s.dome?"dome":"full_sphere"),false,()->s.dome=!s.dome);
-      button(R,219,32,21,"−",false,()->{s.sphereRadius=Math.max(SphereField.MIN_RADIUS,s.sphereRadius-2);refresh();})
-          .active=s.sphereRadius>SphereField.MIN_RADIUS;
-      button(R+36,219,192,21,UiText.text("screen.fieldemitters.control.radius_blocks",s.sphereRadius),
-          false,()->{s.sphereRadius=SphereField.DEFAULT_RADIUS;refresh();});
-      button(R+232,219,32,21,"+",false,()->{s.sphereRadius=Math.min(SphereField.MAX_RADIUS,s.sphereRadius+2);refresh();})
-          .active=s.sphereRadius<SphereField.MAX_RADIUS;
-    } else if(emitter.isRail()) {
-      toggle(5,"footsteps",s.footsteps,v->s.footsteps=v);
-      toggle(6,"flow",s.flow,v->s.flow=v);
+    toggle(3,"approach",s.approach,v->s.approach=v);
+    if(emitter.isRail()) {
+      toggle(4,"footsteps",s.footsteps,v->s.footsteps=v);
+      toggle(5,"flow",s.flow,v->s.flow=v);
     }
-    toggle(7,"shelter",s.shelter,v->s.shelter=v).withTooltip(text("shelterHint")).active=emitter.isRail()||emitter.isTower();
-    if(s.pattern==FieldVisuals.AURORA) setting(8,UiText.text("screen.fieldemitters.control.animate_field_pattern",common(s.animation?"on":"off")),
-        s.animation,()->s.animation=!s.animation);
-  }
 
-  private void library() {
-    for(int i=0;i<6;i++){
-      int n=i;
-      String value=library.name(i);
-      setting(i,(i+1)+"   /   "+(value.isBlank()?text("empty"):value),i==slot,()->{
-        slot=n;name=library.name(n);replace=deleting=false;
-      });
-    }
-    var field=addRenderableWidget(new FieldEditBox(font,left+R+1,top+226,PANEL-2,20,Component.literal(text("name"))));
-    field.setMaxLength(28);
-    field.setValue(name);
-    field.setHint(Component.literal(text("name")));
-    field.setResponder(value->{name=value;});
-    button(R,254,130,22,text("load"),false,()->{
-      color=library.restore(slot,s);replace=false;refresh();
-    }).active=library.available(slot);
-    button(R+134,254,130,22,text(replace?"replace":"save"),replace,()->{
-      if (library.used(slot) && !replace) { replace=true;refresh();return; }
-      if (name.isBlank())name=pattern();
-      try {
-        library.save(slot,name.strip(),color,s);
-        notice=text("saved");
-      } catch (java.io.IOException ex) { notice=text("error"); }
-      replace=false;refresh();
-    });
   }
 
   private int renderingDetail() { return quality==4?detail:quality; }
@@ -294,34 +252,7 @@ final class AppearanceScreen extends FittedScreen {
     toggle(9,"quiet",quiet,v->quiet=v);
   }
 
-  private void apply() {
-    if (!parent.canConfigure()) { minecraft.setScreen(null); return; }
-    revision.change(()->{
-      AppearanceLibrary.copy(s,revision.s);
-      revision.s.shelter=s.shelter;
-      if(emitter.isTower()){revision.s.sphereRadius=s.sphereRadius;revision.s.dome=s.dome;}
-      revision.color=color;
-    });
-    if(revision.modified!=0) {
-      var error=parent.acceptSetup(revision,null);
-      if(!error.isEmpty()){notice=error;return;}
-    }
-    if (quality!=FieldVisuals.quality() || detail!=FieldConfig.DETAIL.get() || budget!=FieldConfig.WEATHER_BUDGET.get()
-        || defaultFinish!=FieldVisuals.finish() || glass!=FieldConfig.REFRACTION.get()
-        || parts!=FieldConfig.MOVING_PARTS.get() || quiet!=FieldConfig.QUIET_CROSSINGS.get()) {
-      FieldConfig.VISUAL_QUALITY.set(quality);
-      FieldConfig.DETAIL.set(detail);
-      FieldConfig.WEATHER_BUDGET.set(budget);
-      FieldConfig.HARDWARE_FINISH.set(defaultFinish);
-      FieldConfig.REFRACTION.set(glass);
-      FieldConfig.MOVING_PARTS.set(parts);
-      FieldConfig.QUIET_CROSSINGS.set(quiet);
-      FieldConfig.VISUAL_QUALITY.save();
-    }
-    parent.returnTo(advance?ControlTab.APPEARANCE:ControlTab.OVERVIEW);
-  }
-
-  @Override public void onClose() { parent.returnTo(ControlTab.OVERVIEW); }
+  @Override public void onClose() {parent.onClose();}
   @Override public boolean isPauseScreen() { return false; }
   @Override public void tick() { if(!parent.canConfigure()) minecraft.setScreen(null); }
   @Override public void renderBackground(GuiGraphics g,int mx,int my,float partial) {}
@@ -355,13 +286,25 @@ final class AppearanceScreen extends FittedScreen {
   @Override public void render(GuiGraphics g,int mx,int my,float partial) {
     beginFit(g);
     mx=fitMouse(mx);my=fitMouse(my);
-    g.fill(0,0,width,height,0xB5080F19);
-    g.fill(left,top,left+W,top+H,0xFF111D2C);
-    g.fill(left,top,left+W,top+2,0xff000000|FieldVisuals.tint(s,color));
+    frame.draw(g,width,height);
     g.fill(left+285,top+65,left+286,top+327,0xFF2E4255);
     String value=preview.hardware?pair("finish",text("finish"+s.finish))
         :UiText.text("screen.fieldemitters.control.pattern",pattern());
     label(g,tab==4?text("local"):value,13,14,207,0xFFF1FAFF);
+    if(!tutorial)drawExample(g);
+    if(tab==1) {
+      int y=304;
+      for(var line:font.split(Component.literal(text("inventoryHint")),PANEL)) {
+        g.drawString(font,line,left+R,top+y,0xFFA7C5D3,false);y+=10;
+        if(y>338)break;
+      }
+    }
+    label(g,text(preview.hardware?"rotate":"gesture"),12,337,VIEW,0xFF9DBACB);
+    super.render(g,mx,my,partial);
+    endFit(g);
+  }
+
+  private void drawExample(GuiGraphics g) {
     fitScissor(g,left+12,top+69,left+278,top+250);
     int appliedFinish=s.finish;
     int oldDetail=FieldRenderClock.previewDetail, oldLimit=FieldRenderClock.previewWeather;
@@ -375,16 +318,5 @@ final class AppearanceScreen extends FittedScreen {
       FieldRenderClock.previewWeather=oldLimit;
       g.disableScissor();
     }
-    if(tab==3 || tab==1) {
-      String hint=text(tab==3?"libraryHint":"inventoryHint");
-      int y=tab==3?286:304;
-      for(var line:font.split(Component.literal(hint),PANEL)){
-        g.drawString(font,line,left+R,top+y,0xFFA7C5D3,false); y+=10;
-        if(y>320)break;
-      }
-    }
-    label(g,notice.isEmpty()?text(preview.hardware?"rotate":"gesture"):notice,12,339,VIEW,0xFF9DBACB);
-    super.render(g,mx,my,partial);
-    endFit(g);
   }
 }

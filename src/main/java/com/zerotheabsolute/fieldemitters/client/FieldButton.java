@@ -12,6 +12,17 @@ final class FieldButton extends Button {
   private String subtitle;
   private ControlTab navigation;
   private boolean setting;
+  private boolean silent;
+  private java.util.function.BooleanSupplier playing;
+  FieldButton quiet() { silent=true;return this; }
+  FieldButton playing(java.util.function.BooleanSupplier active) { playing=active;return quiet(); }
+
+  @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) {
+    if (silent) return;
+    float pitch=.98f+java.util.concurrent.ThreadLocalRandom.current().nextFloat()*.04f;
+    manager.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(),pitch,.085f));
+  }
 
   FieldButton navigation(ControlTab tab) {
     navigation = tab;
@@ -65,7 +76,7 @@ final class FieldButton extends Button {
     var font = net.minecraft.client.Minecraft.getInstance().font;
     if (navigation != null) {
       int x = getX(), y = getY();
-      int ink = selected ? 0xFFBEFAFF : isHoveredOrFocused() ? 0xFFF1FCFF : 0xFFBBCBDA;
+      int ink = !active ? 0xFF647E90 : selected ? 0xFFBEFAFF : isHoveredOrFocused() ? 0xFFF1FCFF : 0xFFBBCBDA;
       if (isHoveredOrFocused() || selected)
         g.fill(x, y, x + width, y + height, isHoveredOrFocused() ? 0xFF28485C : 0xFF1A3C4D);
       if (selected) g.fill(x, y + 2, x + 2, y + height - 2, 0xFF64E8EE);
@@ -76,6 +87,7 @@ final class FieldButton extends Button {
       g.drawString(font, label, x + 25, y + (height - font.lineHeight) / 2, ink, false);
       return;
     }
+    boolean selected=this.selected || playing!=null && playing.getAsBoolean();
     int border =
         !active
             ? 0xFF243441

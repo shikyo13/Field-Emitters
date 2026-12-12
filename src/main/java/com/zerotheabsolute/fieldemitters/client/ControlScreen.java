@@ -11,12 +11,12 @@ import net.minecraft.client.gui.components.*;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 
-/** Changes are sent immediately; text is validated after a short typing pause. */
+/** One edit session for network settings or a single connection. */
 public final class ControlScreen extends FittedScreen
     implements com.zeromods.core.client.browser.StackDropScreen {
   private final EmitterEntity emitter;
   private final net.minecraft.world.item.ItemStack device;
-  private final net.minecraft.world.item.ItemStack tuner = FieldEmitters.TUNER.get().getDefaultInstance();
+  final net.minecraft.world.item.ItemStack tuner = FieldEmitters.TUNER.get().getDefaultInstance();
   private boolean tutorialPreview;
   private final Map<Control, AbstractWidget> tutorialControls = new EnumMap<>(Control.class);
 
@@ -35,32 +35,25 @@ public final class ControlScreen extends FittedScreen
     }
   }
 
-  AbstractWidget tutorialControl(Control control) {
-    if (!tutorialControls.containsKey(control)) {
-      detailPage =
-          switch (control) {
-            case RULES_FOR, RULE_SOURCE, MOVEMENT, CROSSING, DIRECTION_FRAME ->
-                DetailPage.DIRECTIONS;
-            case OUTPUT_SIDE,
-                    PULSE_LENGTH,
-                    ITEMS,
-                    RESET_CROSSING,
-                    HIT_INTERVAL,
-                    DAMAGE_PER_HIT_HP_2_1_HEART,
-                    FIZZLE_PARTICLES ->
-                DetailPage.OUTPUT;
-            case EFFECT_COLOR, EFFECT_COLOR_6_DIGIT_HEX, CUSTOM_COLOR_6_DIGIT_HEX_CODE ->
-                DetailPage.COLORS;
-            default -> detailPage;
-          };
-      rebuildWidgets();
-    }
-    return tutorialControls.get(control);
+  AbstractWidget tutorialControl(Control control) {return tutorialControls.get(control);}
+
+  net.minecraft.client.gui.screens.Screen lessonPanel(String lesson,int phase) {
+    int section=switch(tab) {
+      case PRESETS -> SetupScreen.PRESETS;
+      case BLOCKING -> RuleDraft.BLOCK;
+      case SENSOR -> RuleDraft.SENSOR;
+      case DAMAGE -> RuleDraft.DAMAGE;
+      case SOUNDS -> RuleDraft.SOUND;
+      default -> -1;
+    };
+    if(phase==0 || phase>=2&&(lesson.equals("items")||lesson.equals("age")))return this;
+    if(section>=0)return new SetupScreen(this,emitter,-1,section,true).lesson(lesson,phase);
+    if(tab==ControlTab.APPEARANCE)return new AppearanceScreen(this,emitter).lesson();
+    return this;
   }
 
   private String tutorialExample;
   private int tutorialPhase = -1;
-  private final Map<DetailPage, AbstractWidget> tutorialNavigation = new EnumMap<>(DetailPage.class);
 
   void tutorialExample(String lesson, int phase) {
     if (!tutorialPreview) throw new IllegalStateException("Not a tutorial preview");
@@ -106,11 +99,8 @@ public final class ControlScreen extends FittedScreen
       case "damage" -> { draft.damage.groups = 1; draft.damageEnabled = configured; }
       default -> { }
     }
+    startDraft();
     rebuildWidgets();
-  }
-
-  AbstractWidget tutorialMenu(boolean damage) {
-    return tutorialNavigation.get(damage ? DetailPage.OUTPUT : DetailPage.DIRECTIONS);
   }
 
   AbstractWidget tutorialItemAdd() {
@@ -118,11 +108,6 @@ public final class ControlScreen extends FittedScreen
     return children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
         .filter(widget -> widget.getMessage().getString().equals("+")
             && widget.getX() >= x && widget.getX() < right).findFirst().orElseThrow();
-  }
-
-  float tutorialFilterCenterY() {
-    return (top + 44 + targetPanel.top()
-        + com.zeromods.core.client.filter.ExceptionListPanel.HEIGHT + ScreenMetrics.ROW_HEIGHT) / 2f;
   }
 
   int[] tutorialItemListBounds() {
@@ -141,7 +126,14 @@ public final class ControlScreen extends FittedScreen
   private int selectedLink = -1;
   private Direction filterDirection;
   private boolean filterEditable = true;
-  private boolean enabled, reset = false;
+  private boolean enabled;
+  RuleDraft revision;
+  private TunerFrame frame;
+  private net.minecraft.core.BlockPos selectedTarget;
+  Direction testDirection, guardDirection;
+  final Direction[] editSides=new Direction[3];
+  int testActor=-1;
+  boolean testAudio, compact;
   private boolean showGuides = FieldConfig.SHOW_GUIDES.get();
   private String notice = "";
   private com.zeromods.core.client.filter.ExceptionListPanel targetPanel;
@@ -152,10 +144,8 @@ public final class ControlScreen extends FittedScreen
   private boolean inheritPending;
   private int syncTicks;
   private static final int SYNC_INTERVAL_TICKS = 20;
-  private static final int CONTENT_WIDTH = 404, NAV_WIDTH = 123;
-  // Reserve the largest filter layout so navigation never moves or rescales the frame.
-  private static final int PANEL_HEIGHT =
-      ScreenMetrics.PANEL_HEIGHT + ScreenMetrics.MENU_STEP + ScreenMetrics.COMPACT_ROW_HEIGHT;
+  private static final int CONTENT_WIDTH=TunerFrame.BODY, NAV_WIDTH=TunerFrame.NAV;
+  private static final int PANEL_HEIGHT=TunerFrame.HEIGHT;
 
   public ControlScreen(EmitterEntity e) {
     super(
@@ -189,105 +179,53 @@ public final class ControlScreen extends FittedScreen
     targetPanel = null;
     targetFilter = null;
     tutorialControls.clear();
-    tutorialNavigation.clear();
     fit(CONTENT_WIDTH + NAV_WIDTH, PANEL_HEIGHT);
-    if (selectedLink >= emitter.links.size()) selectedLink = -1;
+    labels.clear();
+    syncFields();
     left = (width - CONTENT_WIDTH - NAV_WIDTH) / 2 + NAV_WIDTH;
     top = (height - PANEL_HEIGHT) / 2;
     row = top + 44;
     filterEditable = true;
-    for (int i = 0; i < ControlTab.values().length; i++) {
-      final int index = i;
-      addRenderableWidget(
-          new FieldButton(
-              left - NAV_WIDTH + 8,
-              top + 44 + i * 26 + (i >= 4 ? 6 : 0),
-              NAV_WIDTH - 16,
-              23,
-              Component.translatable(ControlTab.values()[i].translationKey()),
-              b -> {
-                applyPending();
-                tab = ControlTab.values()[index];
-                detailPage = DetailPage.MAIN;
-                filterDirection = null;
-                rebuildWidgets();
-                openDefault();
-              },
-              tab.ordinal() == index).navigation(ControlTab.values()[i]));
-    }
-    addRenderableWidget(new FieldButton(
-        left - NAV_WIDTH + 8, top + PANEL_HEIGHT - 46, NAV_WIDTH - 16, 18,
-        com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.text("all"),
-        b -> {
-          applyPending();
-          minecraft.setScreen(new LessonIndex(this));
-        }, false));
-    addRenderableWidget(
-            new FieldButton(
-                left - NAV_WIDTH + 8,
-                top + PANEL_HEIGHT - 23,
-                NAV_WIDTH - 16,
-                18,
-                com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.text("open"),
-                b -> {
-                  applyPending();
-                  com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.open(
-                      this,
-                      guideChapter());
-                },
-                false))
-        .setTooltip(
-            Tooltip.create(
-                com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.text("open_help")));
+    frame=new TunerFrame(this,left-NAV_WIDTH,top,CONTENT_WIDTH,tab,b->addRenderableWidget(b),this::history);
     if (tab == ControlTab.OVERVIEW) overviewControls();
     if (tab.hasFilter()) filterControls();
     if (tab == ControlTab.APPEARANCE) appearanceControls();
-    if (tab == ControlTab.SOUNDS) soundsControls();
+    if (tab == ControlTab.FIELD) fieldControls();
     if (tab == ControlTab.CONNECTIONS) connectionsControls();
     if (tab == ControlTab.ACCESS) accessControls();
-    addRenderableWidget(
-            new FieldButton(
-                left + 242,
-                top + PANEL_HEIGHT - 23,
-                72,
-                18,
-                Component.literal(UiText.text("screen.fieldemitters.control.fields")),
-                b -> {
-                  applyPending();
-                  RemoteScreen.openManager();
-                },
-                false))
-        .setTooltip(
-            Tooltip.create(
-                Component.literal(
-                    UiText.text(
-                        "screen.fieldemitters.control.manage_loaded_emitters_remotely_hold_a_field_tuner"))));
-    addRenderableWidget(
-            new FieldButton(
-                left + 320,
-                top + PANEL_HEIGHT - 23,
-                72,
-                18,
-                Component.literal(UiText.text("screen.fieldemitters.control.close")),
-                b -> onClose(),
-                false))
-        .setTooltip(
-            Tooltip.create(
-                Component.literal(
-                    UiText.text(
-                        "screen.fieldemitters.control.close_this_menu_valid_changes_have_already_been"))));
+    summarize();
+    if (sending()) for (var child:children()) if(child instanceof AbstractWidget widget)widget.active=false;
+  }
+
+  private void syncFields() {
+    draft=revision.s;
+    color=revision.color;
+    enabled=revision.enabled;
+    showGuides=revision.device.getBoolean("Guides");
+  }
+
+  void lessons() {
+    applyPending();
+    minecraft.setScreen(new LessonIndex(minecraft.screen));
+  }
+
+  void guide() {
+    applyPending();
+    com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.open(minecraft.screen,guideChapter());
   }
 
   private String guideChapter() {
     if (detailPage == DetailPage.DIRECTIONS) return "directions";
     return switch (tab) {
       case OVERVIEW -> emitter.isTower() ? "towers" : emitter.isRail() ? railChapter() : "setup";
+      case PRESETS -> "quick";
+      case FIELD -> emitter.isTower() ? "towers" : emitter.isRail() ? railChapter() : "setup";
       case BLOCKING -> "blocking";
       case SENSOR -> "sensor";
       case DAMAGE -> "damage";
       case APPEARANCE -> "studio";
       case SOUNDS -> "sounds";
-      case CONNECTIONS -> emitter.isTower() ? "towers" : emitter.isRail() ? railChapter() : "networks";
+      case CONNECTIONS -> "networks";
       case ACCESS -> "cards";
     };
   }
@@ -303,7 +241,7 @@ public final class ControlScreen extends FittedScreen
 
   private void drawDevice(GuiGraphics g) {
     int x = left + 12, y = top + 174;
-    int accent = 0xFF000000 | color;
+    int accent = 0xFF000000 | FieldVisuals.tint(draft,color);
     g.fill(x, y, x + 380, y + 115, 0xFF182B3C);
     g.fill(x, y, x + 115, y + 115, 0xFF203547);
     for (int i = 7; i < 115; i += 12) {
@@ -328,7 +266,9 @@ public final class ControlScreen extends FittedScreen
     g.fill(label, y + 29, x + 367, y + 30, 0xFF345264);
     g.fill(label, y + 37, label + 10, y + 47, accent);
     String hex = Integer.toHexString(0x1000000 | color & 0xFFFFFF).substring(1).toUpperCase(Locale.ROOT);
-    g.drawString(font, font.plainSubstrByWidth(UiText.text("message.fieldemitters.tuneritem.field_color", hex), 202),
+    String shownColor=draft.pattern==FieldVisuals.AURORA&&draft.palette!=5?
+        AppearanceScreen.text("palette"+draft.palette):UiText.text("message.fieldemitters.tuneritem.field_color",hex);
+    g.drawString(font, font.plainSubstrByWidth(shownColor,202),
         label + 16, y + 38, 0xCEE2EB, false);
     String formation = emitter.isTower()
         ? UiText.text("screen.fieldemitters.control.projection", UiText.formation(draft.projection))
@@ -350,102 +290,147 @@ public final class ControlScreen extends FittedScreen
     g.fill(label, y + 106, label + filled, y + 109, 0xFF6BE0C1);
   }
 
-  private void openDefault() {
-    if (tutorialPreview) return;
-    if (tab == ControlTab.APPEARANCE && selectedLink < 0) {
-      minecraft.setScreen(new AppearanceScreen(this, emitter, draft, color));
-    } else if (tab.hasFilter() || tab == ControlTab.SOUNDS && selectedLink < 0) {
-      openSetup(switch (tab) {
+  void open(ControlTab destination) {
+    applyPending();
+    edits.cancelPoll();
+    if (sending() || tutorialPreview) return;
+    if (!targetValid()) { notice=SetupScreen.common("field_disconnected_reopen_settings");return; }
+    tab=destination;
+    detailPage=DetailPage.MAIN;
+    filterDirection=null;
+    syncFields();
+    if (tab==ControlTab.APPEARANCE&&!revision.link) {
+      minecraft.setScreen(new AppearanceScreen(this,emitter));
+    } else if (tab.hasFilter() || tab==ControlTab.SOUNDS || tab==ControlTab.PRESETS) {
+      int section=switch(tab) {
         case SENSOR -> RuleDraft.SENSOR;
         case DAMAGE -> RuleDraft.DAMAGE;
         case SOUNDS -> RuleDraft.SOUND;
+        case PRESETS -> revision.link?SetupScreen.LIBRARY:SetupScreen.PRESETS;
         default -> RuleDraft.BLOCK;
-      });
-    }
+      };
+      openSetup(section);
+    } else returnTo(destination);
   }
 
-  private void openSetup(int page) {
-    applyPending();
-    if (selectedLink >= emitter.links.size()) {
-      notice = SetupScreen.common("field_disconnected_reopen_settings");
-      return;
-    }
-    minecraft.setScreen(new SetupScreen(this, emitter, draft, color, selectedLink, page,
+  private void openSetup(int section) {
+    edits.cancelPoll();
+    if(!targetValid()) {notice=SetupScreen.common("field_disconnected_reopen_settings");return;}
+    minecraft.setScreen(new SetupScreen(this,emitter,selectedLink,section,
         emitter.isRail() && (availablePlanes() & (1 << Direction.Axis.Y.ordinal())) != 0));
   }
 
   void returnTo(ControlTab destination) {
-    tab = destination;
-    detailPage = DetailPage.MAIN;
-    filterDirection = null;
+    advanced(destination,null,false);
+  }
+
+  void advanced(ControlTab destination,Direction side,boolean travel) {
+    tab=destination;
+    detailPage=travel?DetailPage.DIRECTIONS:DetailPage.MAIN;
+    filterDirection=side;
     labels.clear();
-    minecraft.setScreen(this);
+    if (minecraft.screen==this) rebuildWidgets();
+    else minecraft.setScreen(this);
   }
 
-  String acceptSetup(RuleDraft revision, net.minecraft.core.BlockPos target) {
-    if (!canConfigure() || selectedLink >= emitter.links.size()
-        || !Objects.equals(target, selectedLink < 0 ? null : emitter.links.get(selectedLink).target()))
-      return SetupScreen.common("field_disconnected_reopen_settings");
-    if (emitter.presetLocked) return SetupScreen.common("locked_preset", emitter.presetId);
-    if (!edits.supported()) return UiText.text("message.fieldemitters.edit.update_required");
-    if (edits.busy()) return SetupScreen.text("busy");
-    if (edits.timedOut()) return UiText.text("message.fieldemitters.edit.timeout");
-    try {
-      var changes = SettingsPatch.between(revision.base, revision.current());
-      var merged = SettingsPatch.apply(snapshot(), changes, true);
-      if (merged.conflict()) return UiText.text("message.fieldemitters.edit.conflict");
-      var settings = ControlSettings.load(merged.settings().getCompound("Controls"));
-      Component error = FieldControls.validate(settings);
-      if (error != null) return error.getString();
-      draft.copyFrom(settings);
-      color = merged.settings().getInt("Color");
-      applyChanges();
-      return "";
-    } catch (IllegalArgumentException ex) {
-      return UiText.text("message.fieldemitters.edit.invalid");
-    }
-  }
-
-  private void chooseLink(int index) {
+  private void history(boolean back) {
     applyPending();
-    if (edits.busy() || index >= emitter.links.size()) return;
-    selectedLink = index;
-    if (index >= 0) {
-      FieldGuide.source = emitter.getBlockPos();
-      FieldGuide.target = emitter.links.get(index).target();
-      FieldGuide.until = emitter.getLevel().getGameTime() + 200;
-    }
-    draft = ControlSettings.load((index < 0 ? emitter.controls :
-        emitter.settings(emitter.links.get(index))).save());
-    selectEditScope();
+    revision.history(back);
+    syncFields();
+    notice="";
     rebuildWidgets();
+  }
+
+  private boolean targetValid() {
+    return selectedLink<0 || selectedLink<emitter.links.size() &&
+        selectedTarget.equals(emitter.links.get(selectedLink).target());
+  }
+
+  int linkNumber() {return selectedLink+1;}
+
+  String scopeName() {
+    String target=selectedLink<0?SetupScreen.text("network")+"   /   "+emitter.getBlockPos().toShortString():
+        SetupScreen.text("link")+" "+(selectedLink+1)+"   /   "+selectedTarget.toShortString();
+    return target+"    ·    "+Component.translatable(tab.translationKey()).getString();
+  }
+
+  boolean sending() {return edits.busy()&&!edits.polling();}
+  boolean permitted() {return !revision.worldChanged()||!emitter.presetLocked;}
+  String status() {
+    if (!targetValid()) return SetupScreen.common("field_disconnected_reopen_settings");
+    if (sending()) return SetupScreen.text("busy");
+    if (!permitted()) return SetupScreen.common("locked_preset",emitter.presetId);
+    return notice;
+  }
+
+  private void confirm(String question,Runnable yes) {
+    var previous=minecraft.screen;
+    minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(ok->{
+      if (ok) yes.run();
+      else minecraft.setScreen(previous);
+    },Component.literal(question),Component.literal(scopeName())));
+  }
+
+  private void leave(Runnable next) {
+    applyPending();
+    edits.cancelPoll();
+    if(sending())return;
+    if(revision.dirty())confirm(SetupScreen.text("discardCheck"),next);
+    else next.run();
+  }
+
+  void discard() {
+    leave(()->{
+      loadTarget(targetValid()?selectedLink:-1);
+      returnTo(ControlTab.OVERVIEW);
+    });
+  }
+
+  private void loadTarget(int index) {
+    selectedLink=index;
+    if (index>=0) {
+      FieldGuide.source=emitter.getBlockPos();
+      FieldGuide.target=emitter.links.get(index).target();
+      FieldGuide.until=emitter.getLevel().getGameTime()+200;
+    }
+    Arrays.fill(editSides,null);
+    testDirection=guardDirection=null;
+    testActor=-1;
+    draft=ControlSettings.load((index<0?emitter.controls:emitter.settings(emitter.links.get(index))).save());
+    enabled=emitter.enabled;
+    color=emitter.color;
+    notice="";
+    selectEditScope();
+  }
+
+  private void map() {
+    applyPending();
+    edits.cancelPoll();
+    if(!emitter.links.isEmpty())minecraft.setScreen(new LinkMap(this,emitter,selectedLink));
   }
 
   private void overviewShortcuts() {
     int y = top + 149;
-    addRenderableWidget(new FieldButton(left+12, y, 132, 21, Component.literal(SetupScreen.text("title")),
-        b -> openSetup(selectedLink < 0 ? SetupScreen.PRESETS : RuleDraft.BLOCK), true))
-        .withTooltip(SetupScreen.text("presetHelp"));
-    addRenderableWidget(new FieldButton(left+148, y, 114, 21, Component.literal(SetupScreen.text("mine")),
-        b -> openSetup(SetupScreen.LIBRARY), false)).withTooltip(SetupScreen.text("libraryHelp"));
-    addRenderableWidget(new FieldButton(left+266, y, 126, 21, Component.literal(SetupScreen.text("map")),
-        b -> {
-          applyPending();
-          minecraft.setScreen(new LinkMap(this, emitter, selectedLink));
-        }, false)).active = !emitter.links.isEmpty();
+    addRenderableWidget(new FieldButton(left+12,y,132,21,Component.literal(SetupScreen.text("title")),
+        b -> open(ControlTab.PRESETS),true)).withTooltip(SetupScreen.text("presetHelp"));
+    addRenderableWidget(new FieldButton(left+148,y,114,21,Component.literal(SetupScreen.common("fields")),
+        b -> leave(RemoteScreen::openManager),false));
+    addRenderableWidget(new FieldButton(left+266,y,126,21,Component.literal(SetupScreen.text("map")),
+        b -> map(),false)).active=!emitter.links.isEmpty();
   }
 
   void inspectLink(net.minecraft.core.BlockPos target) {
-    if (edits.busy()) return;
-    int index = -1;
-    if (target != null) {
-      for (int i=0;i<emitter.links.size();i++)
-        if (emitter.links.get(i).target().equals(target)) { index=i; break; }
-      if (index < 0) { returnTo(ControlTab.OVERVIEW);return; }
-    }
-    returnTo(ControlTab.CONNECTIONS);
-    chooseLink(index);
-    openSetup(RuleDraft.BLOCK);
+    if (Objects.equals(selectedTarget,target)) {open(ControlTab.BLOCKING);return;}
+    leave(()->{
+      int index=-1;
+      if(target!=null) {
+        for (int i=0;i<emitter.links.size();i++)
+          if(emitter.links.get(i).target().equals(target)){index=i;break;}
+        if(index<0){returnTo(ControlTab.OVERVIEW);return;}
+      }
+      loadTarget(index);
+      open(ControlTab.BLOCKING);
+    });
   }
 
   private void overviewControls() {
@@ -499,10 +484,7 @@ public final class ControlScreen extends FittedScreen
 
   private enum DetailPage {
     MAIN,
-    DIRECTIONS,
-    OUTPUT,
-    COLORS,
-    DISPLAY
+    DIRECTIONS
   }
 
   private DetailPage detailPage = DetailPage.MAIN;
@@ -528,139 +510,20 @@ public final class ControlScreen extends FittedScreen
     var filter = filterDirection == null ? shared : rules.resolve(filterDirection, shared);
     if (detailPage == DetailPage.DIRECTIONS) {
       detailHeader(pageText("directions"));
-      if (!relative) ruleScopeControls(shared, rules);
-      directionControls(shared, filter, emitter.enclosed, relative);
-      row += ScreenMetrics.COMPACT_ROW_HEIGHT;
-      navigation(pageText("edit_targets"), ruleSummary(), DetailPage.MAIN, pageText("edit_targets_help"));
+      directionControls(shared,filter,emitter.enclosed,relative);
       return;
     }
-    if (detailPage == DetailPage.OUTPUT) {
-      detailHeader(pageText(tab == ControlTab.SENSOR ? "output" : "damage"));
-      if (tab == ControlTab.SENSOR) sensorOutputControls();
-      else damageControls();
-      return;
-    }
-    if (tab == ControlTab.SENSOR) signalControl();
-    if (tab == ControlTab.DAMAGE) damageToggle();
-    if (filterDirection != null) ruleScopeControls(shared, rules);
+    detailHeader(ruleSummary());
     filterTargets(filter);
-    row += ScreenMetrics.COLUMN_GAP;
-    navigation(pageText("directions"), directionSummary(filter, relative), DetailPage.DIRECTIONS,
-        pageText("directions_help"));
-    if (targetPanel == null) ageControl(filter);
-    if (tab == ControlTab.SENSOR)
-      navigation(
-          pageText("output"),
-          UiText.text("screen.fieldemitters.control.output_side", sideName(draft.outputFace)),
-          DetailPage.OUTPUT,
-          pageText("output_help"));
-    if (tab == ControlTab.DAMAGE)
-      navigation(
-          pageText("damage"),
-          pageText("damage_summary", draft.damageAmount, UiText.seconds(draft.damageInterval)),
-          DetailPage.OUTPUT,
-          pageText("damage_help"));
+    if(targetPanel==null)ageControl(filter);
+    row+=8;
+    if (selectedLink<0 && tab==ControlTab.SENSOR)
+      button(Control.RESET_CROSSING,SetupScreen.text("clearCounter")+"   ·   "+SetupScreen.common(revision.clearCounter?"yes":"no"),
+          ()->{revision.clearCounter=!revision.clearCounter;redraw();});
+    if (selectedLink<0 && tab==ControlTab.DAMAGE)
+      button(Control.FIZZLE_PARTICLES,SetupScreen.common("fizzle_particles",SetupScreen.common(draft.fizzleEffects?"on":"off")),
+          ()->{draft.fizzleEffects=!draft.fizzleEffects;redraw();});
   }
-
-  private void signalControl() {
-    small(
-        Control.SIGNAL,
-        UiText.text(
-            "screen.fieldemitters.control.signal",
-            new String[] {
-                  UiText.text("screen.fieldemitters.control.off"),
-                  UiText.text("screen.fieldemitters.control.pulse_on_crossing"),
-                  UiText.text("screen.fieldemitters.control.on_while_touching")
-                }
-                [draft.sensorMode]),
-        left + 12,
-        row,
-        ScreenMetrics.CONTENT_WIDTH,
-        () -> {
-          draft.sensorMode = (draft.sensorMode + 1) % 3;
-          redraw();
-        });
-    row += ScreenMetrics.ROW_HEIGHT;
-  }
-
-  private void damageToggle() {
-    small(
-        Control.DAMAGE,
-        UiText.text(
-            "screen.fieldemitters.control.damage",
-            (draft.damageEnabled
-                ? UiText.text("screen.fieldemitters.control.on")
-                : UiText.text("screen.fieldemitters.control.off"))),
-        left + 12,
-        row,
-        ScreenMetrics.CONTENT_WIDTH,
-        () -> {
-          draft.damageEnabled = !draft.damageEnabled;
-          redraw();
-        });
-    row += ScreenMetrics.ROW_HEIGHT;
-  }
-
-  private void damageControls() {
-    damageToggle();
-    small(
-        Control.HIT_INTERVAL,
-        UiText.text(
-            "screen.fieldemitters.control.hit_interval", UiText.seconds(draft.damageInterval)),
-        left + 12,
-        row,
-        ScreenMetrics.CONTENT_WIDTH,
-        () -> {
-          draft.damageInterval =
-              draft.damageInterval >= ScreenMetrics.DAMAGE_INTERVAL_CYCLE_MAX
-                  ? ControlSettings.MIN_DAMAGE_INTERVAL
-                  : draft.damageInterval + ScreenMetrics.DAMAGE_INTERVAL_STEP;
-          redraw();
-        });
-    row += ScreenMetrics.ROW_HEIGHT;
-    field(
-        Control.DAMAGE_PER_HIT_HP_2_1_HEART,
-        UiText.text("screen.fieldemitters.control.damage_per_hit_hp_2_1_heart"),
-        Float.toString(draft.damageAmount),
-        v -> {
-          try {
-            draft.damageAmount = Float.parseFloat(v);
-          } catch (NumberFormatException ex) {
-            draft.damageAmount = Float.NaN;
-          }
-        },
-        left + 12,
-        row,
-        185);
-    small(
-        Control.FIZZLE_PARTICLES,
-        UiText.text(
-            "screen.fieldemitters.control.fizzle_particles",
-            (draft.fizzleEffects
-                ? UiText.text("screen.fieldemitters.control.on")
-                : UiText.text("screen.fieldemitters.control.off"))),
-        left + 207,
-        row + 8,
-        185,
-        () -> {
-          draft.fizzleEffects = !draft.fizzleEffects;
-          redraw();
-        });
-    row += 29;
-  }
-
-  /** Category toggles in bit order, laid out three to a row. */
-  private static final Control[] CATEGORY_CONTROLS = {
-    Control.HOSTILE, Control.PASSIVE, Control.PLAYERS, Control.DROPS, Control.NONLIVING,
-    Control.PROJECTILES
-  };
-  private static final String[] CATEGORY_NAMES = {
-    "hostile", "passive", "players", "drops", "nonliving", "projectiles"
-  };
-
-  private int categoryX(int index) { return left + 12 + index % 3 * 128; }
-
-  private int categoryY(int index) { return row + index / 3 * 23; }
 
   private void filterTargets(EntityFilter f) {
     if (f.useCategoryLists()) {
@@ -672,14 +535,6 @@ public final class ControlScreen extends FittedScreen
 
   private void categoryListControls(EntityFilter f) {
     targetFilter = f;
-    for (int i=0;i<CATEGORY_CONTROLS.length;i++) {
-      int bit=1<<i;
-      var button=small(CATEGORY_CONTROLS[i], ((f.groups&bit)!=0?"✓ ":"○ ")+UiText.text("screen.fieldemitters.control."+CATEGORY_NAMES[i]),
-          categoryX(i),categoryY(i),124,()->{f.groups^=bit;redraw();},(f.groups&bit)!=0);
-      button.setTooltip(Tooltip.create(Component.literal(button.getMessage().getString() + "\n\n"
-          + FilterListPanel.text("category." + CATEGORY_NAMES[i]) + "\n\n" + FilterListPanel.text("category_help"))));
-    }
-    row += 2 * 23;
     targetPanel = FilterListPanel.create(f, tab.purpose(), left+12, row, ScreenMetrics.CONTENT_WIDTH,
         targetPages, exclude -> {
           applyPending();
@@ -690,12 +545,6 @@ public final class ControlScreen extends FittedScreen
     var age=small(Control.AGE, UiText.text("screen.fieldemitters.control.age",UiText.text("screen.fieldemitters.control."+
         new String[]{"any_age","babies_only","adults_only"}[f.age])),left+12,row,124,()->{f.age=(f.age+1)%3;redraw();});
     age.setTooltip(Tooltip.create(Component.literal(FilterListPanel.text("age_help"))));
-    var skipOwner=small(Control.SKIP_OWNER,UiText.text("screen.fieldemitters.control.skip_owner",UiText.text("screen.fieldemitters.control."+(f.exemptOwner?"yes":"no"))),
-        left+140,row,124,()->{f.exemptOwner=!f.exemptOwner;redraw();});
-    // The list editor has no Allow selected or inverted mode for these explanations to refer to.
-    if (tab == ControlTab.BLOCKING || tab == ControlTab.DAMAGE)
-      skipOwner.setTooltip(Tooltip.create(Component.literal(skipOwner.getMessage().getString() + "\n\n"
-          + FilterListPanel.text("skip_owner." + (tab == ControlTab.BLOCKING ? "blocking" : "damage")))));
     small(Control.ADVANCED_FILTERS,UiText.text("screen.fieldemitters.pages.entity_details"),left+268,row,124,()-> {
       applyPending();minecraft.setScreen(new EntityMatchScreen(this,f,this::applyChanges,null));
     }).setTooltip(Tooltip.create(Component.literal(FilterListPanel.text("details_help"))));
@@ -703,25 +552,6 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void legacyFilterTargets(EntityFilter f) {
-    for (int i = 0; i < CATEGORY_CONTROLS.length; i++) {
-      final int bit = 1 << i;
-      var category =
-          small(
-              CATEGORY_CONTROLS[i],
-              ((f.groups & bit) != 0 ? "✓ " : "○ ")
-                  + UiText.text("screen.fieldemitters.control." + CATEGORY_NAMES[i]),
-              categoryX(i),
-              categoryY(i),
-              124,
-              () -> {
-                f.groups ^= bit;
-                redraw();
-              },
-              (f.groups & bit) != 0);
-      if (i < 2 && f.mobMode != 0 || i == 2 && f.playerMode != 0 || i == 3 && f.itemMode != 0)
-        category.active = false;
-    }
-    row += 23 + ScreenMetrics.ROW_HEIGHT;
     small(
         tab == ControlTab.BLOCKING
             ? (f.inverted ? Control.ALLOW_SELECTED : Control.BLOCK_SELECTED)
@@ -744,20 +574,6 @@ public final class ControlScreen extends FittedScreen
         ScreenMetrics.HALF_CONTENT_WIDTH,
         () -> {
           f.inverted = !f.inverted;
-          redraw();
-        });
-    small(
-        Control.SKIP_OWNER,
-        UiText.text(
-            "screen.fieldemitters.control.skip_owner",
-            (f.exemptOwner
-                ? UiText.text("screen.fieldemitters.control.yes")
-                : UiText.text("screen.fieldemitters.control.no"))),
-        left + 205,
-        row,
-        ScreenMetrics.HALF_CONTENT_WIDTH,
-        () -> {
-          f.exemptOwner = !f.exemptOwner;
           redraw();
         });
     row += ScreenMetrics.ROW_HEIGHT;
@@ -837,102 +653,16 @@ public final class ControlScreen extends FittedScreen
     row += ScreenMetrics.COMPACT_ROW_HEIGHT;
   }
 
-  private void sensorOutputControls() {
-    signalControl();
-    small(
-        Control.OUTPUT_SIDE,
-        UiText.text("screen.fieldemitters.control.output_side", sideName(draft.outputFace)),
-        left + 12,
-        row,
-        185,
-        () -> {
-          draft.outputFace = nextFace(draft.outputFace, draft.inputFace);
-          redraw();
-        });
-    if (draft.sensorMode == 1)
-      small(
-          Control.PULSE_LENGTH,
-          UiText.text(
-              "screen.fieldemitters.control.pulse_length", UiText.seconds(draft.pulseTicks)),
-          left + 207,
-          row,
-          185,
-          () -> {
-            draft.pulseTicks = draft.pulseTicks >= 20 ? 2 : draft.pulseTicks + 2;
-            redraw();
-          });
-    row += ScreenMetrics.COMPACT_ROW_HEIGHT;
-    small(
-        Control.ITEMS,
-        UiText.text(
-            "screen.fieldemitters.control.items",
-            (draft.countItems
-                ? UiText.text("screen.fieldemitters.control.count_each_item")
-                : UiText.text("screen.fieldemitters.control.count_each_stack"))),
-        left + 12,
-        row,
-        ScreenMetrics.CONTENT_WIDTH,
-        () -> {
-          draft.countItems = !draft.countItems;
-          redraw();
-        });
-    row += ScreenMetrics.ROW_HEIGHT;
-
-    button(
-        Control.RESET_CROSSING,
-        UiText.text("screen.fieldemitters.control.reset_crossing_count_now"),
-        () -> {
-          reset = true;
-          applyChanges();
-        });
-  }
-
   private String ruleSummary() {
     return UiText.text(
         "screen.fieldemitters.control.rules_for",
         filterDirection == null
-            ? UiText.text("screen.fieldemitters.control.all_directions")
+            ? SetupScreen.text("baseRule")
             : travelName(filterDirection));
-  }
-
-  private String directionSummary(EntityFilter filter, boolean relative) {
-    if (relative) {
-      var selected =
-          Arrays.stream(CrossingSense.values())
-              .filter(sense -> sense.selected(filter.crossings))
-              .map(UiText::crossing)
-              .toList();
-      return selected.isEmpty()
-          ? UiText.text("message.fieldemitters.detection.none")
-          : String.join(" / ", selected);
-    }
-    long directions = Arrays.stream(Direction.values()).filter(filter::direction).count();
-    return pageText("direction_summary", directions, filterRules().overrides().size());
   }
 
   private static String pageText(String key, Object... args) {
     return UiText.text("screen.fieldemitters.pages." + key, args);
-  }
-
-  private void navigation(String title, String summary, DetailPage destination, String help) {
-    var button =
-        new FieldButton(
-                left + ScreenMetrics.CONTENT_INSET,
-                row,
-                ScreenMetrics.CONTENT_WIDTH,
-                ScreenMetrics.MENU_HEIGHT,
-                Component.literal(title),
-                b -> {
-                  applyPending();
-                  detailPage = destination;
-                  rebuildWidgets();
-                },
-                false)
-            .detail(summary);
-    button.setTooltip(Tooltip.create(Component.literal(help)));
-    if (tutorialPreview) tutorialNavigation.put(destination, button);
-    addRenderableWidget(button);
-    row += ScreenMetrics.MENU_STEP;
   }
 
   private void detailHeader(String title) {
@@ -944,9 +674,7 @@ public final class ControlScreen extends FittedScreen
             ScreenMetrics.BUTTON_HEIGHT,
             Component.translatable("screen.fieldemitters.access.back"),
             b -> {
-              applyPending();
-              detailPage = DetailPage.MAIN;
-              rebuildWidgets();
+              open(tab);
             },
             false));
     labels.add(
@@ -962,69 +690,9 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void appearanceControls() {
-    if (detailPage == DetailPage.COLORS) {
-      detailHeader(pageText("colors"));
-      colorControls();
-      return;
-    }
-    if (detailPage == DetailPage.DISPLAY) {
-      detailHeader(pageText("display"));
-      displayControls();
-      return;
-    }
-    var previewButton = addRenderableWidget(new FieldButton(left+12,row,ScreenMetrics.CONTENT_WIDTH,
-        ScreenMetrics.MENU_HEIGHT, Component.literal(AppearanceScreen.text("title")), b -> {
-          applyPending();
-          minecraft.setScreen(new AppearanceScreen(this,emitter,draft,color));
-        }, false).detail(AppearanceScreen.text("help")));
-    previewButton.active=selectedLink<0;
-    row+=ScreenMetrics.MENU_STEP;
-    colorPresets(
-        UiText.text("screen.fieldemitters.control.field_color_presets"), color, c -> color = c);
-    row += ScreenMetrics.COLUMN_GAP;
-    button(
-        Control.PATTERN,
-        patternLabel(),
-        () -> {
-          draft.pattern = (draft.pattern + 1) % ControlSettings.PATTERNS.size();
-          redraw();
-        });
-    if (emitter.isTower())
-      button(
-          Control.PROJECTION,
-          UiText.text(
-              "screen.fieldemitters.control.projection", UiText.formation(draft.projection)),
-          () -> {
-            draft.projection = draft.projection.next();
-            redraw();
-          });
-    else
-      button(
-          Control.FORMATION,
-          UiText.text("screen.fieldemitters.control.formation", UiText.formation(draft.formation)),
-          () -> {
-            draft.formation =
-                (draft.formation + 1) % com.zeromods.core.animation.PlanarProjection.PRESET_COUNT;
-            redraw();
-          });
-    row += ScreenMetrics.COLUMN_GAP;
-    navigation(
-        pageText("colors"),
-        UiText.text(
-            "screen.fieldemitters.control.effect_color",
-            UiText.text(
-                "screen.fieldemitters.control."
-                    + (draft.customAccent ? "custom_accent" : "matches_field"))),
-        DetailPage.COLORS,
-        pageText("colors_help"));
-    navigation(
-        pageText("display"),
-        UiText.text(
-            "screen.fieldemitters.control.show_forcefield",
-            UiText.text(
-                "screen.fieldemitters.control." + (draft.visible ? "yes" : "no_still_works"))),
-        DetailPage.DISPLAY,
-        pageText("display_help"));
+    detailHeader(Component.translatable(tab.translationKey()).getString());
+    colorControls();
+    displayControls();
   }
 
   private void colorControls() {
@@ -1078,16 +746,6 @@ public final class ControlScreen extends FittedScreen
           ScreenMetrics.CONTENT_WIDTH);
       row += 29;
     }
-    button(
-        Control.PRESET_PURPLE_FIELD_MAGENTA_EFFECTS,
-        UiText.text("screen.fieldemitters.control.preset_purple_field_magenta_effects"),
-        () -> {
-          color = 0x9933FF;
-          draft.particleColor = 0xFF33CC;
-          draft.customAccent = true;
-          draft.pattern = 2;
-          redraw();
-        });
   }
 
   private void displayControls() {
@@ -1114,17 +772,6 @@ public final class ControlScreen extends FittedScreen
           redraw();
         });
     button(
-        Control.ANIMATE_FIELD_PATTERN,
-        UiText.text(
-            "screen.fieldemitters.control.animate_field_pattern",
-            (draft.animation
-                ? UiText.text("screen.fieldemitters.control.yes")
-                : UiText.text("screen.fieldemitters.control.no"))),
-        () -> {
-          draft.animation = !draft.animation;
-          redraw();
-        });
-    button(
         Control.DIRECTION_GUIDES,
         UiText.text(
             "screen.fieldemitters.control.direction_guides",
@@ -1133,76 +780,12 @@ public final class ControlScreen extends FittedScreen
                 : UiText.text("screen.fieldemitters.control.hidden"))),
         () -> {
           showGuides = !showGuides;
-          FieldConfig.SHOW_GUIDES.set(showGuides);
-          FieldConfig.SHOW_GUIDES.save();
-          rebuildWidgets();
-        });
-  }
-
-  private void soundsControls() {
-    button(
-        Control.ALL_FIELD_SOUNDS,
-        UiText.text(
-            "screen.fieldemitters.control.all_field_sounds",
-            (draft.sounds
-                ? UiText.text("screen.fieldemitters.control.on")
-                : UiText.text("screen.fieldemitters.control.off"))),
-        () -> {
-          draft.sounds = !draft.sounds;
-          redraw();
-        });
-    row += ScreenMetrics.COLUMN_GAP;
-    button(
-        Control.POWER_ON_OFF_SOUNDS,
-        UiText.text(
-            "screen.fieldemitters.control.power_on_off_sounds",
-            (draft.powerSounds
-                ? UiText.text("screen.fieldemitters.control.on")
-                : UiText.text("screen.fieldemitters.control.off"))),
-        () -> {
-          draft.powerSounds = !draft.powerSounds;
-          redraw();
-        });
-    button(
-        Control.IMPACT_SOUNDS,
-        UiText.text(
-            "screen.fieldemitters.control.impact_sounds",
-            (draft.impactSounds
-                ? UiText.text("screen.fieldemitters.control.on")
-                : UiText.text("screen.fieldemitters.control.off"))),
-        () -> {
-          draft.impactSounds = !draft.impactSounds;
-          redraw();
-        });
-    button(
-        Control.DAMAGE_SOUNDS,
-        UiText.text(
-            "screen.fieldemitters.control.damage_sounds",
-            (draft.damageSounds
-                ? UiText.text("screen.fieldemitters.control.on")
-                : UiText.text("screen.fieldemitters.control.off"))),
-        () -> {
-          draft.damageSounds = !draft.damageSounds;
-          redraw();
-        });
-    button(
-        Control.SOUND_PALETTE,
-        UiText.text(
-            "screen.fieldemitters.control.sound_palette",
-            new String[] {
-                  UiText.text("screen.fieldemitters.control.soft_sizzle"),
-                  UiText.text("screen.fieldemitters.control.crystal"),
-                  UiText.text("screen.fieldemitters.control.electric"),
-                  UiText.text("screen.fieldemitters.control.conduit")
-                }
-                [draft.soundStyle]),
-        () -> {
-          draft.soundStyle = (draft.soundStyle + 1) % FieldSounds.PALETTES;
+          revision.device.putBoolean("Guides",showGuides);
           redraw();
         });
   }
 
-  private void connectionsControls() {
+  private void fieldControls() {
     if (emitter.isTower()) {
       button(
           Control.SHAPE,
@@ -1215,39 +798,17 @@ public final class ControlScreen extends FittedScreen
             draft.dome = !draft.dome;
             redraw();
           });
-      button(
-          Control.RADIUS,
-          UiText.text("screen.fieldemitters.control.radius_blocks", draft.sphereRadius),
-          () -> {
-            draft.sphereRadius =
-                draft.sphereRadius >= SphereField.MAX_RADIUS
-                    ? SphereField.MIN_RADIUS
-                    : draft.sphereRadius + 2;
-            redraw();
-          });
+      small(Control.RADIUS,"−",left+12,row,38,()->{
+        draft.sphereRadius-=2;redraw();
+      }).active=draft.sphereRadius>SphereField.MIN_RADIUS;
+      small(Control.RADIUS,SetupScreen.common("radius_blocks",draft.sphereRadius),left+54,row,296,()->{
+        draft.sphereRadius=SphereField.DEFAULT_RADIUS;redraw();
+      }).withTooltip(SetupScreen.text("resetRadius"));
+      small(Control.RADIUS,"+",left+354,row,38,()->{
+        draft.sphereRadius+=2;redraw();
+      }).active=draft.sphereRadius<SphereField.MAX_RADIUS;
+      row+=24;
     }
-    button(
-        Control.EDITING,
-        UiText.text(
-            "screen.fieldemitters.control.editing",
-            (selectedLink < 0
-                ? UiText.text("screen.fieldemitters.control.default_rules_for_this_emitter")
-                : UiText.text(
-                    "screen.fieldemitters.control.only_the_field_to",
-                    emitter.links.get(selectedLink).target().toShortString()))),
-        () -> {
-          chooseLink(selectedLink + 1 >= emitter.links.size() ? -1 : selectedLink + 1);
-        });
-    if (selectedLink >= 0
-        && emitter.overrides.containsKey(emitter.links.get(selectedLink).target()))
-      button(
-          Control.USE_GROUP_RULES,
-          UiText.text("screen.fieldemitters.control.use_group_rules"),
-          () -> {
-            if (!canConfigure() || edits.busy()) return;
-            inheritPending = true;
-            applyChanges();
-          });
     if (emitter.isRail() && Integer.bitCount(availablePlanes()) < 2) {
       labels.add(new Label(UiText.text("screen.fieldemitters.control.field_shape", planeName()), left + 12, row));
       row += ScreenMetrics.ROW_HEIGHT;
@@ -1266,23 +827,41 @@ public final class ControlScreen extends FittedScreen
             cyclePlane();
             redraw();
           });
-    if (emitter.isRail()
-        && (availablePlanes() & (1 << Direction.Axis.Y.ordinal())) != 0)
-      button(
-          Control.BRIDGE_PRESET,
-          UiText.text("screen.fieldemitters.control.bridge_preset_safe_walking_from_above"),
-          () -> {
-            draft.railNormal = Direction.Axis.Y.ordinal();
-            draft.railCentered = false;
-            draft.barrier = new EntityFilter();
-            draft.barrier.groups = com.zeromods.core.filter.EntityCategories.ALL;
-            draft.barrier.exemptOwner = false;
-            draft.barrier.directions = 1 << Direction.DOWN.ordinal();
-            for (var direction : Direction.values()) draft.barrierDirections.inherit(direction);
-            draft.damageEnabled = false;
-            redraw();
+    if(emitter.isTower()||emitter.isRail()) {
+      addRenderableWidget(new FieldButton(left+12,row,380,20,Component.literal(AppearanceScreen.text("shelter")+
+          "   ·   "+SetupScreen.common(draft.shelter?"on":"off")),b->{draft.shelter=!draft.shelter;redraw();},
+          draft.shelter)).withTooltip(AppearanceScreen.text("shelterHint"));
+      row+=28;
+    } else {
+      labels.add(new Label(SetupScreen.text("postShape"),left+12,row));
+      row+=28;
+    }
+    addRenderableWidget(new FieldButton(left+12,row,380,22,Component.translatable(ControlTab.CONNECTIONS.translationKey()),
+        b->open(ControlTab.CONNECTIONS),false));
+  }
+
+  private void connectionsControls() {
+    labels.add(new Label(selectedLink<0?SetupScreen.text("network"):SetupScreen.text("link")+"   ·   "+
+        selectedTarget.toShortString()+"   /   "+SetupScreen.common(emitter.overrides.containsKey(selectedTarget)?"custom":"shared"),
+        left+12,row));
+    row+=20;
+    addRenderableWidget(new FieldButton(left+12,row,380,22,Component.literal(SetupScreen.text("map")),
+        b->map(),true)).active=!emitter.links.isEmpty();
+    row+=26;
+    if(selectedLink>=0) {
+      button(Control.EDITING,SetupScreen.common("default_rules_for_this_emitter"),()->inspectLink(null));
+      if(emitter.overrides.containsKey(selectedTarget))
+        button(Control.USE_GROUP_RULES,SetupScreen.common("use_group_rules"),()->{
+          applyPending();
+          if(revision.dirty()){notice=SetupScreen.text("resolve");return;}
+          confirm(SetupScreen.text("inheritCheck"),()->{
+            returnTo(ControlTab.CONNECTIONS);
+            inheritPending=true;
+            apply();
           });
-    row += 8;
+        });
+    }
+    row+=12;
   }
 
   private void accessControls() {
@@ -1348,99 +927,112 @@ public final class ControlScreen extends FittedScreen
 
   @Override
   public void tick() {
-    if (tutorialPreview) return;
-    if (!canConfigure()) {
-      textDue = 0;
-      minecraft.setScreen(null);
-      return;
+    if(tutorialPreview)return;
+    if(!canConfigure()){textDue=0;minecraft.setScreen(null);return;}
+    if(edits.timedOut()&&!notice.equals(UiText.text("message.fieldemitters.edit.timeout"))) {
+      inheritPending=false;
+      notice=UiText.text("message.fieldemitters.edit.timeout");
+      rebuildWidgets();
     }
-    if (edits.timedOut()) {
-      reset = false;
-      inheritPending = false;
-      notice = UiText.text("message.fieldemitters.edit.timeout");
-    }
-    if (textDue != 0 && System.currentTimeMillis() >= textDue) applyPending();
-    if (++syncTicks >= SYNC_INTERVAL_TICKS && textDue == 0 && !edits.busy()) {
-      syncTicks = 0;
-      edits.submit(snapshot(), false, false, true);
+    if(textDue!=0&&System.currentTimeMillis()>=textDue)applyPending();
+    if(++syncTicks>=SYNC_INTERVAL_TICKS && !revision.dirty() && textDue==0 &&
+        !edits.busy() && targetValid() && !(getFocused() instanceof EditBox)) {
+      syncTicks=0;
+      edits.submit(snapshot(),false,false,true);
     }
   }
 
   private void applyPending() {
-    if (textDue != 0) {
-      applyChanges();
-    }
+    edits.cancelPoll();
+    if(textDue!=0)applyChanges();
   }
 
-  @Override
-  public void onClose() {
-    applyPending();
-    super.onClose();
-  }
+  @Override public void onClose() {leave(()->minecraft.setScreen(null));}
 
   boolean canConfigure() {
-    return minecraft.player != null
-        && !emitter.isRemoved()
-        && FieldControls.editable(emitter, minecraft.player);
+    return minecraft.player!=null && !emitter.isRemoved() && FieldControls.editable(emitter,minecraft.player);
   }
 
   private void applyChanges() {
-    if (tutorialPreview) return;
-    textDue = 0;
-    if (!canConfigure()) return;
-    Component error = FieldControls.validate(draft);
-    if (error != null) {
-      notice = error.getString();
+    if(tutorialPreview)return;
+    edits.cancelPoll();
+    textDue=0;
+    edited();
+    revision.enabled=enabled;
+    revision.color=color;
+    revision.record();
+    if(frame!=null)frame.sync();
+  }
+
+  void edited() {
+    if(notice.equals(SetupScreen.text("applied")))notice="";
+  }
+
+  void apply() {
+    applyPending();
+    edits.cancelPoll();
+    if(!canConfigure()||!targetValid()||!permitted()||sending())return;
+    syncFields();
+    if(!revision.worldChanged()&&!inheritPending) {
+      if(revision.localChanged())saveDevice();
+      loadTarget(selectedLink);
+      returnTo(ControlTab.OVERVIEW);
       return;
     }
-    if (selectedLink >= emitter.links.size()) {
-      notice = UiText.text("screen.fieldemitters.control.field_disconnected_reopen_settings");
-      return;
-    }
-    if (!edits.supported()) {
-      notice = UiText.text("message.fieldemitters.edit.update_required");
-      return;
-    }
-    if (edits.submit(snapshot(), reset, inheritPending, false)) {
-      reset = false;
-      inheritPending = false;
-      notice = "";
-    }
+    Component error=FieldControls.validate(draft);
+    if(error!=null){notice=error.getString();return;}
+    if(!edits.supported()){notice=UiText.text("message.fieldemitters.edit.update_required");return;}
+    if(edits.timedOut()){notice=UiText.text("message.fieldemitters.edit.timeout");return;}
+    if(edits.submit(snapshot(),revision.clearCounter,inheritPending,false)){
+      notice="";
+      syncTicks=0;
+      returnTo(ControlTab.OVERVIEW);
+    } else notice=UiText.text("message.fieldemitters.edit.invalid");
+  }
+
+  private void saveDevice() {
+    if(revision.localChanged())LocalPreferences.save(revision.base.getCompound("Device"),revision.device);
   }
 
   private net.minecraft.nbt.CompoundTag snapshot() {
-    return SettingsPatch.snapshot(draft, color, enabled);
+    return SettingsPatch.snapshot(draft,color,enabled);
   }
 
   private void selectEditScope() {
-    var target =
-        selectedLink < 0 ? emitter.getBlockPos() : emitter.links.get(selectedLink).target();
-    edits.select(target, selectedLink >= 0, snapshot());
+    selectedTarget=selectedLink<0?null:emitter.links.get(selectedLink).target();
+    edits.select(selectedLink<0?emitter.getBlockPos():selectedTarget,selectedLink>=0,snapshot());
+    startDraft();
+  }
+
+  private void startDraft() {
+    guardDirection=null;
+    revision=new RuleDraft(draft,color,selectedLink>=0);
+    revision.begin(enabled);
+    syncFields();
+    inheritPending=false;
+    textDue=0;
   }
 
   private void receiveEdit(FieldControls.RemoteData reply) {
-    var before = snapshot();
-    var result = edits.acknowledge(reply, before);
-    if (reply.data().getString("Status").equals("scope_changed") || !result.refresh()) {
-      reset = false;
-      inheritPending = false;
+    var before=snapshot();
+    var result=edits.acknowledge(reply,before);
+    if(result.poll() && !result.conflict() && before.equals(result.draft())) {
+      if(notice.equals(UiText.text("message.fieldemitters.edit.timeout")))notice="";
+      return;
     }
-    if (result.refresh()) {
-      var settings = result.draft();
-      draft.copyFrom(ControlSettings.load(settings.getCompound("Controls")));
-      color = settings.getInt("Color");
-      enabled = settings.getBoolean("Enabled");
+    if(result.refresh()) {
+      if(!result.poll()&&!result.conflict())saveDevice();
+      var settings=result.draft();
+      draft=ControlSettings.load(settings.getCompound("Controls"));
+      color=settings.getInt("Color");
+      enabled=settings.getBoolean("Enabled");
+      startDraft();
     }
-    if (result.conflict())
-      notice =
-          reply.data().getString("Status").equals("applied")
-              ? UiText.text("message.fieldemitters.edit.conflict")
-              : reply.message().getString();
-    else if (!result.poll()) notice = "";
-    if (minecraft.screen == this
-        && (result.conflict() || !before.equals(snapshot()) && !(getFocused() instanceof EditBox)))
-      rebuildWidgets();
-    if (!result.conflict() && textDue == 0) applyChanges();
+    if(result.conflict())
+      notice=reply.data().getString("Status").equals("applied") ?
+          UiText.text("message.fieldemitters.edit.conflict"):reply.message().getString();
+    else if(!result.poll())notice=SetupScreen.text("applied");
+    if(minecraft.screen==this)rebuildWidgets();
   }
 
   public void acknowledge(Component message) {
@@ -1561,57 +1153,6 @@ public final class ControlScreen extends FittedScreen
         || control == Control.RESET_CROSSING;
   }
 
-  /**
-   * The direction selection for the filter on screen. World directions are always available. The
-   * relative pair is offered only where the group's posts enclose an area, because a rule that
-   * names an inside has nothing to refer to without one.
-   */
-  /** Chooses whether the filter below is the shared rule or one written for a single direction. */
-  private void ruleScopeControls(
-      EntityFilter shared,
-      com.zeromods.core.filter.DirectionalRules<Direction, EntityFilter> rules) {
-    small(
-        Control.RULES_FOR,
-        UiText.text(
-            "screen.fieldemitters.control.rules_for",
-            (filterDirection == null
-                ? UiText.text("screen.fieldemitters.control.all_directions")
-                : travelName(filterDirection))),
-        left + 12,
-        row,
-        220,
-        () -> {
-          applyPending();
-          filterDirection =
-              filterDirection == null
-                  ? Direction.DOWN
-                  : filterDirection == Direction.EAST
-                      ? null
-                      : Direction.values()[filterDirection.ordinal() + 1];
-          rebuildWidgets();
-        });
-    small(
-        Control.RULE_SOURCE,
-        UiText.text(
-            "screen.fieldemitters.control.rule_source",
-            (filterDirection == null
-                ? UiText.text("screen.fieldemitters.control.shared")
-                : rules.has(filterDirection)
-                    ? UiText.text("screen.fieldemitters.control.custom")
-                    : UiText.text("screen.fieldemitters.control.shared"))),
-        left + 237,
-        row,
-        155,
-        () -> {
-          if (filterDirection == null) return;
-          applyPending();
-          if (rules.has(filterDirection)) rules.inherit(filterDirection);
-          else rules.set(filterDirection, EntityFilter.load(shared.save()));
-          redraw();
-        });
-    row += ScreenMetrics.ROW_HEIGHT;
-  }
-
   private void directionControls(
       EntityFilter shared, EntityFilter f, boolean enclosed, boolean relative) {
     if (enclosed) {
@@ -1628,7 +1169,10 @@ public final class ControlScreen extends FittedScreen
           () -> {
             applyPending();
             shared.frame = relative ? DirectionFrame.WORLD : DirectionFrame.RELATIVE;
-            if (shared.frame == DirectionFrame.RELATIVE) filterDirection = null;
+            if (shared.frame == DirectionFrame.RELATIVE) {
+              filterDirection = null;
+              Arrays.fill(editSides,null);
+            }
             redraw();
           });
       row += ScreenMetrics.COMPACT_ROW_HEIGHT;
@@ -1779,6 +1323,7 @@ public final class ControlScreen extends FittedScreen
         v -> {
           notice = "";
           save.accept(v.trim());
+          edits.cancelPoll();
           textDue = System.currentTimeMillis() + ScreenMetrics.TEXT_DEBOUNCE_MILLIS;
         });
   }
@@ -1853,54 +1398,8 @@ public final class ControlScreen extends FittedScreen
     beginFit(g);
     mx = fitMouse(mx);
     my = fitMouse(my);
-    g.fill(0, 0, width, height, 0xB0101723);
-    g.fill(left - NAV_WIDTH, top, left + CONTENT_WIDTH, top + PANEL_HEIGHT, 0xFF111D2C);
-    g.fill(left - NAV_WIDTH + 4, top + 40, left - 4, top + PANEL_HEIGHT - 28, 0xFF0E1926);
-    g.fill(left + 1, top + 2, left + 403, top + 20, 0xFF1B2D3E);
-    g.fill(left + 8, top + 40, left + 396, top + PANEL_HEIGHT - 28, 0xFF0E1926);
-    g.fill(left + 8, top + PANEL_HEIGHT - 26, left + 396, top + PANEL_HEIGHT - 25, 0xFF354D63);
-    g.fill(left - NAV_WIDTH, top, left + 404, top + 2, 0xFF000000 | color);
-    g.fill(left - NAV_WIDTH + 14, top + 149, left - 14, top + 150, 0xFF253D50);
-    g.renderItem(tuner, left - NAV_WIDTH + 12, top + 13);
-    String scope =
-        tab == ControlTab.ACCESS
-            ? UiText.text(
-                "screen.fieldemitters.control.badge_access_does_not_grant_management_access")
-            : selectedLink >= 0
-                ? UiText.text(
-                    "screen.fieldemitters.control.this_connection_only",
-                    emitter.links.get(selectedLink).target().toShortString())
-                : UiText.text(
-                    "screen.fieldemitters.control.changes_affect_your_connected_emitters");
-    if (emitter.presetLocked)
-      scope = UiText.text("screen.fieldemitters.control.locked_preset", emitter.presetId);
-    var headings =
-        List.of(
-            new Label(
-                UiText.text("screen.fieldemitters.control.controls"),
-                left - NAV_WIDTH + 34,
-                top + 17,
-                NAV_WIDTH - 39),
-            new Label(
-                selectedLink < 0
-                    ? device.getHoverName().getString() + "   /   "
-                        + Component.translatable(tab.translationKey()).getString()
-                        + "   ·   " + emitter.getBlockPos().toShortString()
-                    : UiText.text(
-                        "screen.fieldemitters.control.editing_one_field_block_detect_damage"),
-                left + ScreenMetrics.CONTENT_INSET,
-                top + 7,
-                ScreenMetrics.CONTENT_WIDTH),
-            new Label(
-                scope, left + ScreenMetrics.CONTENT_INSET, top + 26, ScreenMetrics.CONTENT_WIDTH));
-    for (var heading : headings)
-      g.drawString(
-          font,
-          fitLabel(heading),
-          heading.x,
-          heading.y,
-          heading.y == top + 7 ? 0xDBF8FF : 0x92A9BE,
-          false);
+    frame.draw(g,width,height);
+    drawSummary(g);
     if (tab == ControlTab.OVERVIEW) {
       drawDevice(g);
       String status =
@@ -1978,15 +1477,54 @@ public final class ControlScreen extends FittedScreen
     }
     for (var l : labels) g.drawString(font, fitLabel(l), l.x, l.y, 0x92A9BE, false);
 
-    var footer = new Label(notice, left + 12, top + PANEL_HEIGHT - 18, 218);
-    g.drawString(font, fitLabel(footer), footer.x, footer.y, 0x92A9BE, false);
     if (targetPanel != null) targetPanel.render(g,mx,my);
     super.render(g, mx, my, partial);
     if (targetPanel != null) targetPanel.tooltip(g,mx,my);
-    if (!renderOverflowTooltip(g, labels, mx, my)
-        && !renderOverflowTooltip(g, headings, mx, my))
-      renderOverflowTooltip(g, List.of(footer), mx, my);
+    renderOverflowTooltip(g,labels,mx,my);
     endFit(g);
+  }
+
+  private final List<Label> summaryHeadings=new ArrayList<>(),summaryValues=new ArrayList<>();
+  private List<net.minecraft.util.FormattedCharSequence> summaryHelp=List.of();
+
+  private void summarize() {
+    summaryHeadings.clear();
+    summaryValues.clear();
+    int x=left+406,y=top+46;
+    var net=revision.link?emitter.controls:draft;
+    int count=Integer.bitCount(draft.barrier.groups);
+    String blocking=draft.barrier.inverted||!draft.barrierDirections.overrides().isEmpty()||
+        !draft.barrier.included.isEmpty()||!draft.barrier.excluded.isEmpty()?SetupScreen.common("custom"):
+        count==0?SetupScreen.common("off"):
+        count==1?SetupScreen.common(SetupScreen.GROUPS[Integer.numberOfTrailingZeros(draft.barrier.groups)]):
+        SetupScreen.common("custom");
+    String[] states={blocking,SetupScreen.common(SetupScreen.MODES[net.sensorMode]),
+        draft.damageEnabled?draft.damageAmount+" HP":SetupScreen.common("off"),
+        SetupScreen.common(net.sounds?SetupScreen.STYLES[net.soundStyle]:"off"),SetupScreen.common(ControlSettings.PATTERNS.get(net.pattern))};
+    var tabs=new ControlTab[]{ControlTab.BLOCKING,ControlTab.SENSOR,ControlTab.DAMAGE,ControlTab.SOUNDS,ControlTab.APPEARANCE};
+    for(int i=0;i<states.length;i++) {
+      summaryHeadings.add(new Label(font.plainSubstrByWidth(Component.translatable(tabs[i].translationKey()).getString(),150),
+          x+6,y+6));
+      summaryValues.add(new Label(font.plainSubstrByWidth(states[i],150),x+6,y+19));
+      y+=39;
+    }
+    String hint=tab==ControlTab.FIELD?AppearanceScreen.text("shelterHint"):
+        tab==ControlTab.ACCESS?SetupScreen.common("badge_access_does_not_grant_management_access"):
+        revision.link?SetupScreen.common("editing_one_field_block_detect_damage"):SetupScreen.text("draftHelp");
+    if(revision.hasDetails()||!emitter.overrides.isEmpty())hint=SetupScreen.text("details")+" "+hint;
+    summaryHelp=font.split(Component.literal(hint),150);
+  }
+
+  private void drawSummary(GuiGraphics g) {
+    int x=left+406,y=top+46+39*5;
+    g.fill(x-5,top+41,left+CONTENT_WIDTH-10,top+380,0xFF152738);
+    for(var l:summaryHeadings)g.drawString(font,l.text,l.x,l.y,0xFF8CACC1,false);
+    for(var l:summaryValues)g.drawString(font,l.text,l.x,l.y,0xFFE1F7FC,false);
+    for(var line:summaryHelp){
+      if(y>=top+362)break;
+      g.drawString(font,line,x+6,y+6,0xFFA3C6D4,false);
+      y+=11;
+    }
   }
 
   public net.minecraft.client.renderer.Rect2i panelArea() {
