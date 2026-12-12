@@ -242,6 +242,7 @@ public final class FieldNetwork {
       FieldDamage.tick(l, e, now);
       FieldCheckpoint.tick(l,e,now);
       if (now % 20 == 0) e.sync();
+      else if (e.activityChanged) e.sendActivity(l);
       if (e.powered && now - e.transition <= com.zeromods.core.animation.PlanarProjection.DURATION_TICKS + 2 && now % 2 == 0) updateLights(l, e, true);
     }
     if (TOPOLOGY_DIRTY.remove(l) || now % 10 == 0)
@@ -604,7 +605,7 @@ public final class FieldNetwork {
       }
       if (positions.isEmpty()) continue;
       FieldImpacts.add(level, part, positions, now);
-      part.sync();
+      part.activityChanged = true;
     }
     FieldSounds.contact(level, emitter, hits.get(0).value().position(), hits);
   }
@@ -656,7 +657,7 @@ public final class FieldNetwork {
     var hits = selection.finish();
     if (hits.isEmpty()) return;
     FieldImpacts.add(l, e, hits, now);
-    e.sync();
+    e.activityChanged = true;
     FieldSounds.contact(l, e, e.impact, hits);
   }
 

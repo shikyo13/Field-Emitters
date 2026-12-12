@@ -31,7 +31,10 @@ public final class FieldClient {
     event.enqueueWork(() -> ManagementPackets.receive = ManagementScreen::receive);
     event.enqueueWork(() -> AccessPackets.receive = AccessScreen::receive);
     event.enqueueWork(() -> FieldControls.remoteData = RemoteScreen::receive);
-    event.enqueueWork(() -> EmitterEntity.clientUpdated = RailHardwareRenderer::updated);
+    event.enqueueWork(() -> {
+      EmitterEntity.clientUpdated = RailHardwareRenderer::updated;
+      MechanicalModel.registerFinishes();
+    });
     event.enqueueWork(
         () ->
             FieldControls.open =

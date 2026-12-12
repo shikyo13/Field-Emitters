@@ -15,6 +15,14 @@ final class FieldVisuals {
     return FieldConfig.CLIENT_SPEC.isLoaded() ? FieldConfig.VISUAL_QUALITY.get() : 2;
   }
 
+  static int finish() {
+    return FieldConfig.CLIENT_SPEC.isLoaded() ? FieldConfig.HARDWARE_FINISH.get() : 0;
+  }
+
+  static int finish(EmitterEntity emitter) {
+    return emitter.controls.finish==0 ? finish() : emitter.controls.finish;
+  }
+
   static int detail() {
     int q = quality();
     return q == 4 ? FieldConfig.DETAIL.get() : q;

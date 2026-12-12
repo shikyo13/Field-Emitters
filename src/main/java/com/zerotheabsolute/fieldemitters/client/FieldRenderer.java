@@ -82,6 +82,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
   }
 
   private void drawProjection(EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
+    FieldPower.render(e,partial,pose,buffers);
     if (e.isTower()) {
       SphereRenderer.render(e, partial, pose, buffers);
       return;
@@ -91,7 +92,8 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
       RailRenderer.render(e, partial, pose, buffers);
       return;
     }
-    float time = e.controls.animation ? FieldRenderClock.phase(e, partial) : 0;
+    float time = e.controls.animation && FieldPower.motion() && FieldPower.nearby(e,40)
+        ? FieldRenderClock.phase(e, partial) : 0;
     float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
     float charge = e.powered ? Mth.clamp(age / 12, 0, 1) : FieldShutdown.remaining(age);
     if (!FieldRenderClock.preview(e)) FieldGuide.render(e, pose, buffers);
@@ -99,7 +101,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     var m = pose.last().pose();
     var material = (FieldMaterial.supported() || e.controls.pattern >= 4) ? new FieldMaterial(e, partial, m, buffers) : null;
     var v = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
-    int color = e.color;
+    int color = FieldVisuals.tint(e.controls,e.color);
     // An exposed lens, segmented calibration orbit and rising charge packets animate the hardware.
     for (int side = 0; side < 4; side++) {
       pose.pushPose();

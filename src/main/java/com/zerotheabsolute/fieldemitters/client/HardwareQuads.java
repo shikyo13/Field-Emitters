@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * part is lit and culled with the block it stands in. Tint index n + 1 carries material n's colour.
  */
 final class HardwareQuads {
-  private record Key(String model, Object shape, Object pose, boolean shaders) {}
+  private record Key(String model, Object shape, Object pose, boolean shaders, int finish) {}
   private static final net.minecraft.resources.ResourceLocation WHITE =
       new net.minecraft.resources.ResourceLocation(FieldEmitters.ID, "block/mechanism_white");
   private static final Map<Key, List<BakedQuad>> CACHE = new ConcurrentHashMap<>();
@@ -27,19 +27,19 @@ final class HardwareQuads {
 
   static void clear() { CACHE.clear(); POSTS.clear(); }
 
-  static List<BakedQuad> quads(BlockState state, Object settled) {
+  static List<BakedQuad> quads(BlockState state, Object settled, int finish) {
     var model = HardwareAssembly.model(state.getBlock());
     // Shader packs light by normal and drop block shading, so they get unshaded vertex colours.
     boolean shaders = com.zeromods.core.client.ShaderPackCompat.active();
     if (settled instanceof RailMotion.Pose pose) {
-      var key = new Key(model, RailGeometry.ports(state), pose, shaders);
+      var key = new Key(model, RailGeometry.ports(state), pose, shaders, finish);
       var quads = CACHE.get(key);
       if (quads != null) return quads;
       if (CACHE.size() >= LIMIT) CACHE.keySet().stream().findAny().ifPresent(CACHE::remove);
-      return CACHE.computeIfAbsent(key, k -> rail(model, state, pose, shaders));
+      return CACHE.computeIfAbsent(key, k -> rail(model, state, pose, shaders, finish));
     }
-    return POSTS.computeIfAbsent(new Key(model, null, null, shaders), k -> post(model,
-        state.getBlock() instanceof TowerBlock ? TowerBlock.HEIGHT : 5, shaders)).get(section(state));
+    return POSTS.computeIfAbsent(new Key(model, null, null, shaders, finish), k -> post(model,
+        state.getBlock() instanceof TowerBlock ? TowerBlock.HEIGHT : 5, shaders, finish)).get(section(state));
   }
 
   static int section(BlockState state) {
@@ -53,12 +53,12 @@ final class HardwareQuads {
     return material < model.materials() ? model.tint(material) : -1;
   }
 
-  private static List<List<BakedQuad>> post(String name, int height, boolean shaders) {
+  private static List<List<BakedQuad>> post(String name, int height, boolean shaders, int finish) {
     var model = MechanicalModel.get(name);
     var base = new Matrix4f().translation(.5f, 0, .5f).rotateX((float)Math.toRadians(-90));
     var result = new ArrayList<List<BakedQuad>>(height);
     for (int i = 0; i < height; i++) result.add(new ArrayList<>());
-    var sprites = sprites(model);
+    var sprites = sprites(model, finish);
     model.rest(null, base, (material, v) -> {
       float centre = (v[1] + v[9] + v[17] + v[25]) / 4;
       int section = net.minecraft.util.Mth.clamp((int)Math.floor(centre), 0, height - 1);
@@ -68,21 +68,21 @@ final class HardwareQuads {
     return result.stream().map(List::copyOf).toList();
   }
 
-  private static TextureAtlasSprite[] sprites(MechanicalModel model) {
+  private static TextureAtlasSprite[] sprites(MechanicalModel model, int finish) {
     var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
     var sprites = new TextureAtlasSprite[model.materials()];
     for (int i = 0; i < sprites.length; i++) {
       if (model.lit(i)) continue;
-      var id = model.sprite(i);
+      var id = model.sprite(i, finish);
       sprites[i] = atlas.getSprite(id.getPath().equals("misc/white") ? WHITE : id);
     }
     return sprites;
   }
 
-  private static List<BakedQuad> rail(String name, BlockState state, RailMotion.Pose pose, boolean shaders) {
+  private static List<BakedQuad> rail(String name, BlockState state, RailMotion.Pose pose, boolean shaders, int finish) {
     var model = MechanicalModel.get(name);
     var result = new ArrayList<BakedQuad>();
-    var sprites = sprites(model);
+    var sprites = sprites(model, finish);
     model.rest(RailHardwareRenderer.jointMatrices(state, pose), RailHardwareRenderer.mountMatrix(state),
         (material, v) -> result.add(quad(model, material, sprites[material], v, shaders)));
     return List.copyOf(result);
