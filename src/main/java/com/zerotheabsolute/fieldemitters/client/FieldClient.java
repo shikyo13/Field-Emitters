@@ -76,7 +76,7 @@ public final class FieldClient implements net.fabricmc.api.ClientModInitializer 
         FieldEmitters.RAIL.get(), FieldEmitters.CORNER_RAIL.get());
     var locations = new java.util.HashSet<Object>();
     for (var block : blocks) {
-      net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(block, net.minecraft.client.renderer.RenderType.cutout());
+      net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(block, net.minecraft.client.renderer.RenderType.solid());
       for (var state : block.getStateDefinition().getPossibleStates())
         locations.add(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state));
     }

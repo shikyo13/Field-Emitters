@@ -1,22 +1,22 @@
 {
-  "field-rail": {
-    "fps": 30,
-    "lastFrame": 118,
-    "placementTicks": 102
-  },
-  "corner-field-rail": {
-    "fps": 30,
-    "lastFrame": 118,
-    "placementTicks": 102
-  },
   "field-emitter": {
     "fps": 60,
-    "lastFrame": 389,
+    "lastFrame": 391,
     "placementTicks": 130
   },
   "dome-emitter": {
     "fps": 60,
     "lastFrame": 505,
     "placementTicks": 168
+  },
+  "field-rail": {
+    "fps": 60,
+    "lastFrame": 235,
+    "placementTicks": 102
+  },
+  "corner-field-rail": {
+    "fps": 60,
+    "lastFrame": 235,
+    "placementTicks": 102
   }
 }

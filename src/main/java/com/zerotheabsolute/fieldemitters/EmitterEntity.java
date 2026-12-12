@@ -79,9 +79,8 @@ public final class EmitterEntity extends BlockEntity {
   public long transition = 0;
   public float railTransitionFrom = 0, railFormationTicks = 0;
   public long railMotionAt = Long.MIN_VALUE;
-  /** Client only: the settled hardware pose the chunk mesh shows, or null while it moves. */
+  /** Client mesh request for the settled pose. Null while the hardware moves. */
   public volatile Object bakedHardware;
-  public long bakedFrame;
   public int railPlanes = (1 << net.minecraft.core.Direction.Axis.values().length) - 1;
   private int lastRailNormal = -1;
   private boolean lastRailCentered;

@@ -27,7 +27,10 @@ final class HardwareBakedModel extends ForwardingBakedModel {
       Supplier<RandomSource> random, RenderContext context) {
     var settled = level.getBlockEntity(EmitterBlock.base(pos, state)) instanceof EmitterEntity emitter
         ? emitter.bakedHardware : null;
-    if (settled != null) context.bakedModelConsumer().accept(new Quads(HardwareQuads.quads(state, settled), wrapped), state);
+    if (settled instanceof HardwareChunks.Mesh mesh) {
+      context.bakedModelConsumer().accept(new Quads(HardwareQuads.quads(state, mesh.pose), wrapped), state);
+      mesh.meshed(HardwareQuads.section(state));
+    }
   }
 
   /** Without a Fabric renderer there is no block position; the block entity then draws everything. */

@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
 - The Field Emitter, Dome Emitter and Field Rail are now moving mechanical hardware. A newly placed block assembles itself with a mechanical sound, and rails unfold, rise or turn when their field shape changes. Connected rails move together.
 - Added the Corner Field Rail. It mounts against two faces, and four connected corner rails form a flat rectangular floor or window.
 - Renamed the Projection Tower to Dome Emitter. Its dome follows the terrain beneath it.
-- The mechanical sounds have subtitles.
+- The tuner overview shows the selected device, field color, formation and energy capacity.
+- Items use the folded hardware you see when you place them. The mechanisms have new metal and ceramic surfaces, sliding covers and telescoping guides.
+- Connected rails share nearby motor sounds. Mechanical sounds have subtitles.
+- Settled hardware uses smaller chunk meshes, and motion stays smooth in older worlds.
 - Servers can set the maximum distance between linked posts or rails (default 20 blocks). Clients can set how far away fields are drawn (default 128 blocks).
 
 - Fixed a server crash ("Invalid network property") once a network reached about 50 emitters. Emitter identities now have their own saved data; existing worlds convert on their own.
