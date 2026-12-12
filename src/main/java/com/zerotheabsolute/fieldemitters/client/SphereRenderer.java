@@ -104,6 +104,7 @@ final class SphereRenderer {
         ? net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
             .subtract(SphereField.center(e)).scale(1.0/radius) : null;
     double eyeDistance = eye == null ? 0 : eye.lengthSqr();
+    boolean traces = material != null && material.beginShell(mesh);
     for (int i : mesh.indices) {
       var sample = mesh.points[i];
       var p = sample.position();
@@ -116,7 +117,7 @@ final class SphereRenderer {
         float pressure = Math.max(impacts ? mesh.pressure[i] : 0, (mark >> 8)/255f);
         float offset = .093f*hit - .24f*pressure;
         material.surface((float)(p.x+n.x*offset), (float)(p.y+n.y*offset), (float)(p.z+n.z*offset),
-            (float)n.x, (float)n.y, (float)n.z, opacity * reveal, hit, edge, pressure, mark & 255);
+            (float)n.x, (float)n.y, (float)n.z, opacity * reveal, hit, edge, pressure, mark & 255, i);
       } else {
         int color = hit > 0 || edge > 0
             ? com.zeromods.core.animation.EnergyColors.mix(e.color, accent, Math.max(hit, edge)) : e.color;
@@ -145,6 +146,8 @@ final class SphereRenderer {
       ShellDetails.draw(e, vertices, matrix, mesh, seconds, progress, opacity, minimum, waves, terrain);
     if (e.controls.pattern >= 4)
       SurfaceDetails.draw(e,mesh,vertices,matrix,terrain,minimum,progress,opacity,seconds,waves);
+    if (traces)
+      ShellTraces.draw(e, mesh, material, matrix, terrain, minimum, progress, opacity, waves);
     if (forming) SphereProjection.render(e.controls.projection, vertices, matrix, radius, minimum,
         progress, e.color, terrain);
   }

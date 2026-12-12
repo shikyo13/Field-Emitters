@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.6
+
+- With shader packs enabled, Circuitry and Runic show their traces and symbols on domes and spheres. Magnetic flux and Silk show individual strands. Highlights travel along the lines and react to impacts.
+- Curved fields reuse shading calculations across adjacent faces when a shader pack is active.
+
 ## 1.6.5
 
 - Constellation shows linked stars on walls and horizontal fields. Circuitry shows connected traces with moving pulses. Impacts light up nearby stars and circuits, including with shader packs enabled.
