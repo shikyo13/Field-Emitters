@@ -10,6 +10,18 @@ final class FieldButton extends Button {
   private final boolean selected;
   private final Integer swatch;
   private String subtitle;
+  private ControlTab navigation;
+  private boolean setting;
+
+  FieldButton navigation(ControlTab tab) {
+    navigation = tab;
+    return this;
+  }
+
+  FieldButton setting() {
+    setting = true;
+    return this;
+  }
   private Tooltip hoverTooltip, clippedTooltip;
   private String clippedText;
 
@@ -50,6 +62,20 @@ final class FieldButton extends Button {
   @Override
   protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
     super.setTooltip(isHovered() ? hoverTooltip != null ? hoverTooltip : clippedTooltip() : null);
+    var font = net.minecraft.client.Minecraft.getInstance().font;
+    if (navigation != null) {
+      int x = getX(), y = getY();
+      int ink = selected ? 0xFFBEFAFF : isHoveredOrFocused() ? 0xFFF1FCFF : 0xFFBBCBDA;
+      if (isHoveredOrFocused() || selected)
+        g.fill(x, y, x + width, y + height, isHoveredOrFocused() ? 0xFF28485C : 0xFF1A3C4D);
+      if (selected) g.fill(x, y + 2, x + 2, y + height - 2, 0xFF64E8EE);
+      navigation.drawIcon(g, x + 9, y + (height - 9) / 2, selected ? 0xFF6DEEF2 : ink);
+      String label = getMessage().getString();
+      if (font.width(label) > width - 30)
+        label = font.plainSubstrByWidth(label, width - 30 - font.width("…")) + "…";
+      g.drawString(font, label, x + 25, y + (height - font.lineHeight) / 2, ink, false);
+      return;
+    }
     int border =
         !active
             ? 0xFF243441
@@ -62,7 +88,7 @@ final class FieldButton extends Button {
         getY() + height - 1,
         !active ? 0xFF142330 : isHoveredOrFocused() ? 0xFF2B495C : selected ? 0xFF214755 : 0xFF1B2D3E);
     if (active && selected && swatch == null)
-      g.fill(getX() + 1, getY() + 2, getX() + 3, getY() + height - 2, 0xFFE5A267);
+      g.fill(getX() + 1, getY() + 2, getX() + 3, getY() + height - 2, 0xFF71E6ED);
     if (swatch != null)
       g.fill(
           getX() + 2,
@@ -70,10 +96,22 @@ final class FieldButton extends Button {
           getX() + width - 2,
           getY() + height - 2,
           0xFF000000 | swatch);
-    var font = net.minecraft.client.Minecraft.getInstance().font;
     int textColor = !active ? 0xFF92A9BB : selected ? 0xFFA0F5FF : 0xFFD8E6F3;
     int padding = subtitle == null ? 8 : 16;
     String fullText = getMessage().getString();
+    if (setting && font.width(fullText) <= width - 30) {
+      int split = fullText.indexOf(':');
+      if (split < 0) split = fullText.indexOf('：');
+      if (split > 0 && split < fullText.length() - 1) {
+        String label = fullText.substring(0, split).stripTrailing();
+        String value = fullText.substring(split + 1).stripLeading();
+        int baseline = getY() + (height - font.lineHeight) / 2;
+        g.drawString(font, label, getX() + 8, baseline, textColor, false);
+        g.drawString(font, value, getX() + width - 8 - font.width(value), baseline,
+            active ? 0xFF87EBF2 : textColor, false);
+        return;
+      }
+    }
     String text = fullText;
     if (font.width(fullText) > width - padding) {
       String ellipsis = "…";
@@ -102,7 +140,7 @@ final class FieldButton extends Button {
   private Tooltip clippedTooltip() {
     var font = net.minecraft.client.Minecraft.getInstance().font;
     String title = getMessage().getString();
-    boolean clipped = font.width(title) > width - (subtitle == null ? 8 : 16)
+    boolean clipped = font.width(title) > width - (navigation != null ? 30 : subtitle == null ? 8 : 16)
         || subtitle != null && font.width(subtitle) > width - 16;
     if (!clipped) return null;
     String text = subtitle == null ? title : title + "\n" + subtitle;

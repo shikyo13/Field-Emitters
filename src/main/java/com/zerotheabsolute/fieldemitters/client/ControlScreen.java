@@ -16,6 +16,7 @@ public final class ControlScreen extends FittedScreen
     implements com.zeromods.core.client.browser.StackDropScreen {
   private final EmitterEntity emitter;
   private final net.minecraft.world.item.ItemStack device;
+  private final net.minecraft.world.item.ItemStack tuner = FieldEmitters.TUNER.get().getDefaultInstance();
   private boolean tutorialPreview;
   private final Map<Control, AbstractWidget> tutorialControls = new EnumMap<>(Control.class);
 
@@ -74,6 +75,23 @@ public final class ControlScreen extends FittedScreen
     filterDirection = null;
     boolean configured = phase >= 2;
     switch (lesson) {
+      case "setup" -> {
+        enabled = configured;
+        emitter.enabled = configured;
+        emitter.powered = configured;
+        emitter.operationStatus = configured ? "field_running" : "field_switched_off";
+      }
+      case "rails" -> {
+        draft.railNormal = (configured ? Direction.Axis.Y : Direction.Axis.X).ordinal();
+        draft.railCentered = !configured;
+      }
+      case "towers" -> draft.dome = configured;
+      case "appearance" -> draft.pattern = configured ? 3 : 0;
+      case "formations" -> draft.formation = configured ? 4 : 0;
+      case "sound-master" -> draft.sounds = !configured;
+      case "sound-power" -> draft.powerSounds = !configured;
+      case "sound-impact" -> draft.impactSounds = !configured;
+      case "sound-style" -> draft.soundStyle = configured ? 1 : 0;
       case "blocking" -> draft.barrier.groups = configured ? 1 : 0;
       case "age" -> { draft.barrier.groups = 2; draft.barrier.age = configured
           ? com.zeromods.core.filter.EntitySelection.Age.ADULT.ordinal()
@@ -134,7 +152,7 @@ public final class ControlScreen extends FittedScreen
   private boolean inheritPending;
   private int syncTicks;
   private static final int SYNC_INTERVAL_TICKS = 20;
-  private static final int CONTENT_WIDTH = 404, NAV_WIDTH = 106;
+  private static final int CONTENT_WIDTH = 404, NAV_WIDTH = 123;
   // Reserve the largest filter layout so navigation never moves or rescales the frame.
   private static final int PANEL_HEIGHT =
       ScreenMetrics.PANEL_HEIGHT + ScreenMetrics.MENU_STEP + ScreenMetrics.COMPACT_ROW_HEIGHT;
@@ -183,7 +201,7 @@ public final class ControlScreen extends FittedScreen
       addRenderableWidget(
           new FieldButton(
               left - NAV_WIDTH + 8,
-              top + 44 + i * 27,
+              top + 44 + i * 26 + (i >= 4 ? 6 : 0),
               NAV_WIDTH - 16,
               23,
               Component.translatable(ControlTab.values()[i].translationKey()),
@@ -194,8 +212,15 @@ public final class ControlScreen extends FittedScreen
                 filterDirection = null;
                 rebuildWidgets();
               },
-              tab.ordinal() == index));
+              tab.ordinal() == index).navigation(ControlTab.values()[i]));
     }
+    addRenderableWidget(new FieldButton(
+        left - NAV_WIDTH + 8, top + PANEL_HEIGHT - 46, NAV_WIDTH - 16, 18,
+        com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.text("all"),
+        b -> {
+          applyPending();
+          minecraft.setScreen(new LessonIndex(this));
+        }, false));
     addRenderableWidget(
             new FieldButton(
                 left - NAV_WIDTH + 8,
@@ -207,15 +232,7 @@ public final class ControlScreen extends FittedScreen
                   applyPending();
                   com.zerotheabsolute.fieldemitters.client.tutorial.FieldTutorial.open(
                       this,
-                      switch (tab) {
-                        case OVERVIEW -> "setup";
-                        case BLOCKING -> "blocking";
-                        case SENSOR -> "sensor";
-                        case DAMAGE -> "damage";
-                        case APPEARANCE, SOUNDS -> "appearance";
-                        case CONNECTIONS -> "rails";
-                        case ACCESS -> "cards";
-                      });
+                      guideChapter());
                 },
                 false))
         .setTooltip(
@@ -261,6 +278,24 @@ public final class ControlScreen extends FittedScreen
   }
 
 
+  private String guideChapter() {
+    if (detailPage == DetailPage.DIRECTIONS) return "directions";
+    return switch (tab) {
+      case OVERVIEW -> emitter.isTower() ? "towers" : emitter.isRail() ? railChapter() : "setup";
+      case BLOCKING -> "blocking";
+      case SENSOR -> "sensor";
+      case DAMAGE -> "damage";
+      case APPEARANCE -> "appearance";
+      case SOUNDS -> "sounds";
+      case CONNECTIONS -> emitter.isTower() ? "towers" : emitter.isRail() ? railChapter() : "networks";
+      case ACCESS -> "cards";
+    };
+  }
+
+  private String railChapter() {
+    return emitter.getBlockState().getBlock() instanceof CornerRailBlock ? "corners" : "rails";
+  }
+
   private String patternLabel() {
     String key = switch (draft.pattern) {
       case 1 -> "smooth_glow";
@@ -272,7 +307,7 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void drawDevice(GuiGraphics g) {
-    int x = left + 12, y = top + 183;
+    int x = left + 12, y = top + 155;
     int accent = 0xFF000000 | color;
     g.fill(x, y, x + 380, y + 134, 0xFF182B3C);
     g.fill(x, y, x + 134, y + 134, 0xFF203547);
@@ -310,12 +345,18 @@ public final class ControlScreen extends FittedScreen
         : patternLabel();
     g.drawString(font, font.plainSubstrByWidth(extent, 220), label, y + 77, 0xCEE2EB, false);
     g.fill(label, y + 97, x + 367, y + 98, 0xFF345264);
-    g.drawString(font, font.plainSubstrByWidth(UiText.number(emitter.networkEnergy) + " / "
-        + UiText.number(emitter.networkCapacity) + " FE", 220), label, y + 110, 0x9EC0D3, false);
+    String values = UiText.number(emitter.networkEnergy) + " / " + UiText.number(emitter.networkCapacity);
+    String energy = UiText.text("screen.fieldemitters.control.stored_fe", values);
+    if (font.width(energy) > 220) energy = values + " FE";
+    g.drawString(font, font.plainSubstrByWidth(energy, 220), label, y + 107, 0xFFBDD7DF, false);
+    int filled = (int) (220 * Math.max(0, Math.min(1,
+        (double) emitter.networkEnergy / Math.max(1, emitter.networkCapacity))));
+    g.fill(label, y + 122, label + 220, y + 125, 0xFF345264);
+    g.fill(label, y + 122, label + filled, y + 125, 0xFF6BE0C1);
   }
 
   private void overviewControls() {
-    row += 56;
+    row += 42;
     button(
         Control.FIELD,
         UiText.text(
@@ -1421,8 +1462,10 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void button(Control control, String text, Runnable action) {
-    small(control, text, left + 12, row, ScreenMetrics.CONTENT_WIDTH, action);
-    row += ScreenMetrics.ROW_HEIGHT;
+    boolean spacious = tab == ControlTab.OVERVIEW || tab == ControlTab.SOUNDS;
+    small(control, text, left + 12, row, ScreenMetrics.CONTENT_WIDTH,
+        spacious ? 20 : ScreenMetrics.BUTTON_HEIGHT, action, false).setting();
+    row += spacious ? 23 : ScreenMetrics.ROW_HEIGHT;
   }
 
   private static boolean sensorSetting(Control control) {
@@ -1732,6 +1775,8 @@ public final class ControlScreen extends FittedScreen
     g.fill(left + 8, top + 40, left + 396, top + PANEL_HEIGHT - 28, 0xFF0E1926);
     g.fill(left + 8, top + PANEL_HEIGHT - 26, left + 396, top + PANEL_HEIGHT - 25, 0xFF354D63);
     g.fill(left - NAV_WIDTH, top, left + 404, top + 2, 0xFF000000 | color);
+    g.fill(left - NAV_WIDTH + 14, top + 149, left - 14, top + 150, 0xFF253D50);
+    g.renderItem(tuner, left - NAV_WIDTH + 12, top + 13);
     String scope =
         tab == ControlTab.ACCESS
             ? UiText.text(
@@ -1748,12 +1793,14 @@ public final class ControlScreen extends FittedScreen
         List.of(
             new Label(
                 UiText.text("screen.fieldemitters.control.controls"),
-                left - NAV_WIDTH + ScreenMetrics.CONTENT_INSET,
-                top + 26,
-                NAV_WIDTH - 2 * ScreenMetrics.CONTENT_INSET),
+                left - NAV_WIDTH + 34,
+                top + 17,
+                NAV_WIDTH - 39),
             new Label(
                 selectedLink < 0
-                    ? title.getString()
+                    ? device.getHoverName().getString() + "   /   "
+                        + Component.translatable(tab.translationKey()).getString()
+                        + "   ·   " + emitter.getBlockPos().toShortString()
                     : UiText.text(
                         "screen.fieldemitters.control.editing_one_field_block_detect_damage"),
                 left + ScreenMetrics.CONTENT_INSET,
@@ -1782,31 +1829,17 @@ public final class ControlScreen extends FittedScreen
         else if (emitter.powered && !SphereField.formed(emitter))
           status = UiText.text("screen.fieldemitters.control.projecting_field");
       }
-      g.drawString(
-          font,
-          font.plainSubstrByWidth(status, ScreenMetrics.CONTENT_WIDTH),
-          left + 12,
-          top + 44,
-          emitter.powered ? 0x77FFBD : 0xF2C879,
-          false);
-      g.drawString(
-          font,
-          UiText.text(
-              "screen.fieldemitters.control.energy_stored_fe_used_fe_t",
-              UiText.number(emitter.networkEnergy),
-              UiText.number(emitter.networkDemand)),
-          left + 12,
-          top + 56,
-          0xCAD6E5,
-          false);
-      int energyWidth = (int) (380 * Math.max(0, Math.min(1,
-          (double) emitter.networkEnergy / Math.max(1, emitter.networkCapacity))));
-      g.fill(left + 12, top + 93, left + 392, top + 96, 0xFF263F53);
-      g.fill(left + 12, top + 93, left + 12 + energyWidth, top + 96, 0xFF52E5FF);
-      for (int i = 19; i < 380; i += 19)
-        g.fill(left + 11 + i, top + 93, left + 12 + i, top + 96, 0xFF0E1926);
+      int stateColor = emitter.powered ? 0xFF77E2B6 : 0xFFFFCE8A;
+      g.fill(left + 12, top + 45, left + 392, top + 79, 0xFF172C3B);
+      g.fill(left + 12, top + 45, left + 15, top + 79, stateColor);
+      boolean hasDemand = "not_enough_energy_needs_fe_t".equals(emitter.operationStatus);
+      g.drawString(font, font.plainSubstrByWidth(status, 360), left + 23, top + (hasDemand ? 58 : 51), stateColor, false);
+      if (!hasDemand) {
+        String usage = UiText.text("screen.fieldemitters.control.demand_fe_t", UiText.number(emitter.networkDemand));
+        g.drawString(font, font.plainSubstrByWidth(usage, 360), left + 23, top + 65, 0xFFBDD7DF, false);
+      }
       EmitterEntity detector = emitter;
-      if (emitter.isRail()
+      if (!tutorialPreview && emitter.isRail()
           && emitter.getLevel().getBlockEntity(emitter.root) instanceof EmitterEntity source)
         detector = source;
       g.drawString(
@@ -1816,7 +1849,7 @@ public final class ControlScreen extends FittedScreen
               (emitter.isRail() ? UiText.text("screen.fieldemitters.control.rail_chain") : ""),
               detector.crossings),
           left + 12,
-          top + 68,
+          top + 297,
           0xCAD6E5,
           false);
       g.drawString(
@@ -1825,7 +1858,7 @@ public final class ControlScreen extends FittedScreen
               UiText.text("screen.fieldemitters.control.last_detected", detector.lastDetection),
               ScreenMetrics.CONTENT_WIDTH),
           left + 12,
-          top + 80,
+          top + 311,
           0xCAD6E5,
           false);
     }
