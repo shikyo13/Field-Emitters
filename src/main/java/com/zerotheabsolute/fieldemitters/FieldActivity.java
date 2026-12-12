@@ -93,7 +93,7 @@ public final class FieldActivity {
     if (changed && (now - sent >= 3 || now < sent)) {
       changed = false;
       sent = now;
-      e.sync();
+      e.activityChanged = true;
     }
   }
 

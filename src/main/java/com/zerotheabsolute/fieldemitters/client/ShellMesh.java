@@ -34,13 +34,15 @@ final class ShellMesh {
     ShellMesh last = CACHE.get(e);
     int radius = e.controls.sphereRadius;
     int columns = radius > 16 ? 112 : 88;
+    int detail=FieldVisuals.detail(e);
     if (!FieldRenderClock.preview(e)) {
       double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
           .distanceTo(SphereField.center(e));
       // Different entry and exit distances keep the rim stable while the viewer hovers nearby.
       if (distance > radius * (last != null && last.columns == 56 ? 4.5 : 5.5)) columns = 56;
+      else if (detail==2 && distance > radius * (last != null && last.columns==68 ? 2.9 : 3.4)) columns=68;
+      else if (detail==2 && radius>16 && distance > radius*(last!=null && last.columns==88?1.65:1.95)) columns=88;
     }
-    int detail=FieldVisuals.detail(e);
     if (detail==0) columns=Math.min(columns,48);
     if (detail==1) columns=Math.min(columns,72);
     if (last != null && last.terrain == terrain && last.radius == radius

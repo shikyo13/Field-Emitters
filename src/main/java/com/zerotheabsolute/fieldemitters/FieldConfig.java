@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class FieldConfig {
   public static final ModConfigSpec SPEC;
   public static final ModConfigSpec CLIENT_SPEC;
-  public static final ModConfigSpec.IntValue VISUAL_QUALITY, DETAIL, WEATHER_BUDGET;
+  public static final ModConfigSpec.IntValue VISUAL_QUALITY, DETAIL, WEATHER_BUDGET, HARDWARE_FINISH;
   public static final ModConfigSpec.BooleanValue REFRACTION, MOVING_PARTS, QUIET_CROSSINGS;
   public static final ModConfigSpec.BooleanValue SHOW_GUIDES;
   public static final ModConfigSpec.IntValue ENERGY_PER_CELL;
@@ -61,6 +61,8 @@ public final class FieldConfig {
     DETAIL = client.comment("Custom material detail.").defineInRange("detail", 3, 0, 3);
     WEATHER_BUDGET = client.comment("Maximum nearby weather accents per frame in Custom mode.")
         .defineInRange("weatherBudget", 240, 0, 1000);
+    HARDWARE_FINISH = client.comment("Default for inventory models and hardware with no individual finish.")
+        .defineInRange("hardwareFinish", 0, 0, 6);
     REFRACTION = client.define("refraction", true);
     MOVING_PARTS = client.define("movingParts", true);
     QUIET_CROSSINGS = client.define("quietCrossings", false);
