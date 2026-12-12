@@ -28,7 +28,7 @@ final class RailBeamGeometry {
         normal, true, link.inward(), true, link.width(), link.acrossSign());
   }
 
-  static Surface surface(EmitterEntity emitter, EmitterEntity.Link link, float time) {
+  static Surface surface(EmitterEntity emitter, EmitterEntity.Link link, double time) {
     var port = Direction.getNearest(link.dx(), link.dy(), link.dz());
     var across = Vec3.atLowerCornerOf(link.across().getNormal());
     var source = emitter.getBlockPos();
@@ -47,7 +47,7 @@ final class RailBeamGeometry {
   }
 
   private static RailHardwareRenderer.Aperture aperture(EmitterEntity source, BlockPos pos,
-      Direction port, Vec3 across, float time) {
+      Direction port, Vec3 across, double time) {
     var emitter = endpoint(source, pos);
     if (emitter == null || !emitter.isRail()) return null;
     var aperture = RailHardwareRenderer.aperture(emitter, port, across, time);

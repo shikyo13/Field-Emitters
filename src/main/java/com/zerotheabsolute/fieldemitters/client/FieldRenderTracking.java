@@ -56,12 +56,14 @@ public final class FieldRenderTracking {
       pose.popPose();
     }
     buffers.endBatch();
+    FieldEffects.drawFields(buffers);
   }
 
   public static void loaded(LevelChunk chunk) {
     var mc = Minecraft.getInstance();
     if (trackedLevel != chunk.getLevel()) {
       TRACKED.clear(); DRAWN.clear(); REGISTERED.clear();
+      RailHardwareRenderer.clear();
       trackedLevel = chunk.getLevel();
     }
     var entities = emitters(chunk);

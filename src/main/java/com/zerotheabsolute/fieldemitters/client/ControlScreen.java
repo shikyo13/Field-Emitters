@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 public final class ControlScreen extends FittedScreen
     implements com.zeromods.core.client.browser.StackDropScreen {
   private final EmitterEntity emitter;
+  private final net.minecraft.world.item.ItemStack device;
   private boolean tutorialPreview;
   private final Map<Control, AbstractWidget> tutorialControls = new EnumMap<>(Control.class);
 
@@ -146,6 +147,7 @@ public final class ControlScreen extends FittedScreen
                 e.getBlockPos().toShortString(),
                 FieldEmitters.version())));
     emitter = e;
+    device = e.getBlockState().getBlock().asItem().getDefaultInstance();
     draft = ControlSettings.load(e.controls.save());
     color = e.color;
     enabled = e.enabled;
@@ -256,6 +258,59 @@ public final class ControlScreen extends FittedScreen
                 Component.literal(
                     UiText.text(
                         "screen.fieldemitters.control.close_this_menu_valid_changes_have_already_been"))));
+  }
+
+  private String patternLabel() {
+    String key = switch (draft.pattern) {
+      case 1 -> "smooth_glow";
+      case 2 -> "drifting_pixels";
+      case 3 -> "plasma";
+      default -> "hex_lattice";
+    };
+    return UiText.text("screen.fieldemitters.control.pattern", UiText.text("screen.fieldemitters.control." + key));
+  }
+
+  private void drawDevice(GuiGraphics g) {
+    int x = left + 12, y = top + 183;
+    int accent = 0xFF000000 | color;
+    g.fill(x, y, x + 380, y + 134, 0xFF182B3C);
+    g.fill(x, y, x + 134, y + 134, 0xFF203547);
+    for (int i = 7; i < 134; i += 12) {
+      g.fill(x + i, y, x + i + 1, y + 134, 0xFF263F52);
+      g.fill(x, y + i, x + 134, y + i + 1, 0xFF263F52);
+    }
+    for (int dx : new int[] {0, 132}) for (int dy : new int[] {0, 132}) {
+      int u = x + dx, v = y + dy;
+      g.fill(u - (dx == 0 ? 0 : 8), v, u + (dx == 0 ? 10 : 2), v + 2, 0xFF9FBBC8);
+      g.fill(u, v - (dy == 0 ? 0 : 8), u + 2, v + (dy == 0 ? 10 : 2), 0xFF9FBBC8);
+    }
+    g.pose().pushPose();
+    g.pose().translate(x + 11, y + 11, 0);
+    // Enlarge the portrait in screen space without distorting its lighting or GUI depth.
+    g.pose().last().pose().scale(7, 7, 1);
+    g.renderItem(device, 0, 0);
+    g.pose().popPose();
+
+    int label = x + 147;
+    g.drawString(font, font.plainSubstrByWidth(device.getHoverName().getString(), 218),
+        label, y + 13, 0xE7F9FF, false);
+    g.fill(label, y + 29, x + 367, y + 30, 0xFF345264);
+    g.fill(label, y + 40, label + 10, y + 50, accent);
+    String hex = Integer.toHexString(0x1000000 | color & 0xFFFFFF).substring(1).toUpperCase(Locale.ROOT);
+    g.drawString(font, font.plainSubstrByWidth(UiText.text("message.fieldemitters.tuneritem.field_color", hex), 202),
+        label + 16, y + 41, 0xCEE2EB, false);
+    String formation = emitter.isTower()
+        ? UiText.text("screen.fieldemitters.control.projection", UiText.formation(draft.projection))
+        : UiText.text("screen.fieldemitters.control.formation", UiText.formation(draft.formation));
+    g.drawString(font, font.plainSubstrByWidth(formation, 220), label, y + 59, 0xCEE2EB, false);
+    String extent = emitter.isTower()
+        ? UiText.text("screen.fieldemitters.control.radius_blocks", draft.sphereRadius)
+        : emitter.isRail() ? UiText.text("screen.fieldemitters.control.field_shape", planeName())
+        : patternLabel();
+    g.drawString(font, font.plainSubstrByWidth(extent, 220), label, y + 77, 0xCEE2EB, false);
+    g.fill(label, y + 97, x + 367, y + 98, 0xFF345264);
+    g.drawString(font, font.plainSubstrByWidth(UiText.number(emitter.networkEnergy) + " / "
+        + UiText.number(emitter.networkCapacity) + " FE", 220), label, y + 110, 0x9EC0D3, false);
   }
 
   private void overviewControls() {
@@ -786,15 +841,7 @@ public final class ControlScreen extends FittedScreen
     row += ScreenMetrics.COLUMN_GAP;
     button(
         Control.PATTERN,
-        UiText.text(
-            "screen.fieldemitters.control.pattern",
-            new String[] {
-                  UiText.text("screen.fieldemitters.control.hex_lattice"),
-                  UiText.text("screen.fieldemitters.control.smooth_glow"),
-                  UiText.text("screen.fieldemitters.control.drifting_pixels"),
-                  UiText.text("screen.fieldemitters.control.plasma")
-                }
-                [draft.pattern]),
+        patternLabel(),
         () -> {
           draft.pattern = (draft.pattern + 1) % 4;
           redraw();
@@ -1722,6 +1769,7 @@ public final class ControlScreen extends FittedScreen
           heading.y == top + 7 ? 0xDBF8FF : 0x92A9BE,
           false);
     if (tab == ControlTab.OVERVIEW) {
+      drawDevice(g);
       String status =
           UiText.text(
               "screen.fieldemitters.control." + emitter.operationStatus, emitter.networkDemand);
@@ -1750,9 +1798,12 @@ public final class ControlScreen extends FittedScreen
           top + 56,
           0xCAD6E5,
           false);
-      int energyWidth = (int) (380L * emitter.networkEnergy / Math.max(1, emitter.networkCapacity));
+      int energyWidth = (int) (380 * Math.max(0, Math.min(1,
+          (double) emitter.networkEnergy / Math.max(1, emitter.networkCapacity))));
       g.fill(left + 12, top + 93, left + 392, top + 96, 0xFF263F53);
       g.fill(left + 12, top + 93, left + 12 + energyWidth, top + 96, 0xFF52E5FF);
+      for (int i = 19; i < 380; i += 19)
+        g.fill(left + 11 + i, top + 93, left + 12 + i, top + 96, 0xFF0E1926);
       EmitterEntity detector = emitter;
       if (emitter.isRail()
           && emitter.getLevel().getBlockEntity(emitter.root) instanceof EmitterEntity source)

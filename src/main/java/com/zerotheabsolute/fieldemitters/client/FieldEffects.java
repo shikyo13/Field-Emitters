@@ -30,8 +30,6 @@ public final class FieldEffects {
 
   private FieldEffects() {}
 
-  static boolean drawing() { return drawing; }
-
   static boolean defer(EmitterEntity emitter, PoseStack pose,
       BiConsumer<PoseStack, MultiBufferSource> draw) {
     if (drawing) return false;
@@ -39,10 +37,29 @@ public final class FieldEffects {
     var copy = new PoseStack();
     copy.last().pose().set(pose.last().pose());
     copy.last().normal().set(pose.last().normal());
+    if (!ShaderPackCompat.active()) {
+      PENDING.put(emitter, buffers -> draw.accept(copy, buffers));
+      return true;
+    }
     float light = sceneLight(emitter);
     PENDING.put(emitter, buffers -> draw.accept(copy, type -> type == FieldRenderType.ENERGY
         ? new Exposed(buffers.getBuffer(type), light) : buffers.getBuffer(type)));
     return true;
+  }
+
+  /** Flush after all opaque hardware, including emitters rendered outside their own section. */
+  static void drawFields(MultiBufferSource.BufferSource buffers) {
+    if (PENDING.isEmpty() || ShaderPackCompat.active()) return;
+    drawing = true;
+    try {
+      PENDING.forEach((emitter, draw) -> {
+        if (!emitter.isRemoved()) draw.accept(buffers);
+      });
+      buffers.endBatch();
+    } finally {
+      drawing = false;
+      PENDING.clear();
+    }
   }
 
   /** Brightest light around the hardware, with moonlit sky counted as dark. */

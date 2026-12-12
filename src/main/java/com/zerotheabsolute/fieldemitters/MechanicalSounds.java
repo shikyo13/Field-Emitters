@@ -23,9 +23,8 @@ public final class MechanicalSounds {
     for (var sound : SOUNDS)
       net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT, sound.getLocation(), sound);
   }
-  public static void moved(EmitterEntity emitter) {
-    var location = FieldSpace.at(emitter).world(net.minecraft.world.phys.Vec3.atCenterOf(emitter.getBlockPos()));
-    emitter.getLevel().playLocalSound(location.x, location.y, location.z, RAIL_MOVE.get(), SoundSource.BLOCKS, .35f, 1f, false);
+  public static net.minecraft.world.phys.Vec3 location(EmitterEntity emitter) {
+    return FieldSpace.at(emitter).world(net.minecraft.world.phys.Vec3.atCenterOf(emitter.getBlockPos()));
   }
   public static void placed(EmitterEntity emitter) {
     if (!(emitter.getLevel() instanceof ServerLevel level) || !emitter.controls.sounds) return;

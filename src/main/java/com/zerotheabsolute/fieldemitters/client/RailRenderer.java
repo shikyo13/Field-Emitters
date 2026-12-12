@@ -18,7 +18,7 @@ public final class RailRenderer {
   public static void render(
       EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
     if (!e.controls.visible) return;
-    float age = FieldRenderClock.time(e, partial) - e.transition;
+    float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
     float reveal = RailActivation.progress(e, FieldRenderClock.time(e, partial));
     var v = buffers.getBuffer(FieldRenderType.ENERGY);
     for (var link : e.links) {
@@ -89,7 +89,7 @@ public final class RailRenderer {
             e.color,
             .75f * FieldPattern.progress(e, age));
       // The same world-space lattice and clock are used by every coplanar strip.
-      float time = e.controls.animation ? FieldRenderClock.time(e, partial) : 0;
+      float time = e.controls.animation ? FieldRenderClock.phase(e, partial) : 0;
       var origin = materialOrigin(e, l, surface);
       var uAxis = l.normal() == Direction.Axis.X ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
       var vAxis = l.normal() == Direction.Axis.Y ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0);
@@ -228,7 +228,7 @@ public final class RailRenderer {
     var result = new java.util.ArrayList<com.zeromods.core.animation.ImpactWaves.Wave>();
     var along = new Vec3(link.dx(), link.dy(), link.dz());
     for (var wave : e.impactWaves) {
-      float age = FieldRenderClock.time(e, partial) - wave.time();
+      float age = (float) (FieldRenderClock.time(e, partial) - wave.time());
       if (age < 0 || age >= 32) continue;
       var point = wave.position().subtract(Vec3.atLowerCornerOf(e.getBlockPos()));
       float x = FIELD_START + (float)point.subtract(surface.near()).dot(along);
