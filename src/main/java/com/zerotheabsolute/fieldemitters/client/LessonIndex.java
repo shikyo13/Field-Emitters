@@ -8,7 +8,8 @@ import net.minecraft.network.chat.Component;
 
 /** The four sections follow the same chapter order as the lesson player. */
 final class LessonIndex extends FittedScreen {
-  private static final int WIDTH = 516, HEIGHT = 380, COLUMNS = 2, ROWS = 5;
+  private static final int WIDTH = 516, HEIGHT = 390, COLUMNS = 2;
+  private static final int[] START = {0, 5, 11, 16};
   private static final String[] TITLES = {"build", "rules", "manage", "extras"};
   private final Screen parent;
   private int left, top;
@@ -23,7 +24,7 @@ final class LessonIndex extends FittedScreen {
   @Override public void renderBackground(GuiGraphics graphics) {}
 
   private int column(int group) { return left + 12 + group % COLUMNS * 250; }
-  private int row(int group) { return top + 32 + group / COLUMNS * 134; }
+  private int row(int group) { return top + 32 + group / COLUMNS * 144; }
 
   @Override protected void init() {
     fit(WIDTH, HEIGHT);
@@ -31,8 +32,9 @@ final class LessonIndex extends FittedScreen {
     top = (height - HEIGHT) / 2;
     for (int i = 0; i < FieldTutorial.CHAPTERS.size(); i++) {
       String id = FieldTutorial.CHAPTERS.get(i);
-      int group = Math.min(i / ROWS, TITLES.length - 1);
-      addRenderableWidget(new FieldButton(column(group), row(group) + 16 + (i - group * ROWS) * 22,
+      int group = 0;
+      while (group + 1 < START.length && i >= START[group + 1]) group++;
+      addRenderableWidget(new FieldButton(column(group), row(group) + 16 + (i - START[group]) * 21,
           242, 20, FieldTutorial.text(id + ".title"), b -> FieldTutorial.open(this, id), false)
           .withTooltip(FieldTutorial.text(id + ".step1").getString()));
     }

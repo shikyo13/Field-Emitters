@@ -68,11 +68,13 @@ final class AppearanceScreen extends FittedScreen {
     super(Component.literal(text("title")));
     this.parent=parent;
     this.emitter=emitter;
+    revision=new RuleDraft(settings,color,false);
     s=ControlSettings.load(settings.save());
     this.color=color;
     s.visible=true;
     preview=new AppearancePreview(emitter,s);
     name=library.name(0);
+    current=capture();
   }
 
   static String text(String key) { return UiText.text("screen.fieldemitters.studio."+key); }
@@ -80,7 +82,67 @@ final class AppearanceScreen extends FittedScreen {
   private static String choice(String key,boolean value) { return text(key)+"   "+common(value?"on":"off"); }
   private static String pair(String key,String value) { return text(key)+"   /   "+value; }
   private String pattern() { return common(ControlSettings.PATTERNS.get(s.pattern)); }
-  private void refresh() { clearWidgets(); init(); }
+  private record View(net.minecraft.nbt.CompoundTag controls,int color,int quality,int detail,
+      int budget,int finish,boolean glass,boolean parts,boolean quiet) {}
+  private final java.util.ArrayDeque<View> past=new java.util.ArrayDeque<>(),future=new java.util.ArrayDeque<>();
+  private final RuleDraft revision;
+  private View current;
+  private boolean deleting,advance;
+
+  private View capture() {
+    return new View(s.save(),color,quality,detail,budget,defaultFinish,glass,parts,quiet);
+  }
+
+  private void refresh() {
+    View next=capture();
+    if(!current.equals(next)) {
+      past.push(current);
+      if(past.size()>24)past.removeLast();
+      current=next;
+      future.clear();
+      advance=false;
+    }
+    clearWidgets();init();
+  }
+
+  private void history(boolean back) {
+    var entries=back?past:future;
+    if(entries.isEmpty())return;
+    (back?future:past).push(current);
+    current=entries.pop();
+    s.copyFrom(ControlSettings.load(current.controls));
+    color=current.color;quality=current.quality;detail=current.detail;budget=current.budget;
+    defaultFinish=current.finish;glass=current.glass;parts=current.parts;quiet=current.quiet;
+    refresh();
+  }
+
+  private void resetSection() {
+    var defaults=new ControlSettings();
+    switch(tab) {
+      case 0 -> {
+        s.pattern=defaults.pattern;s.palette=defaults.palette;s.intensity=defaults.intensity;
+        s.animation=defaults.animation;s.formation=defaults.formation;s.projection=defaults.projection;
+        color=0x52E5FF;s.customAccent=false;s.particleColor=defaults.particleColor;
+      }
+      case 1 -> {s.finish=0;defaultFinish=0;}
+      case 2 -> {
+        s.weather=s.environment=s.approach=s.flow=s.passageSound=s.shelter=false;
+        s.passage=s.footsteps=true;
+        if(emitter.isTower()){s.dome=true;s.sphereRadius=defaults.sphereRadius;}
+      }
+      case 4 -> {quality=2;detail=3;budget=240;glass=parts=true;quiet=false;}
+    }
+    refresh();
+  }
+
+  private void removeStyle() {
+    if(!deleting){deleting=true;replace=false;refresh();return;}
+    try {
+      library.remove(slot);name="";notice=SetupScreen.text("removed");
+    } catch(java.io.IOException ex) {notice=text("error");}
+    deleting=false;refresh();
+  }
+
   private FieldButton button(int x,int y,int w,int h,String label,boolean current,Runnable action) {
     return addRenderableWidget(new FieldButton(left+x,top+y,w,h,Component.literal(label),
         b -> { notice=""; action.run(); },current));
@@ -95,10 +157,19 @@ final class AppearanceScreen extends FittedScreen {
     fit(W,H);
     left=(width-W)/2;
     top=(height-H)/2;
+    button(225,8,64,20,SetupScreen.text("undo"),false,()->history(true)).active=!past.isEmpty();
+    button(293,8,64,20,SetupScreen.text("redo"),false,()->history(false)).active=!future.isEmpty();
+    if(tab==3)button(361,8,96,20,SetupScreen.text(deleting?"confirm":"delete"),deleting,this::removeStyle)
+        .active=library.used(slot);
+    else button(361,8,96,20,SetupScreen.text("resetSection"),false,this::resetSection);
+    button(461,8,97,20,advance?SetupScreen.text("confirm"):SetupScreen.text("advanced"),advance,()->{
+      if(!past.isEmpty()&&!advance){advance=true;notice=SetupScreen.text("applyFirst");refresh();return;}
+      if(advance) apply();else parent.returnTo(ControlTab.APPEARANCE);
+    }).withTooltip(SetupScreen.text("advancedHelp"));
     for(int i=0;i<TABS.length;i++) {
       int id=i;
       button(12+110*i,36,106,22,text(TABS[i]),tab==id,()->{
-        stopSample();tab=id;replace=false;preview.hardware=tab==1;preview.compact=false;refresh();
+        stopSample();tab=id;replace=deleting=advance=false;preview.hardware=tab==1;preview.compact=false;refresh();
       });
     }
     button(12,256,85,20,text("replay"),false,()->{preview.replay();audition(false);refresh();});
@@ -183,7 +254,7 @@ final class AppearanceScreen extends FittedScreen {
       int n=i;
       String value=library.name(i);
       setting(i,(i+1)+"   /   "+(value.isBlank()?text("empty"):value),i==slot,()->{
-        slot=n;name=library.name(n);replace=false;
+        slot=n;name=library.name(n);replace=deleting=false;
       });
     }
     var field=addRenderableWidget(new FieldEditBox(font,left+R+1,top+226,PANEL-2,20,Component.literal(text("name"))));
@@ -225,6 +296,16 @@ final class AppearanceScreen extends FittedScreen {
 
   private void apply() {
     if (!parent.canConfigure()) { minecraft.setScreen(null); return; }
+    revision.change(()->{
+      AppearanceLibrary.copy(s,revision.s);
+      revision.s.shelter=s.shelter;
+      if(emitter.isTower()){revision.s.sphereRadius=s.sphereRadius;revision.s.dome=s.dome;}
+      revision.color=color;
+    });
+    if(revision.modified!=0) {
+      var error=parent.acceptSetup(revision,null);
+      if(!error.isEmpty()){notice=error;return;}
+    }
     if (quality!=FieldVisuals.quality() || detail!=FieldConfig.DETAIL.get() || budget!=FieldConfig.WEATHER_BUDGET.get()
         || defaultFinish!=FieldVisuals.finish() || glass!=FieldConfig.REFRACTION.get()
         || parts!=FieldConfig.MOVING_PARTS.get() || quiet!=FieldConfig.QUIET_CROSSINGS.get()) {
@@ -237,11 +318,10 @@ final class AppearanceScreen extends FittedScreen {
       FieldConfig.QUIET_CROSSINGS.set(quiet);
       FieldConfig.VISUAL_QUALITY.save();
     }
-    minecraft.setScreen(parent);
-    parent.acceptAppearance(s,color);
+    parent.returnTo(advance?ControlTab.APPEARANCE:ControlTab.OVERVIEW);
   }
 
-  @Override public void onClose() { minecraft.setScreen(parent); }
+  @Override public void onClose() { parent.returnTo(ControlTab.OVERVIEW); }
   @Override public boolean isPauseScreen() { return false; }
   @Override public void tick() { if(!parent.canConfigure()) minecraft.setScreen(null); }
   @Override public void renderBackground(GuiGraphics g) {}
@@ -281,9 +361,7 @@ final class AppearanceScreen extends FittedScreen {
     g.fill(left+285,top+65,left+286,top+327,0xFF2E4255);
     String value=preview.hardware?pair("finish",text("finish"+s.finish))
         :UiText.text("screen.fieldemitters.control.pattern",pattern());
-    label(g,text("title")+"   /   "+value,13,15,345,0xFFF1FAFF);
-    String info=tab==4?text("local"):emitter.getBlockPos().toShortString();
-    g.drawString(font,info,left+W-font.width(info)-16,top+15,0xFF9DBACB,false);
+    label(g,tab==4?text("local"):value,13,14,207,0xFFF1FAFF);
     fitScissor(g,left+12,top+69,left+278,top+250);
     int appliedFinish=s.finish;
     int oldDetail=FieldRenderClock.previewDetail, oldLimit=FieldRenderClock.previewWeather;
