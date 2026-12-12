@@ -14,8 +14,8 @@ public final class FieldClient implements net.fabricmc.api.ClientModInitializer 
     net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(
         (level, chunk) -> FieldRenderTracking.unloaded(chunk));
     net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback.EVENT.register(context ->
-        context.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("zeromodscore", "energy_surface"), com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY,
-            com.zeromods.core.client.EnergyRenderTypes::surfaceShader));
+        context.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("fieldemitters", "membrane"), com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY,
+            FieldMaterial::register));
     com.zerotheabsolute.fieldemitters.network.NativeNetwork.initClient();
     renderers(); blockColors(); itemColors();
     hardwareModels();
