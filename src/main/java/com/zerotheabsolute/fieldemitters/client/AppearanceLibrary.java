@@ -56,6 +56,11 @@ final class AppearanceLibrary {
     return color&0xFFFFFF;
   }
 
+  void remove(int slot) throws IOException {
+    Files.deleteIfExists(path(slot));
+    slots[slot]=null;
+  }
+
   void save(int slot,String name,int color,ControlSettings s) throws IOException {
     var tag=s.save();
     var data=new JsonObject();

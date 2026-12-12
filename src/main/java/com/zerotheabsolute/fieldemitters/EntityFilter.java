@@ -149,29 +149,45 @@ public final class EntityFilter {
 
   public boolean matches(Entity entity, UUID owner) {
     if (entity == null) return false;
-    if (categoryLists)
-      return exceptions.matches(selection(), new com.zeromods.core.neoforge.MinecraftEntitySubject(entity),
-          owner, FieldTargets.MATCHER);
-    if (entity instanceof net.minecraft.world.entity.player.Player && playerMode != 0) {
-      if (entity.isSpectator() || exemptOwner && entity.getUUID().equals(owner)) return false;
-      return com.zeromods.core.filter.PlayerListMode.values()[Math.max(0, Math.min(2, playerMode))]
-          .matches(
-              playerList.containsKey(entity.getUUID())
-                  || BadgeAccess.matches(
-                      (net.minecraft.world.entity.player.Player) entity, owner, accessGroups));
-    }
     var subject = new com.zeromods.core.neoforge.MinecraftEntitySubject(entity);
-    boolean mob =
-        entity instanceof LivingEntity
-            && !(entity instanceof net.minecraft.world.entity.player.Player);
-    boolean item = entity instanceof net.minecraft.world.entity.item.ItemEntity;
+    if (categoryLists) return exceptions.matches(selection(), subject, owner, FieldTargets.MATCHER);
+    if (entity instanceof net.minecraft.world.entity.player.Player player && playerMode != 0) {
+      if (player.isSpectator() || exemptOwner && player.getUUID().equals(owner)) return false;
+      return playerSelected(playerList.containsKey(player.getUUID())
+          || BadgeAccess.matches(player, owner, accessGroups));
+    }
+    return matchesTypes(subject, owner,
+        entity instanceof LivingEntity && !(entity instanceof net.minecraft.world.entity.player.Player),
+        entity instanceof net.minecraft.world.entity.item.ItemEntity);
+  }
+
+  private boolean playerSelected(boolean listed) {
+    return com.zeromods.core.filter.PlayerListMode.values()[Math.max(0, Math.min(2, playerMode))]
+        .matches(listed);
+  }
+
+  /** Evaluate a read-only example with the same exclusions, categories and legacy list modes. */
+  public boolean matchesExample(com.zeromods.core.filter.EntitySelection.Subject subject, UUID owner,
+      com.zeromods.core.filter.TargetMatcher matcher, String cardGroup) {
+    if (categoryLists) return exceptions.matches(selection(), subject, owner, matcher);
+    boolean player = subject.category() == EntityCategories.PLAYER;
+    if (player && playerMode != 0) {
+      if (subject.spectator() || exemptOwner && subject.identity().equals(owner)) return false;
+      return playerSelected(playerList.containsKey(subject.identity()) || accessGroups.contains(cardGroup));
+    }
+    return matchesTypes(subject, owner, !player && subject.living(),
+        subject.category() == EntityCategories.ITEM);
+  }
+
+  private boolean matchesTypes(com.zeromods.core.filter.EntitySelection.Subject subject, UUID owner,
+      boolean mob, boolean item) {
     int mode = mob ? mobMode : item ? itemMode : 0;
     if (mode != 0) {
-      if (entity.isSpectator() || exemptOwner && entity.getUUID().equals(owner)) return false;
+      if (subject.spectator() || exemptOwner && subject.identity().equals(owner)) return false;
       boolean details =
           !mob
               || (age == 0 || subject.baby() == (age == 1))
-                  && (identity.isEmpty() || entity.getUUID().toString().equalsIgnoreCase(identity))
+                  && (identity.isEmpty() || subject.identity().toString().equalsIgnoreCase(identity))
                   && (entityTag.isEmpty() || subject.scoreboardTag(entityTag));
       return com.zeromods.core.filter.TypeList.matches(
           mode, mob ? mobList : itemList, mob ? subject::entityType : subject::itemType, details);
@@ -186,7 +202,7 @@ public final class EntityFilter {
             entityTag,
             entityType,
             itemType);
-    return selection.matches(new com.zeromods.core.neoforge.MinecraftEntitySubject(entity), owner);
+    return selection.matches(subject, owner);
   }
 
   /** The category selection and entity details, without inversion or lists. */
