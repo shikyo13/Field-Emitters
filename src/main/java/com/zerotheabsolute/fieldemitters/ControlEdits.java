@@ -128,7 +128,7 @@ public final class ControlEdits {
             emitter.transition = level.getGameTime();
           emitter.controls = ControlSettings.load(validated.save()).foldLegacyWrites();
           emitter.color = merged.getInt("Color");
-          emitter.enabled = merged.getBoolean("Enabled");
+          FieldNetwork.setEnabled(emitter, merged.getBoolean("Enabled"));
           emitter.mask = emitter.controls.barrier.groups;
           emitter.adoptPending = false;
           emitter.passages.clear();

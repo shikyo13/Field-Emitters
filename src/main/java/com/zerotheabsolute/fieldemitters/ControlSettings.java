@@ -49,7 +49,6 @@ public final class ControlSettings {
   public boolean passage = true;
   public boolean footsteps = true;
   public boolean approach = false;
-  public boolean flow = false;
   public boolean shelter = false;
   public boolean passageSound = false;
   public int pattern = 0, formation = 0, particleColor = 0xFF55DD;
@@ -213,7 +212,6 @@ public final class ControlSettings {
     t.putBoolean("Passage", passage);
     t.putBoolean("Footsteps", footsteps);
     t.putBoolean("Approach", approach);
-    t.putBoolean("Flow", flow);
     t.putBoolean("Shelter", shelter);
     t.putBoolean("PassageSound", passageSound);
     t.putInt("Formation", formation);
@@ -271,7 +269,6 @@ public final class ControlSettings {
     passage = source.passage;
     footsteps = source.footsteps;
     approach = source.approach;
-    flow = source.flow;
     shelter = source.shelter;
     passageSound = source.passageSound;
     formation = source.formation;
@@ -349,7 +346,6 @@ public final class ControlSettings {
     if (t.contains("Passage")) s.passage = t.getBoolean("Passage");
     if (t.contains("Footsteps")) s.footsteps = t.getBoolean("Footsteps");
     if (t.contains("Approach")) s.approach = t.getBoolean("Approach");
-    if (t.contains("Flow")) s.flow = t.getBoolean("Flow");
     if (t.contains("Shelter")) s.shelter = t.getBoolean("Shelter");
     if (t.contains("PassageSound")) s.passageSound = t.getBoolean("PassageSound");
     s.formation =
