@@ -7,7 +7,11 @@
   },
   "minVersion": "0.8",
   "mixins": [
-    "PhasingCollisionMixin"
+    "PhasingCollisionMixin",
+    "FieldRainMixin"
   ],
-  "refmap": "fieldemitters.refmap.json"
+  "refmap": "fieldemitters.refmap.json",
+  "client": [
+    "WeatherRendererMixin"
+  ]
 }

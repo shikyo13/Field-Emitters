@@ -97,7 +97,7 @@ public final class FieldBlock extends BaseEntityBlock implements LiquidBlockCont
     return FieldAutomation.passage(e, entity, movement, blockedByRules(e, settings, entity, movement, inward));
   }
 
-  private static boolean blockedByRules(EmitterEntity e, ControlSettings settings, Entity entity,
+  static boolean blockedByRules(EmitterEntity e, ControlSettings settings, Entity entity,
       Direction movement, Direction inward) {
     if (!entity.isVehicle() && !entity.isPassenger())
       return stops(e, settings, entity, movement, inward);

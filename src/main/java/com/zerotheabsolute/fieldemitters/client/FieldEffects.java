@@ -51,23 +51,6 @@ public final class FieldEffects {
     return true;
   }
 
-  /** Flush after all opaque hardware, including emitters rendered outside their own section. */
-  static void drawFields(MultiBufferSource.BufferSource buffers) {
-    if (PENDING.isEmpty() || ShaderPackCompat.active()) return;
-    drawing = true;
-    try {
-      FieldOptics.prepare(FieldMaterial.shader, PENDING.keySet());
-      PENDING.forEach((emitter, draw) -> {
-        if (!emitter.isRemoved()) draw.accept(buffers);
-      });
-      buffers.endBatch();
-    } finally {
-      FieldOptics.reset(FieldMaterial.shader);
-      drawing = false;
-      PENDING.clear();
-    }
-  }
-
   /** Brightest light around the hardware, with moonlit sky counted as dark. */
   private static float sceneLight(EmitterEntity emitter) {
     if (!(emitter.getLevel() instanceof ClientLevel level)) return 1;
@@ -126,6 +109,7 @@ public final class FieldEffects {
     if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)
       FieldRenderTracking.renderMissing(event.getPoseStack(), event.getPartialTick(),
           event.getCamera().getPosition(), event.getFrustum());
+    // Water is translucent and would otherwise overwrite a field between it and the camera.
     if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || PENDING.isEmpty()) return;
     drawing = true;
     var modelView = RenderSystem.getModelViewStack();

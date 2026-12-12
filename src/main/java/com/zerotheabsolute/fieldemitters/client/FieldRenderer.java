@@ -154,6 +154,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     float progress = FieldPattern.progress(e, age);
     if (progress <= 0) return;
     for (var link : e.links) {
+      if (progress>=1) FieldWeather.plane(e,link,v,m,partial,1);
       float extent = e.controls.formation != 0 ? link.length()
           : e.powered ? Math.min(link.length(), age / 2) : link.length() * FieldShutdown.remaining(age);
       if (extent <= .5f) continue;
@@ -185,6 +186,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
             : null;
 
         if (material != null) {
+          material.plane(link.normal());
           FieldMaterial.sheet(left, right, floor + originY, top + originY, progress, e, waves,
               frame, false, (u, h, alpha, hit, front) -> {
                 float distance = (u - originU) * direction;

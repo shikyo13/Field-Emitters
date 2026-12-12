@@ -10,7 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class EmitterEntity extends BlockEntity {
   public static java.util.function.Consumer<EmitterEntity> clientUpdated = e -> {};
   public final Map<UUID, Passage> spherePassages = new HashMap<>();
+  boolean registeredShelter;
   public boolean spherePresent;
+  public final FieldActivity activity = new FieldActivity();
   public boolean enclosed;
 
   public boolean isTower() {
@@ -254,6 +256,7 @@ public final class EmitterEntity extends BlockEntity {
   }
 
   public void sync() {
+    FieldShelter.update(this);
     if (level != null && !level.isClientSide && isRail()) {
       if (lastRailNormal >= 0 && (lastRailNormal != controls.railNormal || lastRailCentered != controls.railCentered))
         railMotionAt = level.getGameTime();
@@ -377,6 +380,7 @@ public final class EmitterEntity extends BlockEntity {
         new net.minecraft.world.phys.Vec3(
             t.getDouble("ImpactX"), t.getDouble("ImpactY"), t.getDouble("ImpactZ"));
     FieldImpacts.load(this, t);
+    activity.read(t);
     int[] rootOffset = t.getIntArray("RootOffset");
     root =
         rootOffset.length == 3
@@ -483,6 +487,7 @@ public final class EmitterEntity extends BlockEntity {
     var sentGaps = FieldGaps.read(t);
     if (level == null) gaps = Set.copyOf(sentGaps);
     else if (level.isClientSide) FieldGaps.set(this, sentGaps);
+    FieldShelter.update(this);
     if (level != null && level.isClientSide) clientUpdated.accept(this);
   }
 
@@ -498,6 +503,7 @@ public final class EmitterEntity extends BlockEntity {
     try {
       var tag = saveWithoutMetadata();
       FieldGaps.save(this, tag);
+      activity.write(tag);
       return tag;
     } finally {
       writingClientTag = false;
@@ -507,6 +513,7 @@ public final class EmitterEntity extends BlockEntity {
   @Override
   public void setLevel(net.minecraft.world.level.Level level) {
     super.setLevel(level);
+    FieldShelter.update(this);
     if (level.isClientSide && !gaps.isEmpty()) FieldGaps.set(this, gaps);
   }
 
@@ -519,6 +526,7 @@ public final class EmitterEntity extends BlockEntity {
   @Override
   public void setRemoved() {
     super.setRemoved();
+    FieldShelter.update(this);
     FieldNetwork.removed(this);
     FieldGaps.remove(this);
   }
