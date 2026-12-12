@@ -33,12 +33,18 @@ public final class TutorialTunerPreview {
           : lesson.equals("rails") ? FieldEmitters.RAIL.get() : FieldEmitters.EMITTER.get();
       var emitter = new EmitterEntity(BlockPos.ZERO, block.defaultBlockState());
       emitter.setLevel(minecraft.level);
+      emitter.networkCapacity = (emitter.isTower() ? 1L : 2L) * com.zerotheabsolute.fieldemitters.FieldConfig.capacity();
+      emitter.networkEnergy = emitter.networkCapacity * 3 / 4;
+      emitter.networkDemand = 35L * com.zerotheabsolute.fieldemitters.FieldConfig.energyPerCell();
+      emitter.powered = true;
+      emitter.operationStatus = "field_running";
       screen = ControlScreen.tutorialPreview(emitter);
       screen.init(minecraft, width, height);
       chapter = lesson;
       windowWidth = width;
       windowHeight = height;
     }
+    if (lesson.startsWith("sound-") && !lesson.equals("sound-master")) seconds += EXAMPLE_SECONDS - .45;
     int phase = seconds < TAB_CLICK_SECONDS ? 0 : seconds < (submenu(lesson) ? SUBMENU_SECONDS : EXAMPLE_SECONDS) ? 1 : 2;
     screen.tutorialExample(lesson, phase);
     var page = page(lesson);
@@ -61,13 +67,15 @@ public final class TutorialTunerPreview {
     float overviewScale = Math.min((WIDTH - 12) / bounds[2], (HEIGHT - 8) / bounds[3]);
     float progress = (float) Math.max(0, Math.min(1, (seconds - TAB_CLICK_SECONDS) / ZOOM_SECONDS));
     progress = progress * progress * (3 - 2 * progress);
-    float zoom = overviewScale + (.90f - overviewScale) * progress;
+    float zoom = overviewScale + (.88f - overviewScale) * progress;
     int[] focus = lesson.equals("items") && phase >= 2 ? screen.tutorialItemListBounds()
         : new int[] {target.getX(), target.getY(), target.getWidth(), target.getHeight()};
     float ty = focus[1] + focus[3] / 2f;
     float cx = bounds[0] + bounds[2] / 2f, cy = bounds[1] + bounds[3] / 2f;
     float cameraY = opened && (lesson.equals("blocking") || lesson.equals("sensor"))
         ? screen.tutorialFilterCenterY() : ty;
+    float margin = HEIGHT / (2 * zoom);
+    cameraY = Math.max(bounds[1] + margin, Math.min(bounds[1] + bounds[3] - margin, cameraY));
     cy += (cameraY - cy) * progress;
     graphics.pose().pushPose();
     try {
@@ -83,7 +91,7 @@ public final class TutorialTunerPreview {
       graphics.fill(x + w, y, x + w + 2, y + h, 0xFF00D9ED);
       float approach = (float) Math.min(1, seconds / .8);
       int cursorX = (int) (focus[0] + focus[2] - 13 + 26 * (1 - approach));
-      int cursorY = (int) (ty + 18 * (1 - approach));
+      int cursorY = (int) (ty + Math.min(6, h / 2 - 2) + 18 * (1 - approach));
       for (int line = 0; line < 8; line++)
         graphics.fill(cursorX, cursorY + line, cursorX + 1 + line / 2, cursorY + line + 1, 0xFFFFFFFF);
       graphics.flush();
@@ -97,6 +105,7 @@ public final class TutorialTunerPreview {
   private static ControlTab page(String chapter) {
     return switch (chapter) {
       case "rails", "towers" -> ControlTab.CONNECTIONS;
+      case "sound-master", "sound-power", "sound-impact", "sound-style" -> ControlTab.SOUNDS;
       case "blocking", "directions", "age", "items" -> ControlTab.BLOCKING;
       case "sensor" -> ControlTab.SENSOR;
       case "damage" -> ControlTab.DAMAGE;
@@ -108,6 +117,10 @@ public final class TutorialTunerPreview {
 
   private static Control control(String chapter) {
     return switch (chapter) {
+      case "sound-master" -> Control.ALL_FIELD_SOUNDS;
+      case "sound-power" -> Control.POWER_ON_OFF_SOUNDS;
+      case "sound-impact" -> Control.IMPACT_SOUNDS;
+      case "sound-style" -> Control.SOUND_PALETTE;
       case "rails" -> Control.BRIDGE_PRESET;
       case "towers" -> Control.SHAPE;
       case "blocking" -> Control.HOSTILE;
@@ -120,6 +133,7 @@ public final class TutorialTunerPreview {
       case "checkpoint" -> Control.INVENTORY_CHECKPOINT;
       case "appearance" -> Control.PATTERN;
       case "formations" -> Control.FORMATION;
+      case "setup" -> Control.FIELD;
       default -> Control.TURN_ON;
     };
   }
