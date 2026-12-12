@@ -1,6 +1,6 @@
 # Detection and redstone
 
-Open **Sensor** to choose a signal mode or try **Player counter**. To count players who can pass through, check their **Blocking** rules too. Choose **Advanced** for lists and counter controls. Like blocking, its directions can be written in world terms or relative to the area the posts enclose; see [Blocking filters](Filters.md). Its filter is independent of the Blocking filter and uses the same categories, details, directions and owner option. The **Always detect** and **Never detect** lists add exceptions; **Never detect** wins when both name an entity.
+Open **Sensor** to choose a signal mode or try **Presets → Player counter**. To count players who can pass through, check their **Blocking** rules too. Choose **Advanced** for lists and counter controls. Like blocking, its directions can be written in world terms or relative to the area the posts enclose; see [Blocking filters](Filters.md). Its filter is independent of the Blocking filter and uses the same categories, details, directions and owner option. The **Always detect** and **Never detect** lists add exceptions; **Never detect** wins when both name an entity.
 
 ## Signal modes
 

@@ -62,9 +62,9 @@ In **Appearance → Formation**, choose one of six four-second startup animation
 - **Projected seed:** a focused beam seeds the crown, then the surface spreads downward.
 - **Plasma dissolve:** irregular openings close with luminous edges.
 
-**Formation** controls startup. **Pattern** controls the running field. Every formation works with all 17 patterns. In **Appearance → Custom colors**, choose **Effect color** to set a separate color for impacts and other effects. Formation beams keep the field color.
+**Formation** controls startup. **Pattern** controls the running field. Every formation works with all 17 patterns. In **Appearance → Advanced**, choose **Effect color** to set a separate color for impacts and other effects. Formation beams keep the field color.
 
-The original patterns are Hex lattice, Smooth glow, Drifting pixels and Plasma. You can also choose Cut glass, Aurora, Constellation, Liquid glass, Magnetic flux, Circuitry, Prism, Event horizon, Silk, Runic, Stealth, Ocean or Fireflies. Use **Live preview → Field** to compare them before applying a change.
+The original patterns are Hex lattice, Smooth glow, Drifting pixels and Plasma. You can also choose Cut glass, Aurora, Constellation, Liquid glass, Magnetic flux, Circuitry, Prism, Event horizon, Silk, Runic, Stealth, Ocean or Fireflies. Use **Appearance → Patterns** to compare them before applying a change.
 
 Only the outer shell has collision; the interior and dome floor stay open. Projection beams are visual only. Collision starts when formation completes and stops immediately when power is lost; the visible shell fades out. All surface styles retain curved impact ripples.
 

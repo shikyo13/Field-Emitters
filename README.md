@@ -18,15 +18,15 @@ Dome emitters add hollow spheres and domes, and horizontal rails make walkable b
 
 ## Try a crossing
 
-Choose **Quick setup → One-way guard**. Watch the mob stop at the field. The lamps light up on contact, and the mob can take 2 HP of damage. Choose **Reverse** to see the same mob pass from the other side. **Test as** changes the example. **Travel** changes the rule.
+Choose **Presets → One-way guard**. A hostile mob stops at the field, the lamp lights up and the mob can take 2 HP of damage. Use **Test from** to see it pass from the other side. **Test as** changes the visitor. **Guarded direction** sets which way the preset works.
 
-Use **Hide example** for a compact menu. **Undo** rolls back one change, including a whole preset. **Apply changes** updates the field. Save your favorite combinations in **My presets** to reuse them on other fields.
+Use **Hide example** for a compact editor. **Undo** works across pages. Check the destination at the top, then choose **Apply to network** or **Apply to link**. **Discard** leaves the field alone. Save combinations in **Presets → My presets** to reuse them elsewhere.
 
 ### Try a new look
 
-Open **Appearance** to see the live preview. Choose **Aurora** on the **Field** tab and drag the dome to turn it. Click the field to see and hear an impact. Try **Hardware** to change the finish or replay assembly. **Apply changes** updates the field. **Cancel** keeps the previous settings.
+Open **Appearance → Patterns**, choose **Aurora** and drag the preview to turn it. Click the field for an impact. Select **Preview muted** to turn sound on to hear it. Choose **Hardware** to change the finish or replay assembly.
 
-Use **Presets** to save a look on your computer. **Graphics** controls how your game draws fields. For a busy base, try **Balanced**. To fine-tune curves and effects without changing the pattern, choose **Custom → Rendering detail**.
+Save a look on this computer in **Presets → Looks**. In **Appearance → Graphics**, try **Balanced** for a busy base. **Custom → Rendering detail** lets you adjust curves and effects independently of the field pattern.
 
 ## Features
 
