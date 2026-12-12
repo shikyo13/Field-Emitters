@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "육각형 조립은 역장을 칸마다 쌓아 올립니다. 방벽으로 믿기 전에 형성이 끝날 때까지 기다리세요.",
   "screen.fieldemitters.guide.formations.step3": "리브 그리기은 형성되는 동안 역장을 가로질러 그려집니다. 타워에서는 곡면을 따라 움직입니다.",
   "screen.fieldemitters.guide.formations.step4": "투영 코어은 가운데에서 자라납니다. 스캔, 분해 / 재형성, 페이드, 레이저 커튼, 플라스마 분해도 있습니다.",
+  "screen.fieldemitters.guide.adultSheep": "다 자란 양",
+  "screen.fieldemitters.guide.lamb": "새끼 양",
   "screen.fieldemitters.guide.age.title": "성체와 새끼 몹",
   "screen.fieldemitters.guide.age.step1": "통행 차단에서 우호적을 선택하고 나이를 성체만으로 설정하세요. 다 자란 양은 막히고 새끼 양은 지나갑니다.",
   "screen.fieldemitters.guide.age.step2": "나이를 새끼만으로 설정하면 새끼 양을 막고 다 자란 양을 통과시킵니다.",

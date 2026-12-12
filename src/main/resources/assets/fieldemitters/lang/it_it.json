@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "Assemblaggio esagonale costruisce il campo una cella alla volta. Aspetta che finisca di formarsi prima di contare sulla barriera.",
   "screen.fieldemitters.guide.formations.step3": "Nervature tracciate si disegnano sul campo mentre si forma. Sulle torri l'animazione segue la superficie curva.",
   "screen.fieldemitters.guide.formations.step4": "Seme proiettato cresce dal centro. La formazione include anche Scansione, Dissolvi / riforma, Dissolvenza, Cortina laser e Dissolvenza al plasma.",
+  "screen.fieldemitters.guide.adultSheep": "Pecora adulta",
+  "screen.fieldemitters.guide.lamb": "Agnello",
   "screen.fieldemitters.guide.age.title": "Creature adulte e cuccioli",
   "screen.fieldemitters.guide.age.step1": "In Blocco, seleziona Passivo e imposta l'età su Solo adulti. Le pecore adulte vengono fermate, gli agnelli passano.",
   "screen.fieldemitters.guide.age.step2": "Imposta l'età su Solo cuccioli per fermare gli agnelli e lasciar passare le pecore adulte.",

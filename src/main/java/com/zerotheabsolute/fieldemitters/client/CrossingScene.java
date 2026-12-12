@@ -58,7 +58,7 @@ final class CrossingScene {
     speed=(3.32-radius)/(CONTACT-.16);
   }
 
-  private double clearance() {return flat?.48:2*radius/speed;}
+  double clearance() {return flat?.48:2*radius/speed;}
 
   private boolean signal(double t) {
     double complete=CONTACT+clearance();

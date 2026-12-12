@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "Montagem hexagonal constrói o campo célula por célula. Espere terminar antes de confiar na barreira.",
   "screen.fieldemitters.guide.formations.step3": "Nervuras traçadas se desenham pelo campo enquanto ele se forma. Nas torres, a animação acompanha a superfície curva.",
   "screen.fieldemitters.guide.formations.step4": "Semente projetada cresce a partir do centro. A formação também inclui Varredura, Dissolver / reformar, Esmaecer, Cortina de laser e Dissolução de plasma.",
+  "screen.fieldemitters.guide.adultSheep": "Ovelha adulta",
+  "screen.fieldemitters.guide.lamb": "Cordeiro",
   "screen.fieldemitters.guide.age.title": "Criaturas adultas e filhotes",
   "screen.fieldemitters.guide.age.step1": "Em Bloqueio, selecione Passivo e defina a idade como Apenas adultos. Ovelhas adultas são paradas e os cordeiros passam.",
   "screen.fieldemitters.guide.age.step2": "Defina a idade como Apenas filhotes para parar os cordeiros e deixar as ovelhas adultas passarem.",
