@@ -29,7 +29,7 @@ final class FieldVisuals {
   }
 
   static int detail(EmitterEntity e) {
-    if (FieldRenderClock.preview(e)) return 3;
+    if (FieldRenderClock.preview(e)) return FieldRenderClock.previewDetail;
     int q = detail();
     if (q == 0) return 0;
     var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

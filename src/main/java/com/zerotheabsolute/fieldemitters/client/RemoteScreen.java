@@ -138,8 +138,8 @@ public final class RemoteScreen extends FittedScreen {
                   ? UiText.text("screen.fieldemitters.control.field_running")
                   : UiText.text("screen.fieldemitters.remote.idle_open_to_view_power_and_settings");
       if (selected != null && e.contains("Pattern")) {
-        detail += "   /   " + UiText.text("screen.fieldemitters.control." + ControlSettings.MATERIALS.get(
-            Math.floorMod(e.getInt("Pattern"), ControlSettings.MATERIALS.size())));
+        detail += "   /   " + UiText.text("screen.fieldemitters.control." + ControlSettings.PATTERNS.get(
+            Math.floorMod(e.getInt("Pattern"), ControlSettings.PATTERNS.size())));
         if(e.getBoolean("Tower")) detail += "   /   " + UiText.text("screen.fieldemitters.control.radius_blocks",e.getInt("Radius"));
         if(e.getInt("Gaps")>0) detail += "   /   " + UiText.text("screen.fieldemitters.studio.occupied",e.getInt("Gaps"));
         detail += "   /   " + UiText.number(e.getLong("Demand")) + " FE/t";

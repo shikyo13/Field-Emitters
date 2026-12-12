@@ -2,6 +2,8 @@
 
 Open **Guide** in the Field Manager or emitter controls. Emitter controls open the chapter for the selected tab.
 
+In **Appearance**, open **Guide** for **Live preview**. Follow the highlighted controls to try an impact, watch the hardware unfold, save a preset and adjust **Rendering detail**. The next lesson, **Field responses**, shows rain, allowed crossings and the effects of walking and landing on bridges.
+
 The guide covers building fields, bridges and domes, filters, redstone detection, damage, access cards, inventory checkpoints, network management, appearance, equipment and automation.
 
 - Select a chapter, or use **Next lesson** and **Previous lesson**.

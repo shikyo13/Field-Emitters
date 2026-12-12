@@ -47,6 +47,8 @@ final class FieldTutorialScenes {
   private static final FieldRenderer FIELDS = new FieldRenderer(null);
   private final com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview tuner =
       new com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview();
+  private final com.zerotheabsolute.fieldemitters.client.MaterialLesson materials =
+      new com.zerotheabsolute.fieldemitters.client.MaterialLesson();
   private ClientLevel sceneLevel;
   private LivingEntity zombie, secondZombie, sheep, visitor, baby;
 
@@ -62,6 +64,7 @@ final class FieldTutorialScenes {
   static double minimumSeconds(String chapter, int step) {
     if (chapter.equals("sounds"))
       return com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview.minimumSeconds(SOUND_STEPS[step]);
+    if (chapter.equals("studio") || chapter.equals("response")) return 6;
     double animation = switch (chapter) {
       case "blocking", "directions", "age", "items", "cards", "checkpoint" -> WALK_START_SECONDS + WALK_DURATION_SECONDS;
       case "sensor" -> WALK_START_SECONDS + WALK_DURATION_SECONDS + (step == 2 ? .25 : 0);
@@ -86,6 +89,10 @@ final class FieldTutorialScenes {
     if (mc.level == null) return;
     if (controls || chapter.equals("sounds")) {
       tuner.render(graphics, controls ? chapter : SOUND_STEPS[step], seconds);
+      return;
+    }
+    if (chapter.equals("studio") || chapter.equals("response")) {
+      materials.render(graphics,chapter.equals("response"),step,seconds);
       return;
     }
     actors(mc.level);

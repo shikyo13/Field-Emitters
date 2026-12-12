@@ -51,7 +51,10 @@ public final class TutorialTunerPreview {
     boolean opened = seconds >= TAB_CLICK_SECONDS;
     screen.tutorialTab(opened ? page : ControlTab.OVERVIEW);
     AbstractWidget target = opened
-        ? lesson.equals("items") ? screen.tutorialItemAdd()
+        ? lesson.equals("studio") ? screen.children().stream().filter(AbstractWidget.class::isInstance)
+            .map(AbstractWidget.class::cast).filter(w -> w.getMessage().getString().equals(AppearanceScreen.text("title")))
+            .findFirst().orElseThrow()
+            : lesson.equals("items") ? screen.tutorialItemAdd()
             : submenu(lesson) && phase < 2 ? screen.tutorialMenu(lesson.equals("damage"))
             : screen.tutorialControl(control(lesson))
         : null;
@@ -110,7 +113,7 @@ public final class TutorialTunerPreview {
       case "sensor" -> ControlTab.SENSOR;
       case "damage" -> ControlTab.DAMAGE;
       case "cards", "checkpoint" -> ControlTab.ACCESS;
-      case "appearance", "formations" -> ControlTab.APPEARANCE;
+      case "studio", "appearance", "formations" -> ControlTab.APPEARANCE;
       default -> ControlTab.OVERVIEW;
     };
   }

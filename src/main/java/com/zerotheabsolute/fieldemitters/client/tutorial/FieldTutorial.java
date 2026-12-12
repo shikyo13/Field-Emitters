@@ -26,7 +26,7 @@ public final class FieldTutorial {
       "setup", "rails", "towers", "terrain", "corners",
       "blocking", "directions", "age", "items", "checkpoint",
       "equipment", "networks", "cards", "sensor", "damage",
-      "appearance", "formations", "sounds", "automation", "trouble");
+      "appearance", "studio", "response", "formations", "sounds", "automation", "trouble");
 
   private FieldTutorial() {}
 
@@ -35,7 +35,7 @@ public final class FieldTutorial {
       case "setup", "rails" -> 2;
       case "towers" -> 1;
       case "blocking", "directions", "sensor", "damage", "cards", "checkpoint",
-          "appearance", "formations", "age", "items" -> 0;
+          "appearance", "studio", "formations", "age", "items" -> 0;
       default -> -1;
     };
   }
