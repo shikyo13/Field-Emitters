@@ -1,6 +1,13 @@
 package com.zerotheabsolute.fieldemitters;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 import java.util.Collection;
@@ -9,6 +16,46 @@ public final class RailGeometry {
   /** Front surface of the seated emitting strip, measured from its mounting face. */
   public static final float APERTURE_DEPTH = .14378f;
   private RailGeometry() {}
+
+  // The client gets outgoing links, but no server network cache. Index the other
+  // mounts so their normal block collision can resolve the owner in constant time.
+  private static final Map<Level, Map<BlockPos, Set<BlockPos>>> CLIENT_SOURCES = new WeakHashMap<>();
+
+  static Set<BlockPos> endpoints(EmitterEntity source) {
+    var ends = new HashSet<BlockPos>();
+    var start = source.getBlockPos();
+    for (var link : source.links) {
+      if (!link.rail()) continue;
+      ends.add(start);
+      ends.add(link.target());
+      if (link.width() > 1) {
+        ends.add(link.cell(start, 0, link.width() - 1));
+        ends.add(link.cell(start, link.length(), link.width() - 1));
+      }
+    }
+    return ends;
+  }
+
+  static void indexClient(EmitterEntity source, boolean add) {
+    var level = source.getLevel();
+    if (level == null || !level.isClientSide || source.links.isEmpty() || !source.isRail()) return;
+    var index = CLIENT_SOURCES.computeIfAbsent(level, key -> new HashMap<>());
+    var start = source.getBlockPos();
+    for (var end : endpoints(source)) {
+      if (end.equals(start)) continue;
+      if (add) {
+        index.computeIfAbsent(end, key -> new HashSet<>()).add(start);
+      } else {
+        var owners = index.get(end);
+        if (owners != null && owners.remove(start) && owners.isEmpty()) index.remove(end);
+      }
+    }
+  }
+
+  static Set<BlockPos> clientSources(Level level, BlockPos mount) {
+    var index = CLIENT_SOURCES.get(level);
+    return index == null ? Set.of() : index.getOrDefault(mount, Set.of());
+  }
 
   public static List<Direction> ports(BlockState state) {
     var first = state.getValue(RailBlock.FACING);

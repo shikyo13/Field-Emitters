@@ -134,7 +134,7 @@ final class NetworkSettings {
     e.settingsRevision = tag.getLong("Revision");
     e.controls = ControlSettings.load(tag.getCompound("Controls")).foldLegacyWrites();
     e.color = tag.getInt("Color");
-    e.enabled = tag.getBoolean("Enabled");
+    FieldNetwork.setEnabled(e, tag.getBoolean("Enabled"));
     e.mask = e.controls.barrier.groups;
     e.passages.clear();
     e.getLevel().updateNeighborsAt(e.getBlockPos(), e.getBlockState().getBlock());

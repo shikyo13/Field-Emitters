@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 final class AppearanceLibrary {
   private static final String[] NUMBERS={"Pattern","Palette","Intensity","Finish","Formation","ParticleColor"};
   private static final String[] FLAGS={"CustomAccent","Weather","Environment","Passage","Footsteps","Approach",
-      "Flow","Animation"};
+      "Animation"};
   private final Path folder=Minecraft.getInstance().gameDirectory.toPath().resolve("config/fieldemitters/styles");
   private final JsonObject[] slots=new JsonObject[6];
 
@@ -65,6 +65,7 @@ final class AppearanceLibrary {
     var obj=slots[slot].deepCopy();
     obj.addProperty("name",name);
     obj.remove("PassageSound");
+    obj.remove("Flow");
     write(slot,obj);
   }
 

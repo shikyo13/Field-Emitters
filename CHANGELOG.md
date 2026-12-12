@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.3
+
+- Connected rails now share one brightness under shader packs, even when part of a wall is in shadow.
+- Post fields have matching top and bottom edges along slopes and steps. Both posts light up together with shaders enabled.
+- Sweep follows a single moving edge at full brightness. Choose Fade for a gradual change in opacity.
+- Walk onto and off a level bridge from either end without catching on a rail. You can also jump from a field over an open gate. Footsteps and landings still light up the surface. The direction lights option has been removed.
+- Switching a field back on restores its links on the next tick. Copied builds keep their hardware assembled even if the destination world has an earlier clock.
+
 ## 1.6.2
 
 - Edit a network or one link in a single tuner draft. Switch pages, undo individual changes and check the destination before applying. The tuner asks before discarding unsaved work.
@@ -19,8 +27,8 @@
 ## 1.6.0
 
 - Open **Appearance → Live preview** to try all 17 field patterns. Rotate the field, test an impact with sound, replay formation and save up to six looks on your computer.
-- Choose brushed steel, copper, white ceramic, graphite, obsidian or weathered metal for the hardware. Linked devices light up as power travels through the network.
-- Fields respond to permitted crossings, impacts, steps and landings. Bridges can show direction lights. Weather and biome effects are optional.
+- Choose brushed steel, copper, white ceramic, graphite, obsidian or weathered metal for the hardware. Linked devices light up together when the field turns on.
+- Fields respond to permitted crossings, impacts, steps and landings. Weather and biome effects are optional.
 - Enable **Keep rain out** on formed shells and horizontal rail fields to shelter the area below. Existing fields keep this off.
 - Hold the tuner to see a tower’s radius and occupied cells along walls and rails. The field manager shows the pattern, power demand and tower radius.
 - Choose a local graphics preset or customize rendering detail, weather effects, refraction and moving hardware. Large fields use simpler meshes at a distance. Repeated contacts send smaller updates.

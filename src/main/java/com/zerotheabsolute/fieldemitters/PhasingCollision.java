@@ -26,13 +26,8 @@ public final class PhasingCollision {
       result = clipAgainst(emitter, entity, result, emitter.cells);
       result = clipAgainst(emitter, entity, result, emitter.gaps);
       // Rail endpoints contain hardware instead of a field cell. Only the field stops phasing.
-      var ends = new java.util.HashSet<BlockPos>();
-      for (var link : emitter.links)
-        if (link.rail()) {
-          ends.add(emitter.getBlockPos());
-          ends.add(link.target());
-        }
-      if (!ends.isEmpty()) result = clipAgainst(emitter, entity, result, ends);
+      if (emitter.isRail() && !emitter.links.isEmpty())
+        result = clipAgainst(emitter, entity, result, RailGeometry.endpoints(emitter));
     }
     return result;
   }

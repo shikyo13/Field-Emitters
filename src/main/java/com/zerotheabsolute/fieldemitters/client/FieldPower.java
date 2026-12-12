@@ -68,6 +68,8 @@ final class FieldPower {
     float age=(float)(now-e.transition);
     boolean shortage="not_enough_energy_needs_fe_t".equals(e.operationStatus);
     boolean starving=e.networkDemand>0 && e.networkEnergy<e.networkDemand*60;
+    // A flat field already has a single moving front tied to the activation clock.
+    if (!e.isTower() && !shortage && !starving) return;
     boolean recharge=e.powered && now-state.changed<38;
     if (!motion() || (!e.isTower() && !recharge && !starving && age>38) || !nearby(e,48)) return;
     if (!e.powered && age>=38 && !shortage) return;
@@ -88,33 +90,19 @@ final class FieldPower {
       if(flash>0 && nearby(e,22))
         orbit(v,m,center,.39f,0,0,0xFFA24B,.66f*flash,12);
     }
-    if(!e.controls.visible) return;
+    if (!e.isTower() || !e.controls.visible) return;
     float delay=Math.min(14,(float)Math.sqrt(e.getBlockPos().distSqr(e.root))*.21f);
     float start=(float)(recharge?now-state.changed:age)-delay;
     if(start<0 || start>=23) return;
     float u=Mth.clamp(start/23,0,1);
     int highlight=EnergyColors.mix(color,0xFFFFFF,.74f);
-    if(e.isTower()) {
-      orbit(v,m,center,.35f+1.32f*u,(float)(u*Math.PI),0,highlight,.67f*(1-u),28);
-      if(shortage && !e.powered) {
-        for(int i=0;i<5;i++){
-          double a=i*2.4;
-          Vec3 pos=center.add(Math.cos(a)*u*.92,-u*u*(2.6+i*.54),Math.sin(a)*u*.92);
-          ray(v,m,pos,pos.add(0,.26,0),0xFFAE56,.024f,(1-u)*.88f);
-        }
+    orbit(v,m,center,.35f+1.32f*u,(float)(u*Math.PI),0,highlight,.67f*(1-u),28);
+    if(shortage && !e.powered) {
+      for(int i=0;i<5;i++){
+        double a=i*2.4;
+        Vec3 pos=center.add(Math.cos(a)*u*.92,-u*u*(2.6+i*.54),Math.sin(a)*u*.92);
+        ray(v,m,pos,pos.add(0,.26,0),0xFFAE56,.024f,(1-u)*.88f);
       }
-      return;
-    }
-    for(var link:e.links) {
-      Vec3 end=Vec3.atLowerCornerOf(link.target().subtract(e.getBlockPos())).add(center);
-      boolean forward=e.root.distSqr(link.target())>e.root.distSqr(e.getBlockPos());
-      if(!e.powered) forward=!forward;
-      Vec3 a=forward?center:end,b=forward?end:center;
-      Vec3 p=a.lerp(b,u),trail=a.lerp(b,Math.max(0,u-.21));
-      float light=Mth.sin(u*Mth.PI);
-      ray(v,m,trail,p,color,.066f,.36f*light);
-      ray(v,m,trail.lerp(p,.34),p,highlight,.023f,.97f*light);
-      ray(v,m,p.add(0,-.086,0),p.add(0,.086,0),highlight,.039f,light);
     }
   }
 

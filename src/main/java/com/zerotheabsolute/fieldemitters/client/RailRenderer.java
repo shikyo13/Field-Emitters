@@ -18,28 +18,38 @@ public final class RailRenderer {
   public static void render(
       EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
     if (!e.controls.visible) return;
-    float age = (float) (FieldRenderClock.time(e, partial) - e.transition);
-    float reveal = RailActivation.progress(e, FieldRenderClock.time(e, partial));
+    double now = FieldRenderClock.time(e, partial);
+    float reveal = RailActivation.progress(e, now);
     if (reveal <= 0) return;
+    // Sweep clips the geometry. Only the other formations need a surface mask.
+    boolean sweep = e.controls.formation == 0;
+    float progress = sweep ? 1 : reveal;
     var material = (FieldMaterial.supported() || e.controls.pattern >= 4) ? new FieldMaterial(e, partial, pose.last().pose(), buffers) : null;
     var v = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
     for (var link : e.links) {
-      var l = RailBeamGeometry.materialLink(e, link);
-      var surface = RailBeamGeometry.surface(e, l, FieldRenderClock.time(e, partial));
+      // Projected formations use the wall or floor axes for the entire animation.
+      var l = FieldPattern.projected(e) ? link : RailBeamGeometry.materialLink(e, link);
+      var surface = RailBeamGeometry.surface(e, l, now);
+      if (material != null) material.plane(link.normal());
       var m = new Matrix4f(pose.last().pose());
-      float end = FIELD_START + (fieldEnd(l) - FIELD_START) * reveal;
-      if (e.controls.formation != 0) end = fieldEnd(l);
-      boolean symmetric = e.controls.formation == 0 && RailFormation.symmetric(e, link);
+      float end = sweep ? FIELD_START + (fieldEnd(l) - FIELD_START) * reveal : fieldEnd(l);
+      boolean symmetric = sweep && RailFormation.symmetric(e, link);
       var regions = symmetric ? RailFormation.regions(l.length(), l.width(), reveal)
           : java.util.List.of(new RailFormation.Region(FIELD_START, end, -.5f, l.width() - .5f));
-      for (var region : regions) renderRegion(e, l, surface, age, partial, m, v, region, material);
-      if (reveal>=1) FieldWeather.plane(e,l,v,m,partial,1);
-      if (symmetric && reveal > 0 && reveal < 1 && !FieldPattern.projected(e)) {
+      for (var region : regions)
+        renderRegion(e, l, surface, progress, symmetric, partial, m, v, region, material);
+      if (reveal >= 1) FieldWeather.plane(e, link, v, m, partial, 1);
+      if (sweep && !symmetric && reveal < 1) {
+        float trail = Math.min(.15f, (end - FIELD_START) * .5f);
+        float glow = Math.min(1, (fieldEnd(l) - end) * 3);
+        line(v, m, surface, end - trail, -.5f, end - trail, .5f, trail, e.color, .24f * glow);
+      }
+      if (symmetric && reveal < 1) {
         float x = (fieldEnd(l) - FIELD_START) * reveal / 2;
         float low = -.5f + (l.width() > 1 ? l.width() * reveal / 2 : 0);
         float high = l.width() - .5f - (l.width() > 1 ? l.width() * reveal / 2 : 0);
         float a = FIELD_START + x, b = fieldEnd(l) - x;
-        float alpha = .9f * FieldPattern.progress(e, age) * Math.min(1, (1 - reveal) * 12);
+        float alpha = .9f * Math.min(1, (1 - reveal) * 12);
         line(v,m,surface,a,low,a,high,.018f,e.color,alpha);
         line(v,m,surface,b,low,b,high,.018f,e.color,alpha);
         if (l.width() > 1) {
@@ -51,9 +61,10 @@ public final class RailRenderer {
   }
 
   private static void renderRegion(EmitterEntity e, EmitterEntity.Link l, RailBeamGeometry.Surface surface,
-      float age, float partial, Matrix4f m, VertexConsumer v, RailFormation.Region region, FieldMaterial material) {
+      float progress, boolean symmetric, float partial, Matrix4f m, VertexConsumer v,
+      RailFormation.Region region, FieldMaterial material) {
       float start = region.start(), end = region.end(), low = region.low(), high = region.high();
-      if (end <= start || high <= low || FieldPattern.progress(e, age) <= 0) return;
+      if (end <= start || high <= low) return;
       var along = new Vec3(l.dx(), l.dy(), l.dz());
       var normal =
           Vec3.atLowerCornerOf(
@@ -61,8 +72,8 @@ public final class RailRenderer {
                   .getNormal());
       var across = normal.cross(along).scale(l.acrossSign());
       var joinedAcross = worldAcross(e, l);
-      if (e.controls.formation == 0 && RailFormation.symmetric(e, l)) {
-        float alpha = .75f * FieldPattern.progress(e, age);
+      if (symmetric) {
+        float alpha = .75f;
         if (start == FIELD_START) line(v,m,surface,start,low,start,high,.012f,e.color,alpha);
         if (end == fieldEnd(l)) line(v,m,surface,end,low,end,high,.012f,e.color,alpha);
       }
@@ -78,7 +89,7 @@ public final class RailRenderer {
             low + .01f,
             .012f,
             e.color,
-            .75f * FieldPattern.progress(e, age));
+            .75f * progress);
       if (!FieldPattern.projected(e) && high == l.width() - .5f && (l.width() > 1 || !joined(e, l, joinedAcross)))
         line(
             v,
@@ -90,7 +101,7 @@ public final class RailRenderer {
             high - .01f,
             .012f,
             e.color,
-            .75f * FieldPattern.progress(e, age));
+            .75f * progress);
       // The same world-space lattice and clock are used by every coplanar strip.
       float time = e.controls.animation ? FieldRenderClock.phase(e, partial) : 0;
       var origin = materialOrigin(e, l, surface);
@@ -121,26 +132,10 @@ public final class RailRenderer {
                   projectedEnd,
                   low,
                   high);
-      float progress = FieldPattern.progress(e, age);
-      if (e.controls.flow && progress>.98f && e.controls.animation && l.normal()==Direction.Axis.Y) {
-        int edge = FieldVisuals.accent(e.controls,e.color);
-        float direction = l.inward()==Direction.DOWN ? -1 : 1;
-        float offset = (float)(net.minecraft.util.Mth.frac(time*.0176*direction)*5);
-        for (float x=start+offset; x+.42f<end; x+=5) {
-          float p=x+.2f+.19f*direction, q=x+.2f-.19f*direction;
-          float fade=Math.min(.75f,Math.min(x-start,end-x)*.81f);
-          if (fade<=0) continue;
-          line(v,m,surface,q,low+.06f,p,low+.25f,.026f,edge,fade);
-          line(v,m,surface,q,high-.06f,p,high-.25f,.026f,edge,fade);
-          line(v,m,surface,q,low+.03f,p,low+.03f,.038f,e.color,fade*.54f);
-          line(v,m,surface,q,high-.03f,p,high-.03f,.038f,e.color,fade*.54f);
-        }
-      }
       var frame = FieldPattern.projected(e) && progress < 1
           ? projectionFrame(e, l, across, uAxis, vAxis, origin) : null;
       var impacts = waves(e, l, surface, partial, u0, v0, au, av, bu, bv);
       if (material != null) {
-        material.plane(l.normal());
         FieldMaterial.sheet(left, right, bottom, top, progress, e, impacts, frame, surface.twisted(),
             (u, h, alpha, hit, front) -> {
               var p = surface.point((u - u0) * au + (h - v0) * av, (u - u0) * bu + (h - v0) * bv);
@@ -157,7 +152,7 @@ public final class RailRenderer {
             impacts,
             e.color,
             e.controls,
-            FieldPattern.progress(e, age),
+            progress,
             frame,
             (x, y, X, Y, color, a, b, c, d) -> patch(v, m, surface,
                 (x - u0) * au + (y - v0) * av, (x - u0) * bu + (y - v0) * bv,
@@ -176,9 +171,9 @@ public final class RailRenderer {
             impacts,
             e.color,
             e.controls,
-            FieldPattern.progress(e, age),
+            progress,
             stroke);
-      if (!FieldPattern.projected(e) && !(e.controls.formation == 0 && RailFormation.symmetric(e, l)))
+      if (!FieldPattern.projected(e) && !symmetric)
         line(
             v,
             m,
@@ -189,7 +184,7 @@ public final class RailRenderer {
             high,
             .025f,
             e.color,
-            .9f * FieldPattern.progress(e, age));
+            .9f * progress);
   }
 
   private static com.zeromods.core.animation.PlanarProjection.Frame projectionFrame(

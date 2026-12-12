@@ -73,10 +73,17 @@ public class RailBlock extends BaseEntityBlock {
         && l.getBlockEntity(p) instanceof EmitterEntity e) {
       var center = c instanceof FieldCollisionContext local ? local.center : ec.getEntity().getBoundingBox().getCenter();
       var field = FieldBlock.collision(e, ec.getEntity(), p, center);
-      // The far endpoint can own no links; find its loaded source through its network.
-      for (var part : FieldNetwork.members(e))
-        if (part != e && !part.isRemoved())
-          field = Shapes.or(field, FieldBlock.collision(part, ec.getEntity(), p, center));
+      var level = e.getLevel();
+      if (level != null && level.isClientSide) {
+        for (var source : RailGeometry.clientSources(level, p))
+          if (level.hasChunkAt(source) && level.getBlockEntity(source) instanceof EmitterEntity part
+              && !part.isRemoved())
+            field = Shapes.or(field, FieldBlock.collision(part, ec.getEntity(), p, center));
+      } else {
+        for (var part : FieldNetwork.members(e))
+          if (part != e && !part.isRemoved())
+            field = Shapes.or(field, FieldBlock.collision(part, ec.getEntity(), p, center));
+      }
       return Shapes.or(hardware, field);
     }
     return hardware;
