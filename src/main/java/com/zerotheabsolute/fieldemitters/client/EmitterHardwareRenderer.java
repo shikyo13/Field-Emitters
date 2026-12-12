@@ -11,7 +11,7 @@ final class EmitterHardwareRenderer {
   static void render(EmitterEntity emitter, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
     double time = FieldRenderClock.time(emitter, partial);
     boolean all = HardwareChunks.drawAll(emitter, time);
-    double age = HardwareAssembly.age(emitter, time);
+    double age = FieldRenderClock.age(emitter, time);
     boolean ready = age >= HardwareAssembly.duration(emitter);
     boolean powered = emitter.powered && ready;
     boolean live = all && ready && HardwareChunks.livePost(emitter) && !FieldRenderClock.preview(emitter);

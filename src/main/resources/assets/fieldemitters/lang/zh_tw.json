@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "六邊形組裝逐格搭建力場。請等它完全成形後再依賴這道屏障。",
   "screen.fieldemitters.guide.formations.step3": "肋線描繪會在成形時劃過力場。在穹頂發射器上，動畫會沿曲面進行。",
   "screen.fieldemitters.guide.formations.step4": "核心投影從中心生長。成形動畫還有掃描、消散 / 重構、淡入淡出、雷射幕和電漿消散。",
+  "screen.fieldemitters.guide.adultSheep": "成年綿羊",
+  "screen.fieldemitters.guide.lamb": "幼年綿羊",
   "screen.fieldemitters.guide.age.title": "成年與幼年生物",
   "screen.fieldemitters.guide.age.step1": "在通行阻擋中選擇被動生物，並將年齡設為僅成年生物。成年羊會被阻止，小羊可以通過。",
   "screen.fieldemitters.guide.age.step2": "將年齡設為僅幼年生物，可阻止小羊並讓成年羊通過。",

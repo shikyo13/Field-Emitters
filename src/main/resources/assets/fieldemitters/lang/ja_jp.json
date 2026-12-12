@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "六角形組み立てはフィールドをセルごとに組み上げます。障壁として頼る前に展開が終わるのを待ってください。",
   "screen.fieldemitters.guide.formations.step3": "リブ描画は展開中にフィールドを横切って描かれます。タワーでは曲面に沿ってアニメーションします。",
   "screen.fieldemitters.guide.formations.step4": "投影コアは中央から広がります。ほかにスキャン、分解・再形成、フェード、レーザーカーテン、プラズマ分解があります。",
+  "screen.fieldemitters.guide.adultSheep": "大人のヒツジ",
+  "screen.fieldemitters.guide.lamb": "子ヒツジ",
   "screen.fieldemitters.guide.age.title": "大人と子供のMob",
   "screen.fieldemitters.guide.age.step1": "通行制御で友好を選び、年齢を「大人のみ」にします。大人の羊は止められ、子羊は通れます。",
   "screen.fieldemitters.guide.age.step2": "年齢を「子供のみ」にすると、子羊を止めて大人の羊を通します。",

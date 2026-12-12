@@ -52,7 +52,7 @@ final class HardwareChunks {
     // Mesh light can lag behind the moving front when a shader pack defers
     // terrain updates. A post's metal and light pipes must use the same frame.
     if (livePost(emitter)) return null;
-    return HardwareAssembly.age(emitter, time) >= HardwareAssembly.duration(emitter) ? Boolean.TRUE : null;
+    return FieldRenderClock.age(emitter, time) >= HardwareAssembly.duration(emitter) ? Boolean.TRUE : null;
   }
 
   /** True until the chunk mesh shows this emitter's settled hardware. */

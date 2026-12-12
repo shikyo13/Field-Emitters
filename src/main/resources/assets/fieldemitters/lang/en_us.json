@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "Hex assembly builds the field a cell at a time. Wait for it to finish forming before relying on the barrier.",
   "screen.fieldemitters.guide.formations.step3": "Tracing ribs draws across the field as it forms. On towers, the animation follows the curved surface.",
   "screen.fieldemitters.guide.formations.step4": "Projected seed grows from the middle. Formation also includes Sweep, Dissolve / reform, Fade, Laser curtain and Plasma dissolve.",
+  "screen.fieldemitters.guide.adultSheep": "Adult sheep",
+  "screen.fieldemitters.guide.lamb": "Lamb",
   "screen.fieldemitters.guide.age.title": "Adult & baby mobs",
   "screen.fieldemitters.guide.age.step1": "In Blocking, select Passive and set Age to Adults only. Adult sheep are stopped, while lambs can pass.",
   "screen.fieldemitters.guide.age.step2": "Set Age to Babies only to stop lambs and let adult sheep through.",
