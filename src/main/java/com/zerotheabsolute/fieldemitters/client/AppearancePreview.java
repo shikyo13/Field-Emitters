@@ -28,10 +28,14 @@ public final class AppearancePreview {
   boolean night=true, hardware, compact;
 
   public AppearancePreview(EmitterEntity source, ControlSettings draft) {
+    this(source,draft,source.links.isEmpty()?draft.railNormal==1:source.links.get(0).normal()==Direction.Axis.Y);
+  }
+
+  AppearancePreview(EmitterEntity source, ControlSettings draft, boolean horizontal) {
     settings=draft;
     tower=source.isTower();
     rail=source.isRail();
-    flat=rail && (source.links.isEmpty() ? draft.railNormal==1 : source.links.get(0).normal()==Direction.Axis.Y);
+    flat=rail && horizontal;
     if(tower) {
       part(BlockPos.ZERO,FieldEmitters.TOWER.get().defaultBlockState());
     } else if(source.getBlockState().getBlock() instanceof CornerRailBlock) {
@@ -139,7 +143,41 @@ public final class AppearancePreview {
     draw(g,1,1,266,178,color,time);
   }
 
+  boolean horizontal() { return flat; }
+
+  void crossing(GuiGraphics g,int x,int y,int width,int height,int color,CrossingScene example,
+      double seconds,boolean contact) {
+    if(contact&&hit<0) {
+      if(tower)point=new Vec3(.5,1,settings.sphereRadius+.5);
+      else point=new Vec3(4.5,flat?(settings.railCentered?.5:1):1,flat?1.5:.5);
+      hit=CrossingScene.CONTACT*20;
+      for(var e:parts) {
+        e.impactWaves.clear();
+        e.impactWaves.add(new FieldImpacts.Wave(point,(long)hit+200));
+        e.impact=point;
+        e.impactTime=(long)hit+200;
+      }
+    }
+    draw(g,x,y,width,height,color,(float)(seconds*20),example);
+  }
+
+  void formExample() { start=0; }
+  void hitExample() { strike(.5,.5,CrossingScene.CONTACT*20); }
+
+  void clearImpact() {
+    start=-200;
+    hit=-200;
+    for(var e:parts) {
+      e.impactWaves.clear();
+      e.impactTime=-200;
+    }
+  }
+
   private void draw(GuiGraphics g,int x,int y,int width,int height,int color,float time) {
+    draw(g,x,y,width,height,color,time,null);
+  }
+
+  private void draw(GuiGraphics g,int x,int y,int width,int height,int color,float time,CrossingScene example) {
     float now=time+200;
     boolean dome=tower && settings.dome;
     g.fillGradient(x,y,x+width,y+height,night?0xFF071426:0xFF4789B3,night?0xFF214963:0xFFC9E5E6);
@@ -154,16 +192,22 @@ public final class AppearancePreview {
       float scale=hardware?(compact?height*(rail?.56f:tower?.40f:.54f):rail?height*.6f:height/(tower?8.8f:6.1f))
           :tower?Math.min(width*.445f,height*(dome?.65f:.43f))/settings.sphereRadius
           :Math.min(width/11.2f,height/7.4f);
-      pose.translate(x+width*.5,y+height*(hardware?.51:dome?.725:tower?.5:flat?.59:rail?.68:.76),280);
+      if(example!=null)scale=Math.min(width/10.0f,height/(flat?7.6f:rail?6.25f:7.5f));
+      double origin=example!=null?(flat?.59:rail?.69:.77):hardware?.51:dome?.725:tower?.5:flat?.59:rail?.68:.76;
+      pose.translate(x+width*.5,y+height*origin,280);
       pose.scale(scale,-scale,scale);
-      pose.mulPose(Axis.XP.rotationDegrees(hardware?14:flat?30:dome?19:13));
+      pose.mulPose(Axis.XP.rotationDegrees(hardware?14:flat?24:example!=null?12:dome?19:13));
       pose.mulPose(Axis.YP.rotationDegrees(yaw));
       if(hardware) {
         if(!compact)pose.translate(-.5,rail?-.5:tower?-3.8:-2.54,-.5);
       }
       else pose.translate(tower?-.5:-(SPAN+1)*.5,0,flat?-1.5:-.5);
       Lighting.setupFor3DItems();
-      if(!hardware && (dome||!tower)) {
+      if(example!=null) {
+        if(tower)pose.translate(0,0,-settings.sphereRadius);
+        example.draw(g,tower?0:SPAN/2,tower?settings.sphereRadius:flat?1:0,settings.railCentered?.5:1,time/20.);
+      }
+      if(!hardware && example==null && (dome||!tower)) {
         int steps=tower?3:rail?1:2;
         for(int i=-steps;i<=steps;i++) for(int k=-steps;k<=steps;k++) {
           if(i*i+k*k>steps*steps+1)continue;
