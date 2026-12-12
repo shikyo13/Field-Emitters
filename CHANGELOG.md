@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1
+
+- Try blocking, sensor and damage rules together in **Quick setup**. Watch a mob or player approach from either side. Lamps show the sensor output. **Hide example** gives you a compact menu.
+- Choose a ready-made setup or save up to eight combinations in **My presets**. Select the sections to reuse. Access and exception lists stay with each field.
+- Undo, redo and reset changes before applying them. Enter an exact damage amount, hit interval or pulse length, or use the step buttons.
+- Open **Appearance** directly in live preview. Audition individual events in **Sounds** and choose a sound profile.
+- Use **Link map** to select one connection. The new **Quick setup** lesson walks through a one-way guard, a crossing counter and saved presets.
+
 ## 1.6.0
 
 - Open **Appearance → Live preview** to try all 17 field patterns. Rotate the field, test an impact with sound, replay formation and save up to six looks on your computer.

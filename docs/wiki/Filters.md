@@ -1,6 +1,6 @@
 # Blocking filters
 
-The Blocking tab decides which entities a field stops. Check the categories it applies to, then use the two lists below them for exceptions: **Always block** and **Always allow**. Categories combine with OR: a checked category matches on its own. The Sensor and Damage tabs use the same editor with their own lists.
+Open **Blocking** and check the categories the field should stop. A creature only needs to match one checked category. Choose **Advanced** to add exceptions in **Always block** and **Always allow**. The Sensor and Damage tabs use the same editor with their own lists.
 
 ## Directions
 
