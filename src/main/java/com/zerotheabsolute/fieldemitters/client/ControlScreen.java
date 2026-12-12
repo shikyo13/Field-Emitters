@@ -861,6 +861,17 @@ public final class ControlScreen extends FittedScreen
     row += ScreenMetrics.DETAIL_HEADER_HEIGHT;
   }
 
+  void acceptAppearance(ControlSettings selected, int tint) {
+    AppearanceLibrary.copy(selected,draft);
+    draft.shelter=selected.shelter;
+    if (emitter.isTower()) {
+      draft.sphereRadius=selected.sphereRadius;
+      draft.dome=selected.dome;
+    }
+    color=tint;
+    redraw();
+  }
+
   private void appearanceControls() {
     if (detailPage == DetailPage.COLORS) {
       detailHeader(pageText("colors"));
@@ -872,6 +883,13 @@ public final class ControlScreen extends FittedScreen
       displayControls();
       return;
     }
+    var previewButton = addRenderableWidget(new FieldButton(left+12,row,ScreenMetrics.CONTENT_WIDTH,
+        ScreenMetrics.MENU_HEIGHT, Component.literal(AppearanceScreen.text("title")), b -> {
+          applyPending();
+          minecraft.setScreen(new AppearanceScreen(this,emitter,draft,color));
+        }, false).detail(AppearanceScreen.text("help")));
+    previewButton.active=selectedLink<0;
+    row+=ScreenMetrics.MENU_STEP;
     colorPresets(
         UiText.text("screen.fieldemitters.control.field_color_presets"), color, c -> color = c);
     row += ScreenMetrics.COLUMN_GAP;
@@ -1830,6 +1848,7 @@ public final class ControlScreen extends FittedScreen
       g.drawString(font, font.plainSubstrByWidth(status, 360), left + 23, top + (hasDemand ? 58 : 51), stateColor, false);
       if (!hasDemand) {
         String usage = UiText.text("screen.fieldemitters.control.demand_fe_t", UiText.number(emitter.networkDemand));
+        if (!emitter.gaps.isEmpty()) usage += "   /   " + UiText.text("screen.fieldemitters.studio.occupied", emitter.gaps.size());
         g.drawString(font, font.plainSubstrByWidth(usage, 360), left + 23, top + 65, 0xFFBDD7DF, false);
       }
       EmitterEntity detector = emitter;
