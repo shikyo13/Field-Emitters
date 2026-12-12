@@ -96,8 +96,9 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     float charge = e.powered ? Mth.clamp(age / 12, 0, 1) : FieldShutdown.remaining(age);
     if (!FieldRenderClock.preview(e)) FieldGuide.render(e, pose, buffers);
     if (!e.powered && charge == 0) return;
-    var v = buffers.getBuffer(FieldRenderType.ENERGY);
     var m = pose.last().pose();
+    var material = FieldMaterial.supported() ? new FieldMaterial(e, partial, m, buffers) : null;
+    var v = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
     int color = e.color;
     // An exposed lens, segmented calibration orbit and rising charge packets animate the hardware.
     for (int side = 0; side < 4; side++) {
@@ -150,151 +151,80 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     }
     pose.popPose();
     if (!e.controls.visible) return;
+    float progress = FieldPattern.progress(e, age);
+    if (progress <= 0) return;
     for (var link : e.links) {
-      float extent =
-          e.powered ? Math.min(link.length(), age / 2) : link.length() * FieldShutdown.remaining(age);
-      if (e.controls.formation != 0) extent = link.length();
-      if (extent <= .5f || FieldPattern.progress(e, age) <= 0) continue;
-      for (int i = 0; i <= link.length(); i++) {
-        float from = Math.max(0, i - .5f), to = Math.min(Math.min(link.length(), i + .5f), extent);
-        if (to <= from) continue;
-        float floor = link.ground()[i] - e.getBlockPos().getY() + .035f, top = floor + 4.93f;
+      float extent = e.controls.formation != 0 ? link.length()
+          : e.powered ? Math.min(link.length(), age / 2) : link.length() * FieldShutdown.remaining(age);
+      if (extent <= .5f) continue;
+      var waves = FieldPattern.waves(e, link, link.dx() != 0 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1),
+          new Vec3(0, 1, 0), partial);
+      float originU = (link.dx() != 0 ? e.getBlockPos().getX() - e.root.getX()
+          : e.getBlockPos().getZ() - e.root.getZ()) + .5f;
+      float direction = link.dx() != 0 ? link.dx() : link.dz();
+      float originY = e.getBlockPos().getY() - e.root.getY();
+      // Each level run shares one surface, including partial ends of a moving front.
+      for (int i = 0; i <= link.length(); ) {
+        int first = i;
+        int ground = link.ground()[i++];
+        while (i <= link.length() && link.ground()[i] == ground) i++;
+        float from = Math.max(0, first - .5f), to = Math.min(i - .5f, extent);
+        if (to <= from) break;
+        float floor = ground - e.getBlockPos().getY() + .035f, top = floor + 4.93f;
+        float left = originU + Math.min(from * direction, to * direction);
+        float right = originU + Math.max(from * direction, to * direction);
+        FieldPattern.Stroke stroke = (x1, y1, x2, y2, w, tint, alpha) -> clippedStrip(v, m, link,
+            (x1 - originU) * direction, y1 - originY, (x2 - originU) * direction, y2 - originY,
+            w, tint, alpha, from, to, floor, top);
+        boolean projected = FieldPattern.projected(e);
+        var frame = projected && progress < 1
+            ? new com.zeromods.core.animation.PlanarProjection.Frame(
+                Math.min(originU, originU + link.length() * direction),
+                Math.max(originU, originU + link.length() * direction),
+                floor + originY, top + originY, originU, top + originY - .25f, false)
+            : null;
 
-        if (FieldPattern.projected(e)) {
-          projection(e, link, v, m, from, to, floor, top, time, partial, age);
-          continue;
+        if (material != null) {
+          FieldMaterial.sheet(left, right, floor + originY, top + originY, progress, e, waves,
+              frame, false, (u, h, alpha, hit, front) -> {
+                float distance = (u - originU) * direction;
+                material.vertex(.5f + distance * link.dx(), h - originY, .5f + distance * link.dz(),
+                    u, h, 0, alpha, hit, front);
+              });
+          FieldPattern.guides(e, frame, progress, stroke);
+        } else if (frame != null) {
+          FieldPattern.project(left, right, floor + originY, top + originY, time, waves,
+              color, e.controls, progress, frame, (x, y, X, Y, tint, a, b, d, f) -> {
+                projectionVertex(v, m, link, (x - originU) * direction, y - originY, tint, a);
+                projectionVertex(v, m, link, (X - originU) * direction, y - originY, tint, b);
+                projectionVertex(v, m, link, (X - originU) * direction, Y - originY, tint, d);
+                projectionVertex(v, m, link, (x - originU) * direction, Y - originY, tint, f);
+              }, stroke);
+        } else {
+          FieldPattern.render(left, right, floor + originY, top + originY, time, waves,
+              color, e.controls, progress, stroke);
         }
-        strip(v, m, link, from, top, to, top, .22f, color, .075f * FieldPattern.progress(e, age));
-        strip(v, m, link, from, top, to, top, .075f, color, .22f * FieldPattern.progress(e, age));
-        strip(v, m, link, from, top, to, top, .015f, color, .72f * FieldPattern.progress(e, age));
-        strip(
-            v, m, link, from, floor, to, floor, .15f, color, .12f * FieldPattern.progress(e, age));
-        strip(
-            v, m, link, from, floor, to, floor, .012f, color, .60f * FieldPattern.progress(e, age));
-        if (i > 0 && i < link.length() && link.ground()[i] != link.ground()[i - 1])
-          strip(
-              v,
-              m,
-              link,
-              from,
-              Math.min(floor, link.ground()[i - 1] - e.getBlockPos().getY() + .035f) + 4.93f,
-              from,
-              top,
-              .014f,
-              color,
-              .60f);
-        float originU =
-            link.dx() != 0 ? (e.getBlockPos().getX() - e.root.getX()) + .5f : (e.getBlockPos().getZ() - e.root.getZ()) + .5f;
-        float direction = link.dx() != 0 ? link.dx() : link.dz();
-        float worldLeft = originU + Math.min(from * direction, to * direction);
-        float worldRight = originU + Math.max(from * direction, to * direction);
-        float originY = e.getBlockPos().getY() - e.root.getY();
-        FieldPattern.render(
-            worldLeft,
-            worldRight,
-            floor + originY,
-            top + originY,
-            time,
-            FieldPattern.waves(e, link, link.dx() != 0 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1), new Vec3(0, 1, 0), partial),
-            color,
-            e.controls,
-            FieldPattern.progress(e, age),
-            (x1, y1, x2, y2, w, c, alpha) ->
-                clippedStrip(
-                    v,
-                    m,
-                    link,
-                    (x1 - originU) * direction,
-                    y1 - originY,
-                    (x2 - originU) * direction,
-                    y2 - originY,
-                    w,
-                    c,
-                    alpha,
-                    from,
-                    to,
-                    floor,
-                    top));
-        if (e.controls.pattern == 0) {
-          float sweep = floor + (time * .018f % 4.93f);
-          strip(
-              v,
-              m,
-              link,
-              from,
-              sweep,
-              to,
-              sweep,
-              .016f,
-              color,
-              .11f * FieldPattern.progress(e, age));
+        if (projected) continue;
+        strip(v, m, link, from, top, to, top, .22f, color, .075f * progress);
+        strip(v, m, link, from, top, to, top, .075f, color, .22f * progress);
+        strip(v, m, link, from, top, to, top, .015f, color, .72f * progress);
+        strip(v, m, link, from, floor, to, floor, .15f, color, .12f * progress);
+        strip(v, m, link, from, floor, to, floor, .012f, color, .60f * progress);
+        if (first > 0) {
+          float previous = link.ground()[first - 1] - e.getBlockPos().getY() + .035f;
+          strip(v, m, link, from, previous + 4.93f, from, top, .014f, color, .60f * progress);
+          strip(v, m, link, from, previous, from, floor, .012f, color, .45f * progress);
         }
-        if (extent < link.length() && extent >= from && extent <= to) {
-          strip(v, m, link, extent, floor, extent, top, .14f, color, .18f);
-          strip(v, m, link, extent, floor, extent, top, .025f, 0xE4FCFF, .90f);
+        if (extent < link.length() && extent > from && extent <= to) {
+          float fade = Math.min(1, (link.length() - extent) * 3) * progress;
+          float trail = Math.max(from, extent - .32f);
+          strip(v, m, link, trail, floor, trail, top, .035f, color, .23f * fade);
+          strip(v, m, link, extent, floor, extent, top, .14f, color, .30f * fade);
+          strip(v, m, link, extent, floor, extent, top, .022f,
+              com.zeromods.core.animation.EnergyColors.highlight(e.controls.accentColor(color), .55f), .90f * fade);
         }
       }
     }
-  }
-
-  private static void projection(
-      EmitterEntity e,
-      EmitterEntity.Link link,
-      VertexConsumer v,
-      Matrix4f m,
-      float from,
-      float to,
-      float floor,
-      float top,
-      float time,
-      float partial,
-      float age) {
-    float originU = link.dx() != 0 ? (e.getBlockPos().getX() - e.root.getX()) + .5f : (e.getBlockPos().getZ() - e.root.getZ()) + .5f;
-    float direction = link.dx() != 0 ? link.dx() : link.dz(), originY = e.getBlockPos().getY() - e.root.getY();
-    float left = originU + Math.min(from * direction, to * direction),
-        right = originU + Math.max(from * direction, to * direction);
-    var frame =
-        new com.zeromods.core.animation.PlanarProjection.Frame(
-            Math.min(originU, originU + link.length() * direction),
-            Math.max(originU, originU + link.length() * direction),
-            floor + originY,
-            top + originY,
-            originU,
-            top + originY - .25f,
-            false);
-    FieldPattern.project(
-        left,
-        right,
-        floor + originY,
-        top + originY,
-        time,
-        FieldPattern.waves(e, link, link.dx() != 0 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1), new Vec3(0, 1, 0), partial),
-        e.color,
-        e.controls,
-        FieldPattern.progress(e, age),
-        frame,
-        (x, y, X, Y, c, a, b, d, f) -> {
-          projectionVertex(v, m, link, (x - originU) * direction, y - originY, c, a);
-          projectionVertex(v, m, link, (X - originU) * direction, y - originY, c, b);
-          projectionVertex(v, m, link, (X - originU) * direction, Y - originY, c, d);
-          projectionVertex(v, m, link, (x - originU) * direction, Y - originY, c, f);
-        },
-        (x, y, X, Y, w, c, a) ->
-            clippedStrip(
-                v,
-                m,
-                link,
-                (x - originU) * direction,
-                y - originY,
-                (X - originU) * direction,
-                Y - originY,
-                w,
-                c,
-                a,
-                from,
-                to,
-                floor,
-                top));
   }
 
   private static void projectionVertex(

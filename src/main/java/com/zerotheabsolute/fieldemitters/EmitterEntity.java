@@ -519,6 +519,7 @@ public final class EmitterEntity extends BlockEntity {
   @Override
   public void setRemoved() {
     super.setRemoved();
+    FieldNetwork.removed(this);
     FieldGaps.remove(this);
   }
 

@@ -28,6 +28,7 @@ final class DomeSurface {
   }
 
   static Mesh mesh(EmitterEntity e, DomeTerrain.Profile terrain, int longitudes, int latitudes) {
+    if (terrain == null) return build(e.controls.sphereRadius, null, longitudes, latitudes);
     var old = CACHE.get(e);
     if (old != null && old.terrain == terrain && old.longitudes == longitudes && old.latitudes == latitudes)
       return old.mesh;
@@ -39,7 +40,7 @@ final class DomeSurface {
   static Mesh build(int radius, DomeTerrain.Profile terrain, int longitudes, int latitudes) {
     var faces = new ArrayList<Face>();
     var edges = new LinkedHashMap<EdgeKey, Edge>();
-    double minimum = Math.asin(terrain.bottom / radius);
+    double minimum = terrain == null ? -Math.PI / 2 : Math.asin(terrain.bottom / radius);
     double range = Math.PI / 2 - minimum;
     for (int x = 0; x < longitudes; x++)
       for (int y = 0; y < latitudes; y++) {
@@ -47,6 +48,11 @@ final class DomeSurface {
         double v = minimum + range * y / latitudes, up = minimum + range * (y + 1) / latitudes;
         Vec3 a = SphereRenderer.point(radius, u, v), b = SphereRenderer.point(radius, next, v),
             c = SphereRenderer.point(radius, next, up), d = SphereRenderer.point(radius, u, up);
+        if (terrain == null) {
+          if (y > 0) faces.add(new Face(a, b, c));
+          if (y + 1 < latitudes) faces.add(new Face(a, c, d));
+          continue;
+        }
         clip(terrain, List.of(a, b, c), polygon -> add(faces, polygon), edge -> add(edges, edge));
         clip(terrain, List.of(a, c, d), polygon -> add(faces, polygon), edge -> add(edges, edge));
       }

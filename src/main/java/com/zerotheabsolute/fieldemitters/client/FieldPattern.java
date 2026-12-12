@@ -10,12 +10,13 @@ import com.zeromods.core.animation.PlasmaSurface;
 import com.zerotheabsolute.fieldemitters.ControlSettings;
 import com.zerotheabsolute.fieldemitters.EmitterEntity;
 
-/** Mod preset; Core owns the seamless pattern and impact animation. */
+/** Plane coordinates, formation guides and the shader-pack compatible stroke path. */
 final class FieldPattern {
   interface Stroke extends HexFieldPattern.Stroke {}
 
   static ImpactWaves waves(EmitterEntity emitter, EmitterEntity.Link link,
       Vec3 uAxis, Vec3 vAxis, float partial) {
+    if (emitter.impactWaves.isEmpty()) return ImpactWaves.NONE;
     var result = new ArrayList<ImpactWaves.Wave>();
     double plane = link.normalCoordinate(link.origin(emitter.getBlockPos()));
     double now = FieldRenderClock.time(emitter, partial);
@@ -42,6 +43,12 @@ final class FieldPattern {
 
   static boolean projected(EmitterEntity e) {
     return PlanarProjection.selected(e.controls.formation);
+  }
+
+  static void guides(EmitterEntity emitter, PlanarProjection.Frame frame, float progress, Stroke stroke) {
+    if (frame != null && emitter.controls.animation)
+      PlanarProjection.guides(PlanarProjection.style(emitter.controls.formation), frame, progress,
+          emitter.controls.accentColor(emitter.color), stroke);
   }
 
   static void project(
@@ -79,7 +86,13 @@ final class FieldPattern {
                   bc * PlanarProjection.coverage(style, frame, b, c, reveal) * opacity,
                   bd * PlanarProjection.coverage(style, frame, b, d, reveal) * opacity,
                   ad * PlanarProjection.coverage(style, frame, a, d, reveal) * opacity));
-    EnergySurface.render(
+    if (settings.pattern == 0) {
+      FieldLattice.draw(left, right, bottom, top, time, waves, color, settings.accentColor(color),
+          (x1,y1,x2,y2,w,c,a) -> {
+            float mask = PlanarProjection.coverage(style, frame, (x1+x2)*.5f, (y1+y2)*.5f, reveal);
+            if (mask > 0) stroke.draw(x1,y1,x2,y2,w,c,a*mask*opacity);
+          });
+    } else EnergySurface.render(
         left,
         right,
         bottom,
@@ -111,6 +124,13 @@ final class FieldPattern {
       ControlSettings settings,
       float progress,
       Stroke stroke) {
+    if (settings.pattern == 0 && (settings.formation != 1 || progress >= 1)) {
+      stroke.draw(left, (bottom + top) * .5f, right, (bottom + top) * .5f,
+          (top - bottom) * .5f, color, .105f * progress);
+      FieldLattice.draw(left, right, bottom, top, time, waves, color, settings.accentColor(color),
+          (x1,y1,x2,y2,w,c,a) -> stroke.draw(x1,y1,x2,y2,w,c,a*progress));
+      return;
+    }
     EnergySurface.render(
         left,
         right,

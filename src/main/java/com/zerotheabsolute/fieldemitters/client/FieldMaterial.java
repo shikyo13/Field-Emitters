@@ -1,0 +1,148 @@
+package com.zerotheabsolute.fieldemitters.client;
+
+import com.mojang.blaze3d.vertex.*;
+import com.zeromods.core.animation.HexFieldPattern;
+import com.zeromods.core.animation.ImpactWaves;
+import com.zeromods.core.animation.PlanarProjection;
+import com.zeromods.core.client.ShaderPackCompat;
+import com.zerotheabsolute.fieldemitters.EmitterEntity;
+import net.minecraft.client.renderer.*;
+import org.joml.Matrix4f;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.Minecraft;
+import com.zerotheabsolute.fieldemitters.SphereField;
+
+/** The material and untextured edges share a buffer until the projection pass ends. */
+final class FieldMaterial {
+  private static ShaderInstance shader;
+  private static final class Pass extends RenderStateShard {
+    private Pass() { super("field_surface", () -> {}, () -> {}); }
+
+    private static final RenderType MEMBRANE = RenderType.create("field_membrane",
+      DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 65536, false, true,
+      RenderType.CompositeState.builder()
+          .setShaderState(new ShaderStateShard(() -> shader))
+          .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+          .setDepthTestState(LEQUAL_DEPTH_TEST).setCullState(NO_CULL)
+          .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+
+  }
+
+  static void register(ShaderInstance program) { shader = program; }
+
+  static boolean supported() {
+    return shader != null && !ShaderPackCompat.active();
+  }
+
+  private final VertexConsumer vertices;
+  private final Matrix4f transform;
+  private final int flags;
+  private final int color;
+  private final float red, green, blue;
+  private final Vec3 eye;
+  private final double distanceSquared;
+
+  FieldMaterial(EmitterEntity e, float partial, Matrix4f m, MultiBufferSource buffers) {
+    transform = m;
+    vertices = buffers.getBuffer(Pass.MEMBRANE);
+    color = e.color;
+    int accent = e.controls.accentColor(color);
+    red = (accent >> 16 & 255) / 255f;
+    green = (accent >> 8 & 255) / 255f;
+    blue = (accent & 255) / 255f;
+    // Integer harmonics loop after 64 seconds. Preview scrubbing uses the same clock.
+    int phase = e.controls.animation
+        ? (int) ((FieldRenderClock.time(e, partial) % 1280.0) * 25.6) & 32767 : 0;
+    eye = e.isTower() && !FieldRenderClock.preview(e)
+        ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+            .subtract(SphereField.center(e)).scale(1.0 / e.controls.sphereRadius)
+        : null;
+    distanceSquared = eye == null ? 0 : eye.lengthSqr();
+    flags = phase << 16 | 1024 | (e.isTower() ? 4 : 0) | (eye != null ? 8 : 0) | e.controls.pattern;
+  }
+
+  VertexConsumer vertices() { return vertices; }
+
+  // Overlay X packs the hemisphere sign and smooth incidence angle. Deriving the
+  // rim from triangle normals instead makes individual latitude bands visible.
+  private int incidence(float x, float y, float z) {
+    if (eye == null) return z < 0 ? -1 : 1;
+    double dot = x * eye.x + y * eye.y + z * eye.z;
+    double facing = (1 - dot) / Math.sqrt(Math.max(1e-12, distanceSquared + 1 - 2*dot));
+    int packed = 1 + (int)Math.round((Math.max(-1, Math.min(1, facing)) + 1) * 16383);
+    return z < 0 ? -packed : packed;
+  }
+
+  // Overlay Y holds the contact wave and reveal front. Light carries the clock and style.
+  void vertex(float x, float y, float z, float u, float v, float w, float alpha, float hit, float front) {
+    int pulses = Math.round(Math.min(1, hit) * 255) | Math.round(Math.min(1, front) * 127) << 8;
+    vertices.vertex(transform, x, y, z)
+        .color((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha)
+        .uv(u, v)
+        .overlayCoords((incidence(u, v, w) & 65535) | pulses << 16)
+        .uv2(flags)
+        .normal(red, green, blue).endVertex();
+  }
+
+  @FunctionalInterface
+  interface Plane {
+    void emit(float u, float v, float opacity, float impact, float front);
+  }
+
+  /** An undisturbed plane is a single quad. Sample the shared lattice only for live waves and reveals. */
+  static void sheet(float left, float right, float bottom, float top, float progress,
+      EmitterEntity e, ImpactWaves waves, PlanarProjection.Frame frame, boolean twisted, Plane out) {
+    boolean projecting = frame != null && e.controls.animation && progress < 1;
+    boolean dissolving = e.controls.formation == 1 && progress < 1 && e.controls.animation;
+    boolean impacts = waves != ImpactWaves.NONE;
+    int density = impacts ? 5 : projecting || dissolving ? 4 : twisted ? 1 : 0;
+    float opacity = projecting || dissolving ? 1 : progress;
+    if (density == 0) {
+      out.emit(left, bottom, opacity, 0, 0);
+      out.emit(right, bottom, opacity, 0, 0);
+      out.emit(right, top, opacity, 0, 0);
+      out.emit(left, top, opacity, 0, 0);
+      return;
+    }
+    int x0 = (int) Math.floor(left * density), y0 = (int) Math.floor(bottom * density);
+    int x1 = (int) Math.ceil(right * density), y1 = (int) Math.ceil(top * density);
+    var style = projecting ? PlanarProjection.style(e.controls.formation) : null;
+    var band = HexFieldPattern.Style.FIELD;
+    // Reuse adjacent samples across both axes, including narrow cells at a terrain step.
+    int rows = y1 - y0 + 1;
+    float[] prev = new float[rows * 2], next = new float[rows * 2];
+    float lastU = left;
+    for (int x = x0; x <= x1; x++) {
+      float u = x == x0 ? left : x == x1 ? right : (float)x / density;
+      float lastV = bottom;
+      for (int y = y0; y <= y1; y++) {
+        float v = y == y0 ? bottom : y == y1 ? top : (float)y / density;
+        int i = 2 * (y - y0);
+        float mask = 1;
+        if (projecting) mask = PlanarProjection.coverage(style, frame, u, v, progress);
+        if (dissolving) {
+          float noise = com.zeromods.core.animation.PlasmaSurface.noise(u * .75, v * .75, 0, 0);
+          mask = com.zeromods.core.animation.SphereFormation.smooth((progress - .84f * noise) * 6.25f);
+        }
+        next[i] = mask;
+        next[i + 1] = impacts ? waves.sample(u, v, band) : 0;
+        if (x > x0 && y > y0 && prev[i-2] + next[i-2] + next[i] + prev[i] > 0) {
+          sample(out, lastU, lastV, prev, i-2, opacity);
+          sample(out, u, lastV, next, i-2, opacity);
+          sample(out, u, v, next, i, opacity);
+          sample(out, lastU, v, prev, i, opacity);
+        }
+        lastV = v;
+      }
+      float[] swap = next;
+      next = prev;
+      prev = swap;
+      lastU = u;
+    }
+  }
+
+  private static void sample(Plane out, float u, float v, float[] row, int i, float opacity) {
+    float mask = row[i];
+    out.emit(u, v, opacity * mask, row[i+1], 4 * mask * (1 - mask));
+  }
+}

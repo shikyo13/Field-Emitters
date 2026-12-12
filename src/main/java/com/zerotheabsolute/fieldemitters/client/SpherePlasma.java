@@ -16,15 +16,13 @@ final class SpherePlasma {
       EmitterEntity e,
       VertexConsumer v,
       Matrix4f m,
-      Vec3 a,
-      Vec3 b,
-      Vec3 c,
-      float time,
+      ShellMesh mesh, int ai, int bi, int ci,
       float progress,
       float opacity,
       double minimum) {
-    float an = noise(a, time), bn = noise(b, time), cn = noise(c, time);
+    float an = mesh.noise[ai], bn = mesh.noise[bi], cn = mesh.noise[ci];
     if ((an < LEVEL) == (bn < LEVEL) && (bn < LEVEL) == (cn < LEVEL)) return;
+    Vec3 a = mesh.points[ai].position(), b = mesh.points[bi].position(), c = mesh.points[ci].position();
     if ((an < LEVEL) == (bn < LEVEL)) {
       Vec3 swap = a;
       a = c;
@@ -58,10 +56,6 @@ final class SpherePlasma {
     end = raised(end);
     SphereRenderer.ray(v, m, start, end, e.controls.accentColor(e.color), .065f, .08f * opacity * mask);
     SphereRenderer.ray(v, m, start, end, e.controls.accentColor(e.color), .014f, .5f * opacity * mask);
-  }
-
-  private static float noise(Vec3 p, float time) {
-    return SphereRenderer.shellNoise(p.subtract(.5, 0, .5).normalize(), time);
   }
 
   private static Vec3 raised(Vec3 p) {
