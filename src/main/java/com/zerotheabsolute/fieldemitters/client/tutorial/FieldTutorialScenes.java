@@ -52,11 +52,21 @@ final class FieldTutorialScenes {
 
   FieldTutorialScenes() {}
 
+  private static final String[] SOUND_STEPS = {"sound-master", "sound-power", "sound-impact", "sound-style"};
+
+  private static boolean placing(String chapter, int step) {
+    return step == 0 && (chapter.equals("setup") || chapter.equals("rails") || chapter.equals("towers"))
+        || chapter.equals("corners") && step == 1;
+  }
+
   static double minimumSeconds(String chapter, int step) {
+    if (chapter.equals("sounds"))
+      return com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview.minimumSeconds(SOUND_STEPS[step]);
     double animation = switch (chapter) {
       case "blocking", "directions", "age", "items", "cards", "checkpoint" -> WALK_START_SECONDS + WALK_DURATION_SECONDS;
       case "sensor" -> WALK_START_SECONDS + WALK_DURATION_SECONDS + (step == 2 ? .25 : 0);
       case "damage" -> DAMAGE_END_SECONDS;
+      case "corners" -> step == 1 ? HardwareAssembly.duration("corner-field-rail") / TICKS_PER_SECOND : 0;
       case "rails" -> step == 0 ? HardwareAssembly.duration("field-rail") / TICKS_PER_SECOND
           : step == 2 ? WALK_START_SECONDS + WALK_DURATION_SECONDS : 0;
       case "formations" -> PlanarProjection.DURATION_TICKS / TICKS_PER_SECOND;
@@ -68,25 +78,28 @@ final class FieldTutorialScenes {
       case "trouble" -> step == 3 ? SHUTDOWN_START_SECONDS + FieldShutdown.DURATION_TICKS / TICKS_PER_SECOND : 0;
       default -> 0;
     };
-    return animation == 0 ? 0 : DEMONSTRATION_DELAY_SECONDS + animation / DEMONSTRATION_SPEED + RESULT_HOLD_SECONDS;
+    return animation == 0 ? 0 : DEMONSTRATION_DELAY_SECONDS + animation / (placing(chapter, step) ? 1 : DEMONSTRATION_SPEED) + RESULT_HOLD_SECONDS;
   }
 
   void render(GuiGraphics graphics, String chapter, int step, double seconds, boolean controls) {
     var mc = Minecraft.getInstance();
     if (mc.level == null) return;
-    if (controls) {
-      tuner.render(graphics, chapter, seconds);
+    if (controls || chapter.equals("sounds")) {
+      tuner.render(graphics, controls ? chapter : SOUND_STEPS[step], seconds);
       return;
     }
     actors(mc.level);
     visitor.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     visitor.hurtTime = zombie.hurtTime = sheep.hurtTime = baby.hurtTime = 0;
-    float local = (float) Math.max(0, seconds - DEMONSTRATION_DELAY_SECONDS) * DEMONSTRATION_SPEED;
+    boolean placing = placing(chapter, step);
+    float local = (float) Math.max(0, seconds - DEMONSTRATION_DELAY_SECONDS) * (placing ? 1 : DEMONSTRATION_SPEED);
     float ticks = local * TICKS_PER_SECOND;
     boolean dome = chapter.equals("towers");
+    boolean corner = chapter.equals("corners");
     boolean perimeter = chapter.equals("networks") || chapter.equals("automation") || chapter.equals("directions") && step == 3;
     boolean bridge = chapter.equals("rails") && step != 3;
-    boolean active = !(chapter.equals("rails") && step < 2)
+    boolean active = (!corner || step == 3) && !placing
+        && !(chapter.equals("rails") && step < 2)
         && !(chapter.equals("setup") && step == 0)
         && !(chapter.equals("trouble") && step == 0)
         && !(chapter.equals("terrain") && (step == 0 || step == 3));
@@ -97,16 +110,22 @@ final class FieldTutorialScenes {
     pose.pushPose();
     try {
       // All three axes use the same world scale, including the depth axis inherited from the GUI.
-      pose.translate(WIDTH / 2.0, dome ? (step == 3 ? 89 : 88) : perimeter ? 128 : bridge ? 90 : 124, 250);
-      float scale = dome ? DOME_SCALE : perimeter ? 24 : chapter.equals("terrain") ? 20 : WALL_SCALE;
+      boolean closeUp = corner && step < 2;
+      pose.translate(WIDTH / 2.0, corner ? 94 : dome ? (step == 3 ? 89 : 88) : perimeter ? 128 : bridge ? 90 : 124, 250);
+      float scale = corner ? (closeUp ? 54 : 22)
+          : dome ? (step == 0 ? 15 : DOME_SCALE) : perimeter ? 24 : chapter.equals("terrain") ? 20 : WALL_SCALE;
       pose.scale(scale, -scale, scale);
-      pose.mulPose(Axis.XP.rotationDegrees(perimeter ? 12 : 18));
-      pose.mulPose(Axis.YP.rotationDegrees(-24));
-      pose.translate(dome ? -.5 : -(SPAN + 1) / 2.0, 0, perimeter ? 1 : -.5);
+      pose.mulPose(Axis.XP.rotationDegrees(corner ? 28 : perimeter ? 12 : 18));
+      pose.mulPose(Axis.YP.rotationDegrees(corner ? -36 : -24));
+      if (corner) pose.translate(closeUp ? -.15 : -2.5, -.25, closeUp ? -.15 : -2.5);
+      else pose.translate(dome ? -.5 : -(SPAN + 1) / 2.0, dome && step == 0 ? -3.4 : 0, perimeter ? 1 : -.5);
       Lighting.setupFor3DItems();
       var fields = new ArrayList<EmitterEntity>();
-      if (dome) {
-        if (step == 3) platform(graphics, -1, 1, -1, 1);
+      if (corner) {
+        corners(graphics, fields, step, active);
+      } else if (dome) {
+        if (step == 0) platform(graphics, -2, 2, -2, 2);
+        else if (step == 3) platform(graphics, -1, 1, -1, 1);
         else domeTerrain(graphics, step == 2);
         var tower = emitter(BlockPos.ZERO, FieldEmitters.TOWER.get().defaultBlockState(), active);
         tower.controls.sphereRadius = SphereField.MIN_RADIUS;
@@ -143,7 +162,6 @@ final class FieldTutorialScenes {
       boolean forming = chapter.equals("setup") && step == 1 || dome && step == 1
           || chapter.equals("formations") || chapter.equals("terrain") && step == 1 || chapter.equals("trouble");
       float clock = ticks + (forming ? 0 : SETTLED_TICKS);
-      boolean placing = step == 0 && (chapter.equals("setup") || chapter.equals("rails") || dome);
       float previewClock = placing ? ticks : active ? clock : 200;
       for (var emitter : fields) {
         emitter.network = fields;
@@ -177,6 +195,16 @@ final class FieldTutorialScenes {
       pose.popPose();
       Lighting.setupFor3DItems();
     }
+    if (chapter.equals("equipment")) {
+      var stack = new ItemStack(step == 3 ? FieldEmitters.BADGE_HOLDER.get() : FieldEmitters.TUNER.get());
+      graphics.pose().pushPose();
+      try {
+        graphics.pose().translate(380, 49, 400);
+        graphics.pose().last().pose().scale(5, 5, 1);
+        graphics.renderItem(stack, 0, 0);
+        graphics.flush();
+      } finally { graphics.pose().popPose(); }
+    }
     if (dome) graphics.drawString(mc.font, FieldTutorial.text(step == 3 ? "sphere_label" : "dome_label"),
         8, 5, 0xFFE2F5FF, false);
   }
@@ -187,6 +215,29 @@ final class FieldTutorialScenes {
     emitter.powered = powered;
     emitter.root = BlockPos.ZERO;
     return emitter;
+  }
+
+  private void corners(GuiGraphics g, List<EmitterEntity> fields, int step, boolean active) {
+    for (int x = 0; x <= (step < 2 ? 0 : 4); x += 4) {
+      for (int z = 0; z <= (step < 2 ? 0 : 4); z += 4) {
+        var along = x == 0 ? Direction.EAST : Direction.WEST;
+        var across = z == 0 ? Direction.SOUTH : Direction.NORTH;
+        block(g, Blocks.SMOOTH_STONE.defaultBlockState(), x - along.getStepX(), 0, z);
+        block(g, Blocks.SMOOTH_STONE.defaultBlockState(), x, 0, z - across.getStepZ());
+        if (step == 0) continue;
+        var pos = new BlockPos(x, 0, z);
+        var state = FieldEmitters.CORNER_RAIL.get().defaultBlockState()
+            .setValue(RailBlock.FACING, along).setValue(CornerRailBlock.SECOND, across)
+            .setValue(RailBlock.ACTIVE, active);
+        var rail = emitter(pos, state, active);
+        rail.controls.railNormal = Direction.Axis.Y.ordinal();
+        rail.controls.railCentered = false;
+        if (active && x == 0 && z == 0)
+          rail.links = List.of(new EmitterEntity.Link(pos.east(4), 1, 0, new int[5], 0,
+              Direction.Axis.Y, true, null, false, 5, -1));
+        fields.add(rail);
+      }
+    }
   }
 
   private void rails(GuiGraphics g, List<EmitterEntity> fields, boolean bridge, int step, boolean active, float local) {

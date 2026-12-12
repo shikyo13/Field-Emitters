@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.2
+
+- Shortened deployment for emitters, domes and both rail types. Recorded servo sounds follow the new movement and end with a short latch.
+- The Field Tuner has a new housing and animated display. Its controls show live status, energy use and detection history together with the selected hardware.
+- Open Guide for the current task or All lessons to browse the complete tutorial. New lessons cover corner rails and sound settings.
+
 ## 1.5.1
 
 - The Field Emitter, Dome Emitter and Field Rail are now moving mechanical hardware. A newly placed block assembles itself with a mechanical sound, and rails unfold, rise or turn when their field shape changes. Connected rails move together.
