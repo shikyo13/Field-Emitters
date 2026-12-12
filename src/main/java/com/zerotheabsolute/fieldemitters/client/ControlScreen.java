@@ -211,6 +211,7 @@ public final class ControlScreen extends FittedScreen
                 detailPage = DetailPage.MAIN;
                 filterDirection = null;
                 rebuildWidgets();
+                openDefault();
               },
               tab.ordinal() == index).navigation(ControlTab.values()[i]));
     }
@@ -301,23 +302,23 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void drawDevice(GuiGraphics g) {
-    int x = left + 12, y = top + 155;
+    int x = left + 12, y = top + 174;
     int accent = 0xFF000000 | color;
-    g.fill(x, y, x + 380, y + 134, 0xFF182B3C);
-    g.fill(x, y, x + 134, y + 134, 0xFF203547);
-    for (int i = 7; i < 134; i += 12) {
-      g.fill(x + i, y, x + i + 1, y + 134, 0xFF263F52);
-      g.fill(x, y + i, x + 134, y + i + 1, 0xFF263F52);
+    g.fill(x, y, x + 380, y + 115, 0xFF182B3C);
+    g.fill(x, y, x + 115, y + 115, 0xFF203547);
+    for (int i = 7; i < 115; i += 12) {
+      g.fill(x + i, y, x + i + 1, y + 115, 0xFF263F52);
+      g.fill(x, y + i, x + 115, y + i + 1, 0xFF263F52);
     }
-    for (int dx : new int[] {0, 132}) for (int dy : new int[] {0, 132}) {
+    for (int dx : new int[] {0, 113}) for (int dy : new int[] {0, 113}) {
       int u = x + dx, v = y + dy;
       g.fill(u - (dx == 0 ? 0 : 8), v, u + (dx == 0 ? 10 : 2), v + 2, 0xFF9FBBC8);
       g.fill(u, v - (dy == 0 ? 0 : 8), u + 2, v + (dy == 0 ? 10 : 2), 0xFF9FBBC8);
     }
     g.pose().pushPose();
-    g.pose().translate(x + 11, y + 11, 0);
+    g.pose().translate(x + 9, y + 9, 0);
     // Enlarge the portrait in screen space without distorting its lighting or GUI depth.
-    g.pose().last().pose().scale(7, 7, 1);
+    g.pose().last().pose().scale(6, 6, 1);
     g.renderItem(device, 0, 0);
     g.pose().popPose();
 
@@ -325,31 +326,130 @@ public final class ControlScreen extends FittedScreen
     g.drawString(font, font.plainSubstrByWidth(device.getHoverName().getString(), 218),
         label, y + 13, 0xE7F9FF, false);
     g.fill(label, y + 29, x + 367, y + 30, 0xFF345264);
-    g.fill(label, y + 40, label + 10, y + 50, accent);
+    g.fill(label, y + 37, label + 10, y + 47, accent);
     String hex = Integer.toHexString(0x1000000 | color & 0xFFFFFF).substring(1).toUpperCase(Locale.ROOT);
     g.drawString(font, font.plainSubstrByWidth(UiText.text("message.fieldemitters.tuneritem.field_color", hex), 202),
-        label + 16, y + 41, 0xCEE2EB, false);
+        label + 16, y + 38, 0xCEE2EB, false);
     String formation = emitter.isTower()
         ? UiText.text("screen.fieldemitters.control.projection", UiText.formation(draft.projection))
         : UiText.text("screen.fieldemitters.control.formation", UiText.formation(draft.formation));
-    g.drawString(font, font.plainSubstrByWidth(formation, 220), label, y + 59, 0xCEE2EB, false);
+    g.drawString(font, font.plainSubstrByWidth(formation, 220), label, y + 54, 0xCEE2EB, false);
     String extent = emitter.isTower()
         ? UiText.text("screen.fieldemitters.control.radius_blocks", draft.sphereRadius)
         : emitter.isRail() ? UiText.text("screen.fieldemitters.control.field_shape", planeName())
         : patternLabel();
-    g.drawString(font, font.plainSubstrByWidth(extent, 220), label, y + 77, 0xCEE2EB, false);
-    g.fill(label, y + 97, x + 367, y + 98, 0xFF345264);
+    g.drawString(font, font.plainSubstrByWidth(extent, 220), label, y + 70, 0xCEE2EB, false);
+    g.fill(label, y + 86, x + 367, y + 87, 0xFF345264);
     String values = UiText.number(emitter.networkEnergy) + " / " + UiText.number(emitter.networkCapacity);
     String energy = UiText.text("screen.fieldemitters.control.stored_fe", values);
     if (font.width(energy) > 220) energy = values + " FE";
-    g.drawString(font, font.plainSubstrByWidth(energy, 220), label, y + 107, 0xFFBDD7DF, false);
+    g.drawString(font, font.plainSubstrByWidth(energy, 220), label, y + 93, 0xFFBDD7DF, false);
     int filled = (int) (220 * Math.max(0, Math.min(1,
         (double) emitter.networkEnergy / Math.max(1, emitter.networkCapacity))));
-    g.fill(label, y + 122, label + 220, y + 125, 0xFF345264);
-    g.fill(label, y + 122, label + filled, y + 125, 0xFF6BE0C1);
+    g.fill(label, y + 106, label + 220, y + 109, 0xFF345264);
+    g.fill(label, y + 106, label + filled, y + 109, 0xFF6BE0C1);
+  }
+
+  private void openDefault() {
+    if (tutorialPreview) return;
+    if (tab == ControlTab.APPEARANCE && selectedLink < 0) {
+      minecraft.setScreen(new AppearanceScreen(this, emitter, draft, color));
+    } else if (tab.hasFilter() || tab == ControlTab.SOUNDS && selectedLink < 0) {
+      openSetup(switch (tab) {
+        case SENSOR -> RuleDraft.SENSOR;
+        case DAMAGE -> RuleDraft.DAMAGE;
+        case SOUNDS -> RuleDraft.SOUND;
+        default -> RuleDraft.BLOCK;
+      });
+    }
+  }
+
+  private void openSetup(int page) {
+    applyPending();
+    if (selectedLink >= emitter.links.size()) {
+      notice = SetupScreen.common("field_disconnected_reopen_settings");
+      return;
+    }
+    minecraft.setScreen(new SetupScreen(this, emitter, draft, color, selectedLink, page,
+        emitter.isRail() && (availablePlanes() & (1 << Direction.Axis.Y.ordinal())) != 0));
+  }
+
+  void returnTo(ControlTab destination) {
+    tab = destination;
+    detailPage = DetailPage.MAIN;
+    filterDirection = null;
+    labels.clear();
+    minecraft.setScreen(this);
+  }
+
+  String acceptSetup(RuleDraft revision, net.minecraft.core.BlockPos target) {
+    if (!canConfigure() || selectedLink >= emitter.links.size()
+        || !Objects.equals(target, selectedLink < 0 ? null : emitter.links.get(selectedLink).target()))
+      return SetupScreen.common("field_disconnected_reopen_settings");
+    if (emitter.presetLocked) return SetupScreen.common("locked_preset", emitter.presetId);
+    if (!edits.supported()) return UiText.text("message.fieldemitters.edit.update_required");
+    if (edits.busy()) return SetupScreen.text("busy");
+    if (edits.timedOut()) return UiText.text("message.fieldemitters.edit.timeout");
+    try {
+      var changes = SettingsPatch.between(revision.base, revision.current());
+      var merged = SettingsPatch.apply(snapshot(), changes, true);
+      if (merged.conflict()) return UiText.text("message.fieldemitters.edit.conflict");
+      var settings = ControlSettings.load(merged.settings().getCompound("Controls"));
+      Component error = FieldControls.validate(settings);
+      if (error != null) return error.getString();
+      draft.copyFrom(settings);
+      color = merged.settings().getInt("Color");
+      applyChanges();
+      return "";
+    } catch (IllegalArgumentException ex) {
+      return UiText.text("message.fieldemitters.edit.invalid");
+    }
+  }
+
+  private void chooseLink(int index) {
+    applyPending();
+    if (edits.busy() || index >= emitter.links.size()) return;
+    selectedLink = index;
+    if (index >= 0) {
+      FieldGuide.source = emitter.getBlockPos();
+      FieldGuide.target = emitter.links.get(index).target();
+      FieldGuide.until = emitter.getLevel().getGameTime() + 200;
+    }
+    draft = ControlSettings.load((index < 0 ? emitter.controls :
+        emitter.settings(emitter.links.get(index))).save());
+    selectEditScope();
+    rebuildWidgets();
+  }
+
+  private void overviewShortcuts() {
+    int y = top + 149;
+    addRenderableWidget(new FieldButton(left+12, y, 132, 21, Component.literal(SetupScreen.text("title")),
+        b -> openSetup(selectedLink < 0 ? SetupScreen.PRESETS : RuleDraft.BLOCK), true))
+        .withTooltip(SetupScreen.text("presetHelp"));
+    addRenderableWidget(new FieldButton(left+148, y, 114, 21, Component.literal(SetupScreen.text("mine")),
+        b -> openSetup(SetupScreen.LIBRARY), false)).withTooltip(SetupScreen.text("libraryHelp"));
+    addRenderableWidget(new FieldButton(left+266, y, 126, 21, Component.literal(SetupScreen.text("map")),
+        b -> {
+          applyPending();
+          minecraft.setScreen(new LinkMap(this, emitter, selectedLink));
+        }, false)).active = !emitter.links.isEmpty();
+  }
+
+  void inspectLink(net.minecraft.core.BlockPos target) {
+    if (edits.busy()) return;
+    int index = -1;
+    if (target != null) {
+      for (int i=0;i<emitter.links.size();i++)
+        if (emitter.links.get(i).target().equals(target)) { index=i; break; }
+      if (index < 0) { returnTo(ControlTab.OVERVIEW);return; }
+    }
+    returnTo(ControlTab.CONNECTIONS);
+    chooseLink(index);
+    openSetup(RuleDraft.BLOCK);
   }
 
   private void overviewControls() {
+    overviewShortcuts();
     row += 42;
     button(
         Control.FIELD,
@@ -861,17 +961,6 @@ public final class ControlScreen extends FittedScreen
     row += ScreenMetrics.DETAIL_HEADER_HEIGHT;
   }
 
-  void acceptAppearance(ControlSettings selected, int tint) {
-    AppearanceLibrary.copy(selected,draft);
-    draft.shelter=selected.shelter;
-    if (emitter.isTower()) {
-      draft.sphereRadius=selected.sphereRadius;
-      draft.dome=selected.dome;
-    }
-    color=tint;
-    redraw();
-  }
-
   private void appearanceControls() {
     if (detailPage == DetailPage.COLORS) {
       detailHeader(pageText("colors"));
@@ -1147,23 +1236,7 @@ public final class ControlScreen extends FittedScreen
                     "screen.fieldemitters.control.only_the_field_to",
                     emitter.links.get(selectedLink).target().toShortString()))),
         () -> {
-          applyPending();
-          if (edits.busy()) return;
-          selectedLink++;
-          if (selectedLink >= emitter.links.size()) selectedLink = -1;
-          if (selectedLink >= 0) {
-            FieldGuide.source = emitter.getBlockPos();
-            FieldGuide.target = emitter.links.get(selectedLink).target();
-            FieldGuide.until = emitter.getLevel().getGameTime() + 200;
-          }
-          draft =
-              ControlSettings.load(
-                  (selectedLink < 0
-                          ? emitter.controls
-                          : emitter.settings(emitter.links.get(selectedLink)))
-                      .save());
-          selectEditScope();
-          rebuildWidgets();
+          chooseLink(selectedLink + 1 >= emitter.links.size() ? -1 : selectedLink + 1);
         });
     if (selectedLink >= 0
         && emitter.overrides.containsKey(emitter.links.get(selectedLink).target()))
