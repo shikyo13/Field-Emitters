@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 
-/** The guide drives the same examples as Quick setup from its seekable lesson clock. */
+/** The guide drives the same examples as the tuner from its seekable lesson clock. */
 public final class QuickLesson {
   private int step=-1;
   private CrossingScene crossing;
@@ -33,13 +33,13 @@ public final class QuickLesson {
     outcome=SetupScreen.text(blocked?"blocked":"passes")+"   /   "+
         (result.hit()?"2 HP":result.pulse()?SetupScreen.text("pulse"):SetupScreen.common("off"));
     String[] labels=switch(step) {
-      case 0 -> new String[]{SetupScreen.text("title"),SetupScreen.text("gate"),SetupScreen.text("as",who.name())};
-      case 1 -> new String[]{SetupScreen.text("reverse"),UiText.direction(Direction.SOUTH)+" → "+UiText.direction(Direction.NORTH),
+      case 0 -> new String[]{UiText.text(ControlTab.PRESETS.translationKey()),SetupScreen.text("gate"),SetupScreen.text("as",who.name())};
+      case 1 -> new String[]{SetupScreen.text("test"),UiText.direction(Direction.SOUTH)+" → "+UiText.direction(Direction.NORTH),
           SetupScreen.text("as",who.name())};
       case 2 -> new String[]{SetupScreen.text("counter"),UiText.text(ControlTab.SENSOR.translationKey()),
           SetupScreen.common("pulse_on_crossing")};
-      default -> new String[]{SetupScreen.text("mine"),AppearanceScreen.text("save"),SetupScreen.text("undo"),
-          AppearanceScreen.text("apply")};
+      default -> new String[]{SetupScreen.text("mine"),SetupScreen.text("savePreset"),SetupScreen.text("undo"),
+          SetupScreen.text("applyNetwork")};
     };
     options=new FieldButton[labels.length];
     for(int i=0;i<options.length;i++)options[i]=new FieldButton(280,37+i*26,190,22,
@@ -53,7 +53,7 @@ public final class QuickLesson {
     preview.crossing(g,1,1,266,178,0x61DAFF,crossing,time,blocked&&time>=CrossingScene.CONTACT&&time<3.4);
     var font=Minecraft.getInstance().font;
     g.fill(270,0,480,180,0xFF101F2F);
-    g.drawString(font,SetupScreen.text("title"),282,16,0xFFBBF8FF,false);
+    g.drawString(font,UiText.text(ControlTab.PRESETS.translationKey()),282,16,0xFFBBF8FF,false);
     int active=Math.min((int)(seconds/1.45),options.length-1);
     for(int i=0;i<options.length;i++) {
       var button=options[i];

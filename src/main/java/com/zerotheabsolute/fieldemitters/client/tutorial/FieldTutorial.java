@@ -90,15 +90,6 @@ public final class FieldTutorial {
       for (int step = 0; step < STEP_COUNT; step++) {
         if (step == controlsBeforeStep(name)) {
           Component caption = text("walkthrough." + name);
-          if (java.util.Set.of("blocking","directions","age","items","sensor","damage","appearance","formations").contains(name)) {
-            String tab = switch (name) {
-              case "sensor","damage" -> name;
-              case "appearance","formations" -> "appearance";
-              default -> "blocking";
-            };
-            caption = Component.translatable("screen.fieldemitters.tab."+tab).append(" → ")
-                .append(Component.translatable("screen.fieldemitters.setup.advanced")).append("   ").append(caption);
-          }
           double seconds = readingSeconds(caption, com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview.minimumSeconds(name));
           sequence.add(new Segment(step, true, caption, start, seconds));
           start += seconds;
