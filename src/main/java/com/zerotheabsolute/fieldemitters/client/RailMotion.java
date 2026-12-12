@@ -2,7 +2,7 @@ package com.zerotheabsolute.fieldemitters.client;
 
 /** The carriage lowers before turning, then rises into the new operating position. */
 final class RailMotion {
-  static final int DURATION = 24;
+  static final int DURATION = 16;
   record Pose(float angle, float height, float aperture) {}
   static final Pose HOME = new Pose(0, 0, 0);
   private Pose from, target;
