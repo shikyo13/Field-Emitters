@@ -55,17 +55,17 @@ public final class FieldConfig {
             .comment("Distance in blocks from the nearest part of a field at which it is drawn. Limited by loaded chunks; does not change field operation.")
             .translation("configuration.fieldemitters.fieldRenderDistance")
             .defineInRange("fieldRenderDistance", DEFAULT_RENDER_DISTANCE, 32, 512);
-    client.push("visuals");
+    client.translation("configuration.fieldemitters.visuals").push("visuals");
     VISUAL_QUALITY = client.comment("0 Minimal, 1 Balanced, 2 High, 3 Ultra, 4 Custom.")
-        .defineInRange("quality", 2, 0, 4);
-    DETAIL = client.comment("Custom material detail.").defineInRange("detail", 3, 0, 3);
-    WEATHER_BUDGET = client.comment("Maximum nearby weather accents per frame in Custom mode.")
-        .defineInRange("weatherBudget", 240, 0, 1000);
+        .translation("configuration.fieldemitters.quality").defineInRange("quality", 2, 0, 4);
+    DETAIL = client.comment("Rendering detail in Custom mode. Higher levels smooth curved fields and draw finer effects.").translation("configuration.fieldemitters.detail").defineInRange("detail", 3, 0, 3);
+    WEATHER_BUDGET = client.comment("Maximum nearby weather effects per frame in Custom mode.")
+        .translation("configuration.fieldemitters.weatherBudget").defineInRange("weatherBudget", 240, 0, 1000);
     HARDWARE_FINISH = client.comment("Default for inventory models and hardware with no individual finish.")
-        .defineInRange("hardwareFinish", 0, 0, 6);
-    REFRACTION = client.define("refraction", true);
-    MOVING_PARTS = client.define("movingParts", true);
-    QUIET_CROSSINGS = client.define("quietCrossings", false);
+        .translation("configuration.fieldemitters.hardwareFinish").defineInRange("hardwareFinish", 0, 0, 6);
+    REFRACTION = client.translation("configuration.fieldemitters.refraction").define("refraction", true);
+    MOVING_PARTS = client.translation("configuration.fieldemitters.movingParts").define("movingParts", true);
+    QUIET_CROSSINGS = client.translation("configuration.fieldemitters.quietCrossings").define("quietCrossings", false);
     client.pop();
     CLIENT_SPEC = client.build();
   }

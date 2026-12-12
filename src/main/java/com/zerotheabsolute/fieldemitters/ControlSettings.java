@@ -35,7 +35,7 @@ public final class ControlSettings {
   public boolean damageEnabled = false, fizzleEffects = true;
   public float damageAmount = 2;
   public int damageInterval = DEFAULT_DAMAGE_INTERVAL;
-  public static final java.util.List<String> MATERIALS = java.util.List.of(
+  public static final java.util.List<String> PATTERNS = java.util.List.of(
       "hex_lattice", "smooth_glow", "drifting_pixels", "plasma",
       "cut_glass", "aurora", "constellation", "liquid_glass",
       "magnetic_flux", "circuitry", "prism", "event_horizon",
@@ -340,7 +340,7 @@ public final class ControlSettings {
                 MIN_DAMAGE_INTERVAL, Math.min(MAX_DAMAGE_INTERVAL, t.getInt("DamageInterval")))
             : DEFAULT_DAMAGE_INTERVAL;
     s.fizzleEffects = !t.contains("FizzleEffects") || t.getBoolean("FizzleEffects");
-    s.pattern = Math.max(0, Math.min(MATERIALS.size() - 1, t.getInt("Pattern")));
+    s.pattern = Math.max(0, Math.min(PATTERNS.size() - 1, t.getInt("Pattern")));
     if (t.contains("Palette")) s.palette = Math.max(0, Math.min(5, t.getInt("Palette")));
     if (t.contains("Intensity")) s.intensity = Math.max(0, Math.min(2, t.getInt("Intensity")));
     if (t.contains("Finish")) s.finish = Math.max(0, Math.min(6, t.getInt("Finish")));

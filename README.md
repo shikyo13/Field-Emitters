@@ -14,7 +14,13 @@ Terrain-following forcefields for Minecraft. Place Field Emitter posts around an
 
 ## Fields and controls
 
-Dome emitters add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field texture, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. The tuner groups these controls into dedicated pages and applies changes immediately.
+Dome emitters add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field pattern, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. The tuner groups these controls into dedicated pages and applies changes immediately.
+
+### Try a new look
+
+Open **Appearance → Live preview**. Choose **Aurora** on the **Field** tab and drag the dome to turn it. Click the field to see and hear an impact. Try **Hardware** to change the finish or replay assembly. **Apply changes** updates the field. **Cancel** keeps the previous settings.
+
+Use **Presets** to save a look on your computer. **Graphics** controls how your game draws fields. For a busy base, try **Balanced**. To fine-tune curves and effects without changing the pattern, choose **Custom → Rendering detail**.
 
 ## Features
 

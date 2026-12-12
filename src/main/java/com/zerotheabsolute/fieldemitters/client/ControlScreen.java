@@ -285,7 +285,7 @@ public final class ControlScreen extends FittedScreen
       case BLOCKING -> "blocking";
       case SENSOR -> "sensor";
       case DAMAGE -> "damage";
-      case APPEARANCE -> "appearance";
+      case APPEARANCE -> "studio";
       case SOUNDS -> "sounds";
       case CONNECTIONS -> emitter.isTower() ? "towers" : emitter.isRail() ? railChapter() : "networks";
       case ACCESS -> "cards";
@@ -297,7 +297,7 @@ public final class ControlScreen extends FittedScreen
   }
 
   private String patternLabel() {
-    String key = ControlSettings.MATERIALS.get(draft.pattern);
+    String key = ControlSettings.PATTERNS.get(draft.pattern);
     return UiText.text("screen.fieldemitters.control.pattern", UiText.text("screen.fieldemitters.control." + key));
   }
 
@@ -898,7 +898,7 @@ public final class ControlScreen extends FittedScreen
         Control.PATTERN,
         patternLabel(),
         () -> {
-          draft.pattern = (draft.pattern + 1) % ControlSettings.MATERIALS.size();
+          draft.pattern = (draft.pattern + 1) % ControlSettings.PATTERNS.size();
           redraw();
         });
     if (emitter.isTower())

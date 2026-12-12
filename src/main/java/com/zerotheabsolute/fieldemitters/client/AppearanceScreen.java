@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 /** Try a complete look on a detached field before submitting a single network edit. */
 final class AppearanceScreen extends FittedScreen {
   private static final int W=570, H=360, R=292, PANEL=264, VIEW=266;
-  private static final String[] TABS={"materials","hardware","response","library","quality"};
+  private static final String[] TABS={"field","hardware","response","library","quality"};
   private static final int[] SWATCHES={0x58F6CF,0x53DFFF,0x5973FC,0xA577FF,0xF779B8,0xFF545A,0xFFA553,0xF6FAFF};
   private static final String[] HUES={"aqua","cyan","blue","purple","pink","red","orange","white"};
   private final ControlScreen parent;
@@ -79,7 +79,7 @@ final class AppearanceScreen extends FittedScreen {
   private static String common(String key) { return UiText.text("screen.fieldemitters.control."+key); }
   private static String choice(String key,boolean value) { return text(key)+"   "+common(value?"on":"off"); }
   private static String pair(String key,String value) { return text(key)+"   /   "+value; }
-  private String material() { return common(ControlSettings.MATERIALS.get(s.pattern)); }
+  private String pattern() { return common(ControlSettings.PATTERNS.get(s.pattern)); }
   private void refresh() { clearWidgets(); init(); }
   private FieldButton button(int x,int y,int w,int h,String label,boolean current,Runnable action) {
     return addRenderableWidget(new FieldButton(left+x,top+y,w,h,Component.literal(label),
@@ -121,7 +121,7 @@ final class AppearanceScreen extends FittedScreen {
     else button(146,305,132,21,UiText.text("screen.fieldemitters.control.animate_field_pattern",common(s.animation?"on":"off")),
         s.animation,()->{s.animation=!s.animation;refresh();});
     switch(tab) {
-      case 0 -> materials();
+      case 0 -> field();
       case 1 -> hardware();
       case 2 -> response();
       case 3 -> library();
@@ -131,10 +131,10 @@ final class AppearanceScreen extends FittedScreen {
     button(R+107,332,157,21,text("apply"),true,this::apply);
   }
 
-  private void materials() {
-    for(int i=0;i<ControlSettings.MATERIALS.size();i++) {
+  private void field() {
+    for(int i=0;i<ControlSettings.PATTERNS.size();i++) {
       int id=i;
-      button(R+134*(i%2),69+i/2*24,130,21,common(ControlSettings.MATERIALS.get(i)),
+      button(R+134*(i%2),69+i/2*24,130,21,common(ControlSettings.PATTERNS.get(i)),
           i==s.pattern,()->{s.pattern=id;refresh();});
     }
     button(R+134,261,130,21,text("reset"),false,()->preview.yaw=-24);
@@ -196,7 +196,7 @@ final class AppearanceScreen extends FittedScreen {
     }).active=library.available(slot);
     button(R+134,254,130,22,text(replace?"replace":"save"),replace,()->{
       if (library.used(slot) && !replace) { replace=true;refresh();return; }
-      if (name.isBlank())name=material();
+      if (name.isBlank())name=pattern();
       try {
         library.save(slot,name.strip(),color,s);
         notice=text("saved");
@@ -205,17 +205,21 @@ final class AppearanceScreen extends FittedScreen {
     });
   }
 
+  private int renderingDetail() { return quality==4?detail:quality; }
+  private int weatherLimit() { return quality==4?budget:FieldWeather.budget(quality); }
+
   private void graphics() {
     for(int i=0;i<5;i++) {
       int id=i;
       setting(i,text("quality"+i),quality==i,()->quality=id);
     }
-    setting(5,pair("detail",text("quality"+detail)),false,()->detail=(detail+1)%4).active=quality==4;
-    setting(6,pair("drops",Integer.toString(budget)),false,()->{
-      budget=budget>=960?0:Math.min(960,budget<60?60:budget*2);
-    }).active=quality==4;
-    toggle(7,"refraction",glass,v->glass=v).active=quality==4;
-    toggle(8,"motion",parts,v->parts=v).active=quality==4;
+    setting(5,pair("detail",text("quality"+renderingDetail())),false,()->detail=(detail+1)%4)
+        .withTooltip(text("detailHint")).active=quality==4;
+    setting(6,pair("drops",Integer.toString(weatherLimit())),false,()->{
+      budget=budget>=1000?0:Math.min(1000,budget<60?60:budget*2);
+    }).withTooltip(text("dropsHint")).active=quality==4;
+    toggle(7,"refraction",quality==4?glass:quality==3,v->glass=v).active=quality==4;
+    toggle(8,"motion",quality==4?parts:quality>=1,v->parts=v).active=quality==4;
     toggle(9,"quiet",quiet,v->quiet=v);
   }
 
@@ -275,15 +279,22 @@ final class AppearanceScreen extends FittedScreen {
     g.fill(left,top,left+W,top+H,0xFF111D2C);
     g.fill(left,top,left+W,top+2,0xff000000|FieldVisuals.tint(s,color));
     g.fill(left+285,top+65,left+286,top+327,0xFF2E4255);
-    label(g,text("title")+"   /   "+material(),13,15,335,0xFFF1FAFF);
+    String value=preview.hardware?pair("finish",text("finish"+s.finish))
+        :UiText.text("screen.fieldemitters.control.pattern",pattern());
+    label(g,text("title")+"   /   "+value,13,15,345,0xFFF1FAFF);
     String info=tab==4?text("local"):emitter.getBlockPos().toShortString();
     g.drawString(font,info,left+W-font.width(info)-16,top+15,0xFF9DBACB,false);
     fitScissor(g,left+12,top+69,left+278,top+250);
     int appliedFinish=s.finish;
+    int oldDetail=FieldRenderClock.previewDetail, oldLimit=FieldRenderClock.previewWeather;
+    FieldRenderClock.previewDetail=renderingDetail();
+    FieldRenderClock.previewWeather=weatherLimit();
     if (appliedFinish==0) s.finish=defaultFinish;
     try { preview.draw(g,left+12,top+69,VIEW,181,color); }
     finally {
       s.finish=appliedFinish;
+      FieldRenderClock.previewDetail=oldDetail;
+      FieldRenderClock.previewWeather=oldLimit;
       g.disableScissor();
     }
     if(tab==3 || tab==1) {

@@ -83,9 +83,13 @@ public final class AppearancePreview {
   }
 
   void strike(double u,double v) {
+    strike(u,v,ticks());
+  }
+
+  private void strike(double u,double v,double at) {
     hardware=false;
     start=-200;
-    hit=ticks();
+    hit=at;
     if(tower) {
       int r=settings.sphereRadius;
       double pitch=Math.toRadians(settings.dome?19:13);
@@ -111,7 +115,31 @@ public final class AppearancePreview {
   }
 
   void draw(GuiGraphics g,int x,int y,int width,int height,int color) {
-    float time=(float)ticks();
+    draw(g,x,y,width,height,color,(float)ticks());
+  }
+
+  void lesson(GuiGraphics g,float seconds,int scene,int color) {
+    float time=seconds*20;
+    if (scene==1) {
+      compact=seconds<1.1;
+      start=22;
+    } else if(scene==0 || scene==2 || scene==3 || scene==7) {
+      strike(.66,.45,time<72?30:72);
+    }
+    if(scene==5 || scene==6) for(var e:parts) {
+      var marks=e.activity.marks();
+      marks.clear();
+      if(scene==5) {
+        for(int k=0;k<3;k++) marks.add(new FieldActivity.Mark(4.5,1.05,.5,FieldActivity.OPEN,224+36*k));
+      } else {
+        for(int i=0;i<7;i++) marks.add(new FieldActivity.Mark(1.25+i,1,1.5-e.getBlockPos().getZ(),
+            i==0?FieldActivity.LAND:FieldActivity.STEP,212+i*12));
+      }
+    }
+    draw(g,1,1,266,178,color,time);
+  }
+
+  private void draw(GuiGraphics g,int x,int y,int width,int height,int color,float time) {
     float now=time+200;
     boolean dome=tower && settings.dome;
     g.fillGradient(x,y,x+width,y+height,night?0xFF071426:0xFF4789B3,night?0xFF214963:0xFFC9E5E6);
