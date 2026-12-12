@@ -808,5 +808,6 @@
   "screen.fieldemitters.control.runic": "Runic",
   "screen.fieldemitters.control.stealth": "Stealth",
   "screen.fieldemitters.control.ocean": "Ocean",
-  "screen.fieldemitters.control.fireflies": "Fireflies"
+  "screen.fieldemitters.control.fireflies": "Fireflies",
+  "subtitles.fieldemitters.passage": "Field parts"
 }

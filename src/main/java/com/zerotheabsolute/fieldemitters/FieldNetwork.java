@@ -235,6 +235,7 @@ public final class FieldNetwork {
         else impacts(l, e, now);
       }
       ScriptPassage.tick(l, e, now);
+      e.activity.tick(l, e, now);
       FieldSensor.tick(l, e, now);
       FieldDamage.tick(l, e, now);
       FieldCheckpoint.tick(l,e,now);
@@ -590,20 +591,20 @@ public final class FieldNetwork {
     for (var part : members(emitter)) {
       if (part.isRemoved() || !part.powered || !part.isRail()) continue;
       var partOrigin = net.minecraft.world.phys.Vec3.atCenterOf(part.getBlockPos());
-      var positions = new ArrayList<net.minecraft.world.phys.Vec3>();
+      var positions = new ArrayList<ImpactSelection.Choice<net.minecraft.world.phys.Vec3>>();
       for (var choice : hits) {
         var hit = choice.value();
         if (Math.abs(partOrigin.get(hit.normal()) - origin.get(hit.normal())) > .01) continue;
         if (!part.links.isEmpty()
             && part.links.stream().noneMatch(other -> other.normal() == hit.normal())) continue;
-        positions.add(hit.position());
+        positions.add(new ImpactSelection.Choice<>(choice.id(),hit.position(),choice.sustained()));
         part.contacts.put(choice.id(), now);
       }
       if (positions.isEmpty()) continue;
-      FieldImpacts.add(part, positions, now);
+      FieldImpacts.add(level, part, positions, now);
       part.sync();
     }
-    FieldSounds.play(level, emitter, hits.get(0).value().position(), 2);
+    FieldSounds.contact(level, emitter, hits.get(0).value().position(), hits);
   }
 
   private static void impacts(ServerLevel l, EmitterEntity e, long now) {
@@ -652,9 +653,9 @@ public final class FieldNetwork {
     }
     var hits = selection.finish();
     if (hits.isEmpty()) return;
-    FieldImpacts.add(e, hits.stream().map(ImpactSelection.Choice::value).toList(), now);
+    FieldImpacts.add(l, e, hits, now);
     e.sync();
-    FieldSounds.play(l, e, e.impact, 2);
+    FieldSounds.contact(l, e, e.impact, hits);
   }
 
   private static List<EmitterEntity> railNeighbors(

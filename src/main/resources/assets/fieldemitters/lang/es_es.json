@@ -808,5 +808,6 @@
   "screen.fieldemitters.control.runic": "Runas",
   "screen.fieldemitters.control.stealth": "Sigilo",
   "screen.fieldemitters.control.ocean": "Océano",
-  "screen.fieldemitters.control.fireflies": "Luciérnagas"
+  "screen.fieldemitters.control.fireflies": "Luciérnagas",
+  "subtitles.fieldemitters.passage": "El campo se abre"
 }

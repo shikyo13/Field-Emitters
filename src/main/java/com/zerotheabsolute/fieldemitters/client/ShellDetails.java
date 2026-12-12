@@ -35,7 +35,7 @@ final class ShellDetails {
     var side = across(along);
     var up = along.cross(side).normalize();
     return new Rim(a.lerp(b, .5).subtract(.5, 0, .5).normalize(),
-        strip(a,b,side,.045), strip(a,b,side,.014), strip(a,b,up,.045), strip(a,b,up,.014));
+        strip(a,b,side,.079), strip(a,b,side,.016), strip(a,b,up,.066), strip(a,b,up,.016));
   }
 
   private static Vec3 raised(Vec3 p) {

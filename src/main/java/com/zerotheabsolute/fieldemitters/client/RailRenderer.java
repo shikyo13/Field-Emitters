@@ -33,6 +33,7 @@ public final class RailRenderer {
       var regions = symmetric ? RailFormation.regions(l.length(), l.width(), reveal)
           : java.util.List.of(new RailFormation.Region(FIELD_START, end, -.5f, l.width() - .5f));
       for (var region : regions) renderRegion(e, l, surface, age, partial, m, v, region, material);
+      if (reveal>=1) FieldWeather.plane(e,l,v,m,partial,1);
       if (symmetric && reveal > 0 && reveal < 1 && !FieldPattern.projected(e)) {
         float x = (fieldEnd(l) - FIELD_START) * reveal / 2;
         float low = -.5f + (l.width() > 1 ? l.width() * reveal / 2 : 0);
@@ -121,10 +122,25 @@ public final class RailRenderer {
                   low,
                   high);
       float progress = FieldPattern.progress(e, age);
+      if (e.controls.flow && progress>.98f && e.controls.animation && l.normal()==Direction.Axis.Y) {
+        int edge = FieldVisuals.accent(e.controls,e.color);
+        float direction = l.inward()==Direction.DOWN ? -1 : 1;
+        float offset = (float)(net.minecraft.util.Mth.frac(time*.0176*direction)*5);
+        for (float x=start+offset; x+.42f<end; x+=5) {
+          float p=x+.2f+.19f*direction, q=x+.2f-.19f*direction;
+          float fade=Math.min(.75f,Math.min(x-start,end-x)*.81f);
+          if (fade<=0) continue;
+          line(v,m,surface,q,low+.06f,p,low+.25f,.026f,edge,fade);
+          line(v,m,surface,q,high-.06f,p,high-.25f,.026f,edge,fade);
+          line(v,m,surface,q,low+.03f,p,low+.03f,.038f,e.color,fade*.54f);
+          line(v,m,surface,q,high-.03f,p,high-.03f,.038f,e.color,fade*.54f);
+        }
+      }
       var frame = FieldPattern.projected(e) && progress < 1
           ? projectionFrame(e, l, across, uAxis, vAxis, origin) : null;
       var impacts = waves(e, l, surface, partial, u0, v0, au, av, bu, bv);
       if (material != null) {
+        material.plane(l.normal());
         FieldMaterial.sheet(left, right, bottom, top, progress, e, impacts, frame, surface.twisted(),
             (u, h, alpha, hit, front) -> {
               var p = surface.point((u - u0) * au + (h - v0) * av, (u - u0) * bu + (h - v0) * bv);
