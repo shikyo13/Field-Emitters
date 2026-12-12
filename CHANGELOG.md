@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.2
+
+- Edit a network or one link in a single tuner draft. Switch pages, undo individual changes and check the destination before applying. The tuner asks before discarding unsaved work.
+- Use **Test from** to approach from another side without changing **One-way guard**. Damage shortcuts now change only the amount.
+- Choose **Presets → Bridge** to make a walkable floor while keeping the sensor and existing exceptions. **Open field** now has one consistent action.
+- Adjust coverage and rain protection in **Field**. Changing a look or resetting visual responses keeps the field's shape, size and sound settings.
+- Find personal setups and saved looks in **Presets**. Try optional preview audio, quieter menu clicks and individual sound samples. The animated guide follows the new controls.
+
 ## 1.6.1
 
 - Try blocking, sensor and damage rules together in **Quick setup**. Watch a mob or player approach from either side. Lamps show the sensor output. **Hide example** gives you a compact menu.
