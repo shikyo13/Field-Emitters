@@ -33,7 +33,7 @@ final class HardwareBakedModel extends BakedModelWrapper<BakedModel> {
   public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType type) {
     var settled = data.get(SETTLED);
     if (side != null || state == null || !(settled instanceof HardwareChunks.Mesh mesh)) return List.of();
-    var quads = HardwareQuads.quads(state, mesh.pose);
+    var quads = HardwareQuads.quads(state, mesh.pose, mesh.finish);
     mesh.meshed(HardwareQuads.section(state));
     return quads;
   }

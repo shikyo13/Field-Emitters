@@ -1935,5 +1935,43 @@
         0.8
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "fieldemitters:finish": 0.125
+      },
+      "model": "fieldemitters:item/finish/steel"
+    },
+    {
+      "predicate": {
+        "fieldemitters:finish": 0.25
+      },
+      "model": "fieldemitters:item/finish/copper"
+    },
+    {
+      "predicate": {
+        "fieldemitters:finish": 0.375
+      },
+      "model": "fieldemitters:item/finish/ceramic"
+    },
+    {
+      "predicate": {
+        "fieldemitters:finish": 0.5
+      },
+      "model": "fieldemitters:item/finish/graphite"
+    },
+    {
+      "predicate": {
+        "fieldemitters:finish": 0.625
+      },
+      "model": "fieldemitters:item/finish/obsidian"
+    },
+    {
+      "predicate": {
+        "fieldemitters:finish": 0.75
+      },
+      "model": "fieldemitters:item/finish/weathered"
+    }
+  ]
 }

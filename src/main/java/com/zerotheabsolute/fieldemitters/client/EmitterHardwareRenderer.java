@@ -12,7 +12,7 @@ final class EmitterHardwareRenderer {
     pose.pushPose(); pose.translate(.5, 0, .5); pose.mulPose(Axis.XP.rotationDegrees(-90));
     MechanicalModel.get(HardwareAssembly.model(emitter)).render((float)HardwareAssembly.age(emitter, time), time,
         emitter.powered && HardwareAssembly.age(emitter, time) >= HardwareAssembly.duration(emitter), emitter.color,
-        pose, buffers, light, overlay, null, !all);
+        pose, buffers, light, overlay, null, !all, FieldVisuals.finish(emitter));
     pose.popPose();
   }
 }
