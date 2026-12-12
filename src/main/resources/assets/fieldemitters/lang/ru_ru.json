@@ -795,5 +795,18 @@
   "subtitles.fieldemitters.rail_assembly": "Рейка поля раскрывается",
   "subtitles.fieldemitters.rail_adjust": "Рейка поля перестраивается",
   "subtitles.fieldemitters.post_assembly": "Излучатель поля собирается",
-  "subtitles.fieldemitters.tower_assembly": "Купольный излучатель собирается"
+  "subtitles.fieldemitters.tower_assembly": "Купольный излучатель собирается",
+  "screen.fieldemitters.control.cut_glass": "Гранёное стекло",
+  "screen.fieldemitters.control.aurora": "Сияние",
+  "screen.fieldemitters.control.constellation": "Созвездие",
+  "screen.fieldemitters.control.liquid_glass": "Жидкое стекло",
+  "screen.fieldemitters.control.magnetic_flux": "Магнитный поток",
+  "screen.fieldemitters.control.circuitry": "Микросхема",
+  "screen.fieldemitters.control.prism": "Призма",
+  "screen.fieldemitters.control.event_horizon": "Горизонт событий",
+  "screen.fieldemitters.control.silk": "Шёлк",
+  "screen.fieldemitters.control.runic": "Руны",
+  "screen.fieldemitters.control.stealth": "Скрытность",
+  "screen.fieldemitters.control.ocean": "Океан",
+  "screen.fieldemitters.control.fireflies": "Светлячки"
 }

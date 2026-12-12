@@ -28,6 +28,7 @@ final class SphereRenderer {
         case 0 -> 5.5;
         case 2 -> 4.0;
         case 3 -> 7.0;
+        case 4, 6, 10 -> 13.7;
         default -> 9.0;
       };
       double low = Math.max(0, (radius - 2.7) / emitter.controls.sphereRadius);
@@ -51,7 +52,7 @@ final class SphereRenderer {
     var terrain = e.controls.dome ? DomeSurface.terrain(e) : null;
     double minimum = terrain == null ? -Math.PI / 2 : Math.asin(terrain.bottom / radius);
     var mesh = ShellMesh.get(e, terrain, minimum);
-    var material = FieldMaterial.supported() ? new FieldMaterial(e, partial, matrix, buffers) : null;
+    var material = (FieldMaterial.supported() || e.controls.pattern >= 4) ? new FieldMaterial(e, partial, matrix, buffers) : null;
     var vertices = material == null ? buffers.getBuffer(FieldRenderType.ENERGY) : material.vertices();
     var waves = ripples(e, partial);
     boolean forming = progress < 1 && e.controls.animation;
@@ -109,6 +110,8 @@ final class SphereRenderer {
     if (terrain != null) renderRim(e, vertices, matrix, mesh, progress, opacity, minimum);
     if (material == null && (e.controls.pattern == 0 || e.controls.pattern == 2))
       ShellDetails.draw(e, vertices, matrix, mesh, seconds, progress, opacity, minimum, waves, terrain);
+    if (e.controls.pattern >= 4)
+      SurfaceDetails.draw(e,mesh,vertices,matrix,terrain,minimum,progress,opacity,seconds,waves);
     if (forming) SphereProjection.render(e.controls.projection, vertices, matrix, radius, minimum,
         progress, e.color, terrain);
   }

@@ -1,0 +1,68 @@
+package com.zerotheabsolute.fieldemitters.client;
+
+import com.zeromods.core.animation.EnergyColors;
+import com.zerotheabsolute.fieldemitters.EmitterEntity;
+import net.minecraft.util.Mth;
+
+/** Vertex-sampled material when a graphics pack owns the fragment program. */
+final class PackSurface {
+  private final int id, color, accent;
+  private final float phase, intensity;
+  private final boolean shell;
+  int rgb;
+
+  PackSurface(EmitterEntity e, int phase, int color, int accent) {
+    id=e.controls.pattern;
+    this.phase=phase*(Mth.TWO_PI/32768);
+    intensity=FieldVisuals.intensity(e.controls);
+    shell=e.isTower();
+    this.color=color;
+    this.accent=accent;
+  }
+
+  private static float bell(float x) { return (float)Math.exp(-x*x); }
+
+  float sample(float u,float v,float w,float facing,float hit,float front) {
+    float a=shell?(float)Math.asin(Mth.clamp(v,-1,1)):v*.34f;
+    float x=shell?(float)Math.atan2(u,w):u*.41f;
+    float t=phase;
+    float rim=1-Math.abs(facing);
+    float detail=.0f;
+    float base=.06f+rim*rim*.19f;
+    rgb=color;
+    switch(id) {
+      case 4,10 -> {
+        detail=.11f*bell((Mth.sin(x*3+a*6-t*7)-1)*7);
+        if(id==10)rgb=EnergyColors.mix(color,0xFF84EA,.43f+.35f*Mth.sin(x*7+t*2));
+      }
+      case 5 -> {
+        float f=x+.052f*Mth.cos(5*x+7*t)+.018f*Mth.sin(12*x-t*13);
+        float r=a-.82f-.14f*Mth.sin(3*f-t*4)-.09f*Mth.cos(5*f+t*6)+hit*.32f;
+        detail=(.52f*bell(r*10)+.25f*bell((r-.17f)*7)+.19f*bell((r+.31f)*12))
+            *(.84f+.16f*Mth.sin(x*38+t*4));
+        rgb=EnergyColors.mix(color,accent,Mth.clamp(r*3+.21f,0,1));
+      }
+      case 6 -> {rgb=0x817CFF;detail=.05f;}
+      case 7,15 -> {
+        float n=Mth.sin(x*7+t*3+Mth.sin(a*11-t*4))+Mth.cos(a*9+t*4+Mth.sin(x*4));
+        detail=bell(n*3)*(id==15?.43f:.16f);
+      }
+      case 8,12 -> {
+        float line=Mth.sin(a*26+2*Mth.sin(x*3-t*3));
+        detail=.29f*bell(line*2)+(id==12?.23f*bell(2*Mth.sin(x*23+Mth.sin(a*4+t*3))):0);
+      }
+      case 9,13 -> {
+        float q=Mth.frac(x*5), r=Mth.frac(a*4);
+        float d=id==9?Math.min(Math.abs(q-.5f),Math.abs(r-.5f)):
+            Math.abs((q-.5f)*(q-.5f)+(r-.5f)*(r-.5f)-.13f);
+        detail=.27f*bell(d*(id==9?12:21))*(.64f+.36f*Mth.cos(t*10+Mth.floor(x*5)));
+      }
+      case 11 -> {base=.51f;rgb=EnergyColors.mix(0x07041C,color,rim*rim);}
+      case 14 -> base=.012f;
+      case 16 -> {rgb=EnergyColors.mix(color,0xFFF27F,.8f);detail=.08f*bell(6*Mth.sin(x*8+t*7))*bell(Mth.sin(a*11)*4);}
+      default -> {}
+    }
+    rgb=EnergyColors.mix(rgb,0xFFFFFF,Math.min(.81f,hit*.47f+front*.52f+detail*.49f));
+    return Mth.clamp((base+detail+hit*.63f+front*.54f)*intensity,0,.95f);
+  }
+}

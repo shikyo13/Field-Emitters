@@ -14,7 +14,7 @@ import com.zerotheabsolute.fieldemitters.SphereField;
 
 /** The material and untextured edges share a buffer until the projection pass ends. */
 final class FieldMaterial {
-  private static ShaderInstance shader;
+  static ShaderInstance shader;
   private static final class Pass extends RenderType {
     private Pass() { super("field_surface", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
         65536, false, true, () -> {}, () -> {}); }
@@ -29,12 +29,13 @@ final class FieldMaterial {
 
   }
 
-  static void register(ShaderInstance program) { shader = program; }
+  static void register(ShaderInstance program) { FieldOptics.clear(); shader = program; }
 
   static boolean supported() {
     return shader != null && !ShaderPackCompat.active();
   }
 
+  private final PackSurface pack;
   private final VertexConsumer vertices;
   private final Matrix4f transform;
   private final int flags;
@@ -45,9 +46,10 @@ final class FieldMaterial {
 
   FieldMaterial(EmitterEntity e, float partial, Matrix4f m, MultiBufferSource buffers) {
     transform = m;
-    vertices = buffers.getBuffer(Pass.MEMBRANE);
-    color = e.color;
-    int accent = e.controls.accentColor(color);
+    boolean nativeShader = supported();
+    vertices = buffers.getBuffer(nativeShader ? Pass.MEMBRANE : FieldRenderType.ENERGY);
+    color = FieldVisuals.tint(e.controls, e.color);
+    int accent = FieldVisuals.accent(e.controls, color);
     red = (accent >> 16 & 255) / 255f;
     green = (accent >> 8 & 255) / 255f;
     blue = (accent & 255) / 255f;
@@ -59,7 +61,10 @@ final class FieldMaterial {
             .subtract(SphereField.center(e)).scale(1.0 / e.controls.sphereRadius)
         : null;
     distanceSquared = eye == null ? 0 : eye.lengthSqr();
-    flags = phase << 16 | 1024 | (e.isTower() ? 4 : 0) | (eye != null ? 8 : 0) | e.controls.pattern;
+    pack = nativeShader ? null : new PackSurface(e,phase,color,accent);
+    flags = phase << 16 | 1024 | (e.isTower() ? 32 : 0) | (eye != null ? 64 : 0)
+        | FieldVisuals.detail(e) << 7 | e.controls.intensity << 11
+        | (FieldRenderClock.preview(e) ? 8192 : 0) | e.controls.pattern;
   }
 
   VertexConsumer vertices() { return vertices; }
@@ -70,13 +75,24 @@ final class FieldMaterial {
     if (eye == null) return z < 0 ? -1 : 1;
     double dot = x * eye.x + y * eye.y + z * eye.z;
     double facing = (1 - dot) / Math.sqrt(Math.max(1e-12, distanceSquared + 1 - 2*dot));
-    int packed = 1 + (int)Math.round((Math.max(-1, Math.min(1, facing)) + 1) * 16383);
+    int packed = 1 + (int)Math.round((Math.max(-1, Math.min(1, facing)) + 1) * 511);
     return z < 0 ? -packed : packed;
   }
 
   // Overlay Y holds the contact wave and reveal front. Light carries the clock and style.
   void vertex(float x, float y, float z, float u, float v, float w, float alpha, float hit, float front) {
-    int pulses = Math.round(Math.min(1, hit) * 255) | Math.round(Math.min(1, front) * 127) << 8;
+    if (pack != null) {
+      float incidence = eye == null ? 1 : (Math.abs(incidence(u,v,w))-1)/511f-1;
+      float power = pack.sample(u,v,w,incidence,hit,front);
+      int rgb = pack.rgb;
+      vertices.vertex(transform,x,y,z).color((rgb>>16&255)/255f,(rgb>>8&255)/255f,
+          (rgb&255)/255f,alpha*power).uv(.5f,.5f)
+          .overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+          .uv2(0xF000F0).normal(0,1,0).endVertex();
+      return;
+    }
+    int pulses = Math.round(Math.min(1, hit) * 127) | Math.round(Math.min(1, front) * 15) << 7;
+    pulses |= Math.round(Math.min(1, hit) * 15) << 11;
     vertices.vertex(transform, x, y, z)
         .color((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha)
         .uv(u, v)
@@ -97,6 +113,8 @@ final class FieldMaterial {
     boolean dissolving = e.controls.formation == 1 && progress < 1 && e.controls.animation;
     boolean impacts = waves != ImpactWaves.NONE;
     int density = impacts ? 5 : projecting || dissolving ? 4 : twisted ? 1 : 0;
+    if (!supported() && e.controls.pattern>=4)
+      density = Math.max(density, (right-left)*(top-bottom)>500 ? 1 : 2+FieldVisuals.detail(e));
     float opacity = projecting || dissolving ? 1 : progress;
     if (density == 0) {
       out.emit(left, bottom, opacity, 0, 0);
