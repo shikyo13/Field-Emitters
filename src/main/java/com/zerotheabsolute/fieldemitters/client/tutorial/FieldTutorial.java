@@ -22,7 +22,11 @@ public final class FieldTutorial {
   private static final double TIMING_INCREMENT_SECONDS = .5;
   static final UiTheme THEME = new UiTheme(0xF00B1D2B, 0xFF102B3B, 0xFF355669,
       0xFFE2F5FF, 0xFF9DB5C5, 0xFF00D9ED, 0xFF54E5A5, 0xFFFFC76A, 0xFFFF6B7C);
-  private static final String[] CHAPTERS = {"setup", "rails", "towers", "terrain", "equipment", "networks", "blocking", "directions", "age", "items", "cards", "checkpoint", "sensor", "damage", "appearance", "formations", "automation", "trouble"};
+  public static final List<String> CHAPTERS = List.of(
+      "setup", "rails", "towers", "terrain", "corners",
+      "blocking", "directions", "age", "items", "checkpoint",
+      "equipment", "networks", "cards", "sensor", "damage",
+      "appearance", "formations", "sounds", "automation", "trouble");
 
   private FieldTutorial() {}
 
@@ -61,12 +65,12 @@ public final class FieldTutorial {
   public static void open(Screen parent) { open(parent, "setup"); }
 
   public static void open(Screen parent, String chapterId) {
-    int chapterIndex = List.of(CHAPTERS).indexOf(chapterId);
+    int chapterIndex = CHAPTERS.indexOf(chapterId);
     if (chapterIndex < 0) throw new IllegalArgumentException("Unknown tutorial chapter: " + chapterId);
     var scenes = new ArrayList<TutorialScene<GuiGraphics, Component>>();
     var renderer = new FieldTutorialScenes();
     for (String chapter : CHAPTERS) scenes.add(new Chapter(chapter, renderer));
-    Minecraft.getInstance().setScreen(new TutorialScreen(parent, text("title"), Component.empty(),
+    Minecraft.getInstance().setScreen(new TutorialScreen(parent, text("title"), text("keys"),
         new TutorialLesson<>("fieldemitters:guide", 1, scenes), THEME, chapterIndex));
   }
 
@@ -113,6 +117,18 @@ public final class FieldTutorial {
     public void render(GuiGraphics graphics, double seconds) {
       var current = segment(seconds);
       renderer.render(graphics, name, current.step(), Math.max(0, seconds - current.start()), current.controls());
+      if (current.controls() || name.equals("sounds")) return;
+      graphics.pose().pushPose();
+      try {
+        graphics.pose().translate(0, 0, 900);
+        int n = segments.indexOf(current);
+        int x = 471 - 10 * segments.size();
+        graphics.fill(x - 3, 4, 473, 13, 0xEF0A1926);
+        for (int i = 0; i < segments.size(); i++, x += 10)
+          graphics.fill(x, 7, x + 8, 10, i == n ? 0xFF69ECF1 : i < n ? 0xFF628CA3 : 0xFF354C60);
+      } finally {
+        graphics.pose().popPose();
+      }
     }
   }
 }
