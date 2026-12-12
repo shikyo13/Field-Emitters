@@ -24,6 +24,11 @@ public final class FieldGuide {
     if (mc.player.distanceToSqr(Vec3.atCenterOf(e.getBlockPos())) > 1024) return;
     var v = buffers.getBuffer(FieldRenderType.ENERGY);
     var m = pose.last().pose();
+    if(e.isTower()) {
+      extent(e,v,m);
+      return;
+    }
+    occupied(e,v,m,mc.player.getEyePosition());
     for (var link : e.links) {
       int i = link.length() / 2;
       var center =
@@ -69,6 +74,53 @@ public final class FieldGuide {
             b.add(0, -.05, 0),
             a.add(0, -.05, 0),
             0xFFFFFF);
+      }
+    }
+  }
+
+  private static final int RING_STEPS = 96;
+  private static final double[] COS = new double[RING_STEPS], SIN = new double[RING_STEPS];
+  static {
+    for (int i=0;i<RING_STEPS;i++) {
+      double angle = 2 * Math.PI * i / RING_STEPS;
+      COS[i] = Math.cos(angle);
+      SIN[i] = Math.sin(angle);
+    }
+  }
+
+  private static void extent(EmitterEntity e, VertexConsumer v, Matrix4f m) {
+    int r=e.controls.sphereRadius;
+    int tint=SphereField.fitsHeight(e)?0x59E7FC:0xFF795C;
+    Vec3 center=new Vec3(.5,.09,.5);
+    for(int i=0;i<RING_STEPS;i++) {
+      int next=(i+1)%RING_STEPS;
+      Vec3 a=center.add(r*COS[i],0,r*SIN[i]);
+      Vec3 b=center.add(r*COS[next],0,r*SIN[next]);
+      if(i%3!=2) SphereRenderer.ray(v,m,a,b,tint,.024f,.73f);
+      if(i%6==0) SphereRenderer.ray(v,m,a,a.add(0,i%24==0?.95:.38,0),tint,.036f,.91f);
+      if(i%24==0) {
+        Vec3 side=new Vec3(-SIN[i],0,COS[i]);
+        Vec3 axis=new Vec3(COS[i],0,SIN[i]);
+        for(int k=1;k<=r;k++) {
+          Vec3 tick=center.add(axis.scale(k));
+          Vec3 span=side.scale(k%4==0?.22:.09);
+          SphereRenderer.ray(v,m,tick.subtract(span),tick.add(span),tint,.016f,.77f);
+        }
+      }
+    }
+  }
+
+  private static void occupied(EmitterEntity e, VertexConsumer v, Matrix4f m, Vec3 eye) {
+    if(e.gaps.isEmpty())return;
+    int drawn=0, visited=0;
+    for(BlockPos cell:e.gaps) {
+      if(++visited>256 || drawn>=32)break;
+      if(!cell.closerToCenterThan(eye,18))continue;
+      drawn++;
+      Vec3 center=Vec3.atCenterOf(cell.subtract(e.getBlockPos()));
+      for (Direction dir:Direction.values()) {
+        Vec3 point=Vec3.atLowerCornerOf(dir.getNormal());
+        SphereRenderer.ray(v,m,center.add(point.scale(.31)),center.add(point.scale(.52)),0xFFD56C,.041f,.9f);
       }
     }
   }

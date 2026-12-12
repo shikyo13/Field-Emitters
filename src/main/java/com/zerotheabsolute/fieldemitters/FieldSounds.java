@@ -12,7 +12,7 @@ public final class FieldSounds {
 
   private FieldSounds() {}
 
-  private record Voice(SoundEvent sound, float volume, float pitch) {}
+  public record Voice(SoundEvent sound, float volume, float pitch) {}
 
   static <T> void contact(ServerLevel level, EmitterEntity e, Vec3 pos,
       java.util.List<ImpactSelection.Choice<T>> hits) {
@@ -39,7 +39,7 @@ public final class FieldSounds {
    * Event 0 forms the field, 1 collapses it, 2 is an impact and 3 is damage. Volumes offset each
    * sample's own loudness so the palettes sound equally loud.
    */
-  private static Voice voice(int style, int event) {
+  public static Voice voice(int style, int event) {
     return switch (style) {
       case 1 -> switch (event) { // Crystal
         case 0 -> new Voice(SoundEvents.BELL_RESONATE, .18f, 1.6f);

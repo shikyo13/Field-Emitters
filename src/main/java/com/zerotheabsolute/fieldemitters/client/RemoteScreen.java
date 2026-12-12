@@ -123,7 +123,7 @@ public final class RemoteScreen extends FittedScreen {
               ? fieldName(e)
               : UiText.text(
                   "screen.fieldemitters.remote.at",
-                  (e.getBoolean("Rail")
+                  (e.getBoolean("Tower") ? UiText.text("block.fieldemitters.projection_tower") : e.getBoolean("Rail")
                       ? UiText.text("screen.fieldemitters.remote.surface_rail")
                       : UiText.text("block.fieldemitters.field_emitter")),
                   pos.toShortString());
@@ -137,6 +137,13 @@ public final class RemoteScreen extends FittedScreen {
               : e.getBoolean("Powered")
                   ? UiText.text("screen.fieldemitters.control.field_running")
                   : UiText.text("screen.fieldemitters.remote.idle_open_to_view_power_and_settings");
+      if (selected != null && e.contains("Pattern")) {
+        detail += "   /   " + UiText.text("screen.fieldemitters.control." + ControlSettings.MATERIALS.get(
+            Math.floorMod(e.getInt("Pattern"), ControlSettings.MATERIALS.size())));
+        if(e.getBoolean("Tower")) detail += "   /   " + UiText.text("screen.fieldemitters.control.radius_blocks",e.getInt("Radius"));
+        if(e.getInt("Gaps")>0) detail += "   /   " + UiText.text("screen.fieldemitters.studio.occupied",e.getInt("Gaps"));
+        detail += "   /   " + UiText.number(e.getLong("Demand")) + " FE/t";
+      }
       var button =
           addRenderableWidget(
               new FieldButton(
