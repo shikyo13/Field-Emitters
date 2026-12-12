@@ -84,6 +84,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
   private void drawProjection(EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
     FieldPower.render(e,partial,pose,buffers);
     if (e.isTower()) {
+      if (!FieldRenderClock.preview(e)) FieldGuide.render(e, pose, buffers);
       SphereRenderer.render(e, partial, pose, buffers);
       return;
     }
