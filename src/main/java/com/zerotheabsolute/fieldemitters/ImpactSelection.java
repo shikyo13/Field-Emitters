@@ -7,7 +7,7 @@ final class ImpactSelection<T> {
   static final int EFFECT_INTERVAL = 8;
   private static final int CONTACT_INTERVAL = 25;
   private static final int MAX_BATCH = 128;
-  record Choice<T>(UUID id, T value) {}
+  record Choice<T>(UUID id, T value, boolean sustained) {}
   private final Map<UUID, Long> history;
   private final Map<UUID, T> present = new LinkedHashMap<>();
   private final long now;
@@ -30,7 +30,7 @@ final class ImpactSelection<T> {
     var result = new ArrayList<Choice<T>>();
     for (var id : eligible) {
       if (result.size() == MAX_BATCH) break;
-      result.add(new Choice<>(id, present.get(id)));
+      result.add(new Choice<>(id, present.get(id), history.containsKey(id)));
       history.put(id, now);
     }
     return result;

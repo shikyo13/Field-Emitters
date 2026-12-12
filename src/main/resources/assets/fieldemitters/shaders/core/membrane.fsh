@@ -101,7 +101,7 @@ vec3 aurora(float x, float a, float pull, float detail) {
         float anchor=.82+.16*float(j)+.138*sin(f*3.-phase*4.)+
                     .091*cos(f*5.+phase*6.)+.042*sin(9.*f-phase*5.);
         if (j==2) anchor=.52+.204*sin(f*2.-phase*3.)+.12*cos(f*3.+phase*6.);
-        float r=a-anchor+pull*.34;
+        float r=a-anchor+pull*.44;
         float z=f+(.075+.04*float(j))*sin(4.*f+phase*4.)+r*(.17*sin(f*3.+phase*6.)+.138);
         float fibers=.51+.24*pow(abs(sin(z*83.+phase*8.)),2.)+.19*pow(abs(cos(z*208.-phase*6.)),2.);
         float billow=.72+.28*cos(z*31.-phase*4.)*sin(z*16.+phase*2.);
@@ -140,9 +140,13 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         light+=mix(shine,core,.44)*(.13+.31*glint+.11*rim+.74*latch)*
             (line(edge,.009+.017*latch,aa)+.31*latch*line(edge-.054,.009,aa));
     } else if (id==5) {
-        light+=aurora(x,a,max(pressure,.32*hit),float(quality));
+        float spear=pow(abs(sin(x*84.+a*3.-phase*11.)),8.);
+        light+=aurora(x-.341,a,min(1.,pressure+.28*hit),float(quality))*1.32;
+        light+=mix(base,accent,.38)*(.045+.17*rim);
+        light+=mix(base,core,.56+.31*spear)*(.10*pressure+hit*(.14+.24*spear));
     } else if (id==6) {
-        light=vec3(.143,.148,.481)*(.24+rim*.87)+base*.032;
+        light=mix(vec3(.143,.148,.481),vec3(.356,.22,.73),.5+.5*sin(x*5.+phase*4.+a*8.))*(.29+rim*.91)+base*.04;
+        light+=mix(core,accent,.34)*(.11*rim+.16*pressure);
         vec2 cell=floor(uv), q=fract(uv);
         for(int j=0;j<3;++j) {
             vec2 key=cell+float(j)*5.77;
@@ -207,7 +211,7 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         light+=mix(base,vec3(1.,.935,.48),.69)*(.1+.84*pow(.5+.5*sin(t*8.+s*22.),3.))*
               (line(b,.024,aa)+.41*bell(b*9.6)+.064*bell(b*3.7));
     }
-    light+=mix(accent,core,.61)*(front*.81+pressure*.24+hit*.25+.26*opening);
+    light+=mix(accent,core,.61)*(front*.81+pressure*(id==5?.044:.24)+hit*.25+.26*opening);
     return light;
 }
 
@@ -233,17 +237,20 @@ void main() {
     float opening = response.y;
     float intensity = ((flags >> 11) & 3) == 0 ? .55 : ((flags >> 11) & 3) == 2 ? 1.29 : 1.;
     float nearFade = (flags & 8192) != 0 ? 1. : smoothstep(.12,.77,length(eye));
-    float coverage = tint.a*nearFade*(1.-smoothstep(.28,.92,opening));
+    float coverage = tint.a*nearFade*(1.-smoothstep(.39,.86,opening));
+    float lip=opening*(1.-opening)*4.;
+    front=max(front,lip*lip*.78);
+    hit=min(1.,hit+pressure*(pattern==5?.09:.41));
     if (pattern >= 4) {
         vec2 uv=shell?geodesic(unit)*(8./14.):p.xy*.86;
         vec3 radiance=material(pattern,shell,unit,p,uv,max(.001,footprint*.73),rim,
                                hit,front,pressure,opening,(flags>>7)&3);
         float brightest = max(max(radiance.r,radiance.g),radiance.b);
-        float opacity = pattern == 11 ? .45+.49*rim : .034+brightest*.89;
+        float opacity = pattern == 11 ? .45+.49*rim : .034+brightest*.94;
         if(pattern==14)opacity=brightest;
-        vec3 rgb=radiance/max(.12,brightest);
+        vec3 rgb=radiance/max(.105,brightest);
         rgb=mix(rgb,vec3(1.),smoothstep(.51,1.85,brightest)*.67);
-        float alpha=clamp(opacity*intensity,0.,.96)*coverage;
+        float alpha=clamp(opacity*intensity,0.,pattern==5?.86:.96)*coverage;
         if (UseScene!=0 && (flags&8192)==0 && (pattern==4 || pattern==7 ||
             pattern==10 || pattern==11 || pattern==15)) {
             vec2 pixel=1./vec2(textureSize(SceneColor,0));

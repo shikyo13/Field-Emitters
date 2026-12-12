@@ -7,6 +7,10 @@
   },
   "minVersion": "0.8",
   "mixins": [
-    "PhasingCollisionMixin"
+    "PhasingCollisionMixin",
+    "FieldRainMixin"
+  ],
+  "client": [
+    "WeatherRendererMixin"
   ]
 }

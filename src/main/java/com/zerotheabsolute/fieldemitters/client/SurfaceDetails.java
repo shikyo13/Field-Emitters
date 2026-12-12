@@ -155,11 +155,12 @@ final class SurfaceDetails {
       energy[i]=0;
       if(reveal<=0)continue;
       float wave=hits.isEmpty()?0:SphereRenderer.ripple(s.normal,hits,radius);
-      float proximity=(float)Math.max(0,1-s.normal.scale(radius).distanceTo(eye)*.25);
-      energy[i]=Math.min(1,wave*1.6f+.68f*proximity);
+      double separation=eye.lengthSqr()+radius*radius-2*radius*s.normal.dot(eye);
+      float proximity=separation>=16?0:(float)(1-Math.sqrt(Math.max(0,separation))*.25);
+      energy[i]=Math.min(1,wave*1.92f+.68f*proximity);
       float blink=.5f+.5f*Mth.sin(time*(.95f+s.seed)+s.seed*47);
       float level=opacity*reveal;
-      float r=radius*(.0022f+.0028f*s.seed*s.seed+.0041f*energy[i]);
+      float r=radius*(.0022f+.0028f*s.seed*s.seed+.0066f*energy[i]);
       float power=Math.min(1,(.31f+.55f*blink+energy[i])*level);
       int hue=flies?EnergyColors.mix(e.color,0xFFEF70,.81f):EnergyColors.mix(0xFFFFFF,bright,s.seed);
       Vec3 p=flies ? s.position.add(s.dx.scale(.29*Math.cos(time*.77+s.seed*89)))
@@ -167,7 +168,11 @@ final class SurfaceDetails {
       if(!clear(p))continue;
       square(v,m,p,s.dx,s.dy,r,hue,flies?power*blink:power);
       if(quality>1){
-        square(v,m,p,s.dx,s.dy,r*2.3,hue,power*.17f);
+        square(v,m,p,s.dx,s.dy,r*2.3,hue,power*.20f);
+        if(energy[i]>.14f) {
+          square(v,m,p,s.dx,s.dy,r*4.5,hue,power*.087f);
+          square(v,m,p,s.dx,s.dy,r*.69,0xFFFFFB,power);
+        }
         if(!flies && (s.seed>.84f || energy[i]>.17f)){
           SphereRenderer.ray(v,m,p.add(s.dy.scale(r*3)),p.subtract(s.dy.scale(r*3)),hue,r*.16f,power*.89f);
           SphereRenderer.ray(v,m,p.add(s.dx.scale(r*2)),p.subtract(s.dx.scale(r*2)),hue,r*.13f,power*.76f);
@@ -180,7 +185,7 @@ final class SurfaceDetails {
       if(progress<1&&(ShellDetails.visibility(e,a.normal,min,progress)<.9||
           ShellDetails.visibility(e,b.normal,min,progress)<.9)) continue;
       double seed=hash(edge.a*173.1+edge.b*52.61);
-      if(seed>.49) continue;
+      if(seed>.64) continue;
       float j=energy[edge.a],k=energy[edge.b],glow=Math.max(j,k);
       float shooting=e.controls.animation&&quality>1?(float)Mth.frac(time*.69+seed*57):0;
       boolean trail=seed<.014 && shooting>0 && shooting<.34;
@@ -189,7 +194,8 @@ final class SurfaceDetails {
       float span=trail?shooting/.34f:glow<.03f?1:Math.min(1,glow*1.8f);
       Vec3 tip=p.lerp(q,span);
       float alpha=Math.min(1,opacity*(trail?.85f:.105f+.88f*glow));
-      SphereRenderer.ray(v,m,trail?p.lerp(q,Math.max(0,span-.48)):p,tip,bright,.012f+.013f*glow,alpha);
+      SphereRenderer.ray(v,m,trail?p.lerp(q,Math.max(0,span-.48)):p,tip,bright,.013f+.018f*glow,alpha);
+      if(glow>.25f)SphereRenderer.ray(v,m,p,tip,bright,.071f,alpha*.19f);
       if(trail||glow>.3f)square(v,m,tip,a.dx,a.dy,.052,0xFFFBEB,alpha);
     }
   }

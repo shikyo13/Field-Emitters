@@ -808,5 +808,6 @@
   "screen.fieldemitters.control.runic": "Rune",
   "screen.fieldemitters.control.stealth": "Invisibilità",
   "screen.fieldemitters.control.ocean": "Oceano",
-  "screen.fieldemitters.control.fireflies": "Lucciole"
+  "screen.fieldemitters.control.fireflies": "Lucciole",
+  "subtitles.fieldemitters.passage": "Il campo si apre"
 }

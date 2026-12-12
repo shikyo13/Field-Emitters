@@ -34,5 +34,14 @@
       }
     ],
     "subtitle": "subtitles.fieldemitters.rail_adjust"
+  },
+  "passage": {
+    "sounds": [
+      {
+        "name": "fieldemitters:passage",
+        "attenuation_distance": 8
+      }
+    ],
+    "subtitle": "subtitles.fieldemitters.passage"
   }
 }
