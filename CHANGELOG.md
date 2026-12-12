@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.5
+
+- Constellation shows linked stars on walls and horizontal fields. Circuitry shows connected traces with moving pulses. Impacts light up nearby stars and circuits, including with shader packs enabled.
+- Shader packs now show individual facets, runes, strands and fireflies on flat fields. Aurora follows the field at any height.
+- Patterns stay upright on north-south and east-west rail walls. Event horizon responds to the viewing angle with shader packs enabled.
+
 ## 1.6.4
 
 - Newly placed emitters start folded, even when the first server update arrives after the block appears.
