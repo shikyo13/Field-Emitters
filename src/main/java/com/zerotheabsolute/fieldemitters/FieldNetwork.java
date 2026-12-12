@@ -13,6 +13,10 @@ public final class FieldNetwork {
   private static final Set<Level> TOPOLOGY_DIRTY = Collections.newSetFromMap(new WeakHashMap<>());
   private static final Map<Level, Set<BlockPos>> SIMULATING = new WeakHashMap<>();
 
+  static void removed(EmitterEntity e) {
+    if (e.getLevel() instanceof ServerLevel level) TOPOLOGY_DIRTY.add(level);
+  }
+
   public static void add(EmitterEntity e) {
     if (KNOWN.computeIfAbsent(e.getLevel(), k -> new HashSet<>()).add(e.getBlockPos()))
       TOPOLOGY_DIRTY.add(e.getLevel());
@@ -38,7 +42,11 @@ public final class FieldNetwork {
 
   private static List<EmitterEntity> connected(EmitterEntity seed, boolean includeDisabled) {
     if (seed.getLevel() == null) return List.of(seed);
-    List<EmitterEntity> all = loaded(seed.getLevel());
+    return connected(seed, loaded(seed.getLevel()), includeDisabled);
+  }
+
+  private static List<EmitterEntity> connected(EmitterEntity seed, List<EmitterEntity> all,
+      boolean includeDisabled) {
     return com.zeromods.core.network.NetworkTraversal.connected(seed,
         e -> e.getBlockPos(), e -> neighbors(e, all, includeDisabled));
   }
@@ -240,8 +248,10 @@ public final class FieldNetwork {
           now); // Energy consumption is per tick, topology work is bounded to twice per second.
     Set<BlockPos> seen = new HashSet<>();
     for (var seed : all) {
-      if (seen.contains(seed.getBlockPos())) continue;
-      var network = connected(seed);
+      if (seed.isRemoved() || seen.contains(seed.getBlockPos())) continue;
+      // All groups in this tick can share the same active chunk snapshot. A synchronous
+      // placement or removal still forces a fresh lookup for subsequent groups.
+      var network = TOPOLOGY_DIRTY.contains(l) ? connected(seed) : connected(seed, all, true);
       network.forEach(e -> seen.add(e.getBlockPos()));
       long demand = network.stream().mapToLong(e -> e.demand).sum();
       long stored =
@@ -414,7 +424,7 @@ public final class FieldNetwork {
       var group = geometry.get(e.getBlockPos());
       if (group != null && group.closed() && !e.isRail())
         links.replaceAll(link -> link.withInward(inward(e, link, group)));
-      String before = signature(e.links);
+      boolean linksChanged = !sameLinks(e.links, links);
       e.links = links;
       e.demand =
           links.stream()
@@ -481,7 +491,7 @@ public final class FieldNetwork {
       e.cells = next;
       FieldGaps.update(e, gaps);
       updateLights(l, e, e.powered);
-      if (!before.equals(signature(links))) e.sync();
+      if (linksChanged) e.sync();
     }
   }
 
@@ -656,9 +666,10 @@ public final class FieldNetwork {
       for (var b : all) {
         if (!Objects.equals(a.owner, b.owner) || !b.isRail() || !includeDisabled && !b.enabled || a == b)
           continue;
-        var delta = b.getBlockPos().subtract(a.getBlockPos());
-        int n = delta.getX() * face.getStepX() + delta.getY() * face.getStepY() + delta.getZ() * face.getStepZ();
-        if (n == 0 && a.getBlockPos().distManhattan(b.getBlockPos()) == 1
+        var from = a.getBlockPos();
+        var to = b.getBlockPos();
+        if (from.distManhattan(to) == 1 && face.getAxis().choose(from.getX(), from.getY(), from.getZ())
+            == face.getAxis().choose(to.getX(), to.getY(), to.getZ())
             && RailGeometry.ports(b.getBlockState()).contains(face) && !found.contains(b)) found.add(b);
       }
       var best = nearestOpposing(a, all, includeDisabled, face);
@@ -676,15 +687,12 @@ public final class FieldNetwork {
     for (var b : all) {
       if (!Objects.equals(a.owner, b.owner) || !b.isRail() || !includeDisabled && !b.enabled || a == b)
         continue;
-      var delta = b.getBlockPos().subtract(a.getBlockPos());
-      int n =
-          delta.getX() * face.getStepX()
-              + delta.getY() * face.getStepY()
-              + delta.getZ() * face.getStepZ();
-      if (n > 0
-          && n < distance
-          && delta.equals(
-              new BlockPos(face.getStepX() * n, face.getStepY() * n, face.getStepZ() * n))
+      var from = a.getBlockPos();
+      var to = b.getBlockPos();
+      int dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
+      int n = dx * face.getStepX() + dy * face.getStepY() + dz * face.getStepZ();
+      if (n > 0 && n < distance && dx == face.getStepX() * n
+          && dy == face.getStepY() * n && dz == face.getStepZ() * n
           && RailGeometry.ports(b.getBlockState()).contains(face.getOpposite())) {
         best = b;
         distance = n;
@@ -704,10 +712,16 @@ public final class FieldNetwork {
     return false;
   }
 
-  private static String signature(List<EmitterEntity.Link> links) {
-    StringBuilder s = new StringBuilder();
-    for (var link : links)
-      s.append(link.target()).append(Arrays.toString(link.ground())).append(link.inward()).append(link.normal()).append(link.centered()).append(link.width()).append(link.acrossSign());
-    return s.toString();
+  private static boolean sameLinks(List<EmitterEntity.Link> before, List<EmitterEntity.Link> after) {
+    if (before.size() != after.size()) return false;
+    for (int i = 0; i < before.size(); i++) {
+      var a = before.get(i);
+      var b = after.get(i);
+      if (!a.target().equals(b.target()) || a.dx() != b.dx() || a.dy() != b.dy() || a.dz() != b.dz()
+          || a.rail() != b.rail() || a.inward() != b.inward() || a.normal() != b.normal()
+          || a.centered() != b.centered() || a.width() != b.width() || a.acrossSign() != b.acrossSign()
+          || !Arrays.equals(a.ground(), b.ground())) return false;
+    }
+    return true;
   }
 }

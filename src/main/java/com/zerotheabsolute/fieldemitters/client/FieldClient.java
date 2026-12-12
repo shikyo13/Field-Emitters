@@ -71,9 +71,9 @@ public final class FieldClient {
         new net.minecraft.client.renderer.ShaderInstance(
             event.getResourceProvider(),
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                "zeromodscore", "energy_surface"),
+                "fieldemitters", "membrane"),
             com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY),
-        com.zeromods.core.client.EnergyRenderTypes::surfaceShader);
+        FieldMaterial::register);
   }
 
   @SubscribeEvent
