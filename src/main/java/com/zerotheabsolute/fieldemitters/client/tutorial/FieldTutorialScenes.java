@@ -63,13 +63,32 @@ final class FieldTutorialScenes {
         || chapter.equals("corners") && step == 1;
   }
 
+  private static float speed(String chapter, int step) {
+    return switch (chapter) {
+      case "blocking", "age", "directions", "damage", "sensor", "items", "checkpoint", "cards" -> 1;
+      default -> placing(chapter, step) ? 1 : DEMONSTRATION_SPEED;
+    };
+  }
+
+  private static float secondDelay(String chapter, int step) {
+    if (chapter.equals("age")) return step == 3 ? 2.65f : 1.35f;
+    return switch (step) {
+      case 0 -> 2.65f;
+      case 2 -> 1.05f;
+      default -> 0;
+    };
+  }
+
   static double minimumSeconds(String chapter, int step) {
     if (chapter.equals("sounds"))
       return com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview.minimumSeconds(SOUND_STEPS[step]);
+    if (chapter.equals("studio") && step == 1) return 16;
+    if (chapter.equals("age") || chapter.equals("sensor"))
+      return DEMONSTRATION_DELAY_SECONDS + WALK_START_SECONDS + WALK_DURATION_SECONDS
+          + secondDelay(chapter, step) + 1.25;
     if (chapter.equals("quick") || chapter.equals("studio") || chapter.equals("response")) return 6;
     double animation = switch (chapter) {
-      case "blocking", "directions", "age", "items", "cards", "checkpoint" -> WALK_START_SECONDS + WALK_DURATION_SECONDS;
-      case "sensor" -> WALK_START_SECONDS + WALK_DURATION_SECONDS + (step == 2 ? .25 : 0);
+      case "blocking", "directions", "items", "cards", "checkpoint" -> WALK_START_SECONDS + WALK_DURATION_SECONDS;
       case "damage" -> DAMAGE_END_SECONDS;
       case "corners" -> step == 1 ? HardwareAssembly.duration("corner-field-rail") / TICKS_PER_SECOND : 0;
       case "rails" -> step == 0 ? HardwareAssembly.duration("field-rail") / TICKS_PER_SECOND
@@ -83,7 +102,7 @@ final class FieldTutorialScenes {
       case "trouble" -> step == 3 ? SHUTDOWN_START_SECONDS + FieldShutdown.DURATION_TICKS / TICKS_PER_SECOND : 0;
       default -> 0;
     };
-    return animation == 0 ? 0 : DEMONSTRATION_DELAY_SECONDS + animation / (placing(chapter, step) ? 1 : DEMONSTRATION_SPEED) + RESULT_HOLD_SECONDS;
+    return animation == 0 ? 0 : DEMONSTRATION_DELAY_SECONDS + animation / speed(chapter, step) + RESULT_HOLD_SECONDS;
   }
 
   void render(GuiGraphics graphics, String chapter, int step, double seconds, boolean controls) {
@@ -105,7 +124,7 @@ final class FieldTutorialScenes {
     visitor.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     visitor.hurtTime = zombie.hurtTime = sheep.hurtTime = baby.hurtTime = 0;
     boolean placing = placing(chapter, step);
-    float local = (float) Math.max(0, seconds - DEMONSTRATION_DELAY_SECONDS) * (placing ? 1 : DEMONSTRATION_SPEED);
+    float local = (float) Math.max(0, seconds - DEMONSTRATION_DELAY_SECONDS) * speed(chapter, step);
     float ticks = local * TICKS_PER_SECOND;
     boolean dome = chapter.equals("towers");
     boolean corner = chapter.equals("corners");
@@ -218,6 +237,7 @@ final class FieldTutorialScenes {
         graphics.flush();
       } finally { graphics.pose().popPose(); }
     }
+    feedback(graphics, chapter, step, local);
     if (dome) graphics.drawString(mc.font, FieldTutorial.text(step == 3 ? "sphere_label" : "dome_label"),
         8, 5, 0xFFE2F5FF, false);
   }
@@ -309,13 +329,18 @@ final class FieldTutorialScenes {
       impact(field, local);
       return;
     }
-    if (chapter.equals("age")) {
-      for (var mob : List.of(sheep, baby)) {
-        boolean stopped = step == 2 || step < 2 && (mob == sheep) == (step == 0);
-        actor(g, mob, mob == sheep ? 3 : 5, 0, 2.6 - progress * (stopped ? 1.65 : 5.2),
-            180, progressWalking(local));
+    if (chapter.equals("age") || chapter.equals("sensor")) {
+      boolean ages = chapter.equals("age");
+      float second = local - secondDelay(chapter, step);
+      if (ages) {
+        approach(g, sheep, 3, local, step == 0 || step == 2);
+        approach(g, baby, 5, second, step == 1 || step == 2);
+      } else {
+        if (step == 0) approach(g, sheep, 3, local, false);
+        if (step == 2) approach(g, secondZombie, 3, local, false);
+        approach(g, zombie, 5, second, step == 3);
       }
-      if (step == 3) lamp(g, local >= 2.85 && local < 3.25);
+      if (!ages || step == 3) lamp(g, signal(chapter, step, local));
       return;
     }
     if (chapter.equals("items")) {
@@ -327,13 +352,6 @@ final class FieldTutorialScenes {
       visitor.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(
           step == 3 ? FieldEmitters.BADGE_HOLDER.get() : FieldEmitters.TUNER.get()));
       actor(g, visitor, 3, 0, 2, 150, 0);
-      return;
-    }
-    if (chapter.equals("sensor")) {
-      double distance = step == 3 ? 1.65 : 5.2;
-      actor(g, step == 2 ? secondZombie : sheep, 3, 0, 2.6 - travel(local - (step == 2 ? .25f : 0)) * distance, 180, progressWalking(local));
-      actor(g, zombie, 5, 0, 2.6 - progress * distance, 180, progressWalking(local));
-      lamp(g, step == 3 ? progress >= 1 : local >= 2.85 && local < (step == 2 ? 3.5 : 3.25));
       return;
     }
     boolean player = chapter.equals("cards") || chapter.equals("checkpoint") || chapter.equals("directions") || chapter.equals("damage") && step == 2;
@@ -361,6 +379,99 @@ final class FieldTutorialScenes {
             1 - (drop ? .88 : .4) * transfer, drop ? 1.2 : curve(1.2, 3, .5, transfer));
 
     }
+  }
+
+  private void approach(GuiGraphics g, LivingEntity mob, int lane, float local, boolean stop) {
+    double distance = stop ? 2.1 - mob.getBbWidth() / 2 - .1 : 5.2;
+    double position = travel(local) * 5.2;
+    actor(g, mob, lane, 0, 2.6 - Math.min(distance, position), 180,
+        position > 0 && position < distance ? local : 0);
+  }
+
+  // Recompute from the playhead, including the entity width, so pause and seek give the same result.
+  private double cleared(LivingEntity mob) {
+    return WALK_START_SECONDS + (2.1 + mob.getBbWidth() / 2 + .1) / 5.2 * WALK_DURATION_SECONDS;
+  }
+
+  private int crossings(String chapter, int step, float local) {
+    boolean ages = chapter.equals("age");
+    if (!ages && step == 3) return 0;
+    int first = !ages && step == 2 && local >= cleared(secondZombie) ? 1 : 0;
+    double last = secondDelay(chapter, step) + cleared(ages ? baby : zombie);
+    return first + (local >= last ? 1 : 0);
+  }
+
+  private boolean signal(String chapter, int step, float local) {
+    if (chapter.equals("sensor") && step == 3)
+      return travel(local) * 5.2 >= 2.1 - zombie.getBbWidth() / 2 - .1;
+    double last = secondDelay(chapter, step) + cleared(chapter.equals("age") ? baby : zombie);
+    return crossings(chapter, step, local) > 0 && local < last + 1.65;
+  }
+
+  private String control(String id, Object... values) {
+    return net.minecraft.network.chat.Component.translatable("screen.fieldemitters.control." + id, values).getString();
+  }
+
+  private void feedback(GuiGraphics g, String chapter, int step, float local) {
+    boolean ages = chapter.equals("age");
+    boolean sensor = chapter.equals("sensor");
+    if (!ages && !sensor && !chapter.equals("blocking") && !chapter.equals("directions")
+        && !chapter.equals("damage")) return;
+    g.pose().pushPose();
+    try {
+      g.pose().translate(0, 0, 850);
+      if (ages || sensor) {
+        boolean output = sensor || step == 3;
+        String mode = ages ? control("age", control(step == 0 ? "adults_only" :
+            step == 2 ? "any_age" : "babies_only")) : control(step == 3 ? "on_while_touching" : "pulse_on_crossing");
+        String tab = net.minecraft.network.chat.Component.translatable(
+            "screen.fieldemitters.tab." + (output ? "sensor" : "blocking")).getString();
+        badge(g, tab + "   /   " + mode, 6, 5, 0xFF87E9EB, false);
+        if (output) {
+          boolean lit = signal(chapter, step, local);
+          String lamp = net.minecraft.network.chat.Component.translatable("block.minecraft.redstone_lamp").getString();
+          badge(g, lamp + "   /   " + control(lit ? "on" : "off"), 474, 161,
+              lit ? 0xFFFFCF65 : 0xFFB7C7D4, true);
+          badge(g, control("crossings_count", "", crossings(chapter, step, local)), 6, 161, 0xFF9CFFE1, false);
+        } else {
+          for (int lane = 0; lane < 2; lane++) {
+            boolean adult = lane == 0;
+            boolean stopped = step == 2 || (step == 0) == adult;
+            var mob = adult ? sheep : baby;
+            float time = local - (adult ? 0 : secondDelay(chapter, step));
+            if (stopped ? travel(time) * 5.2 >= 2.1 - mob.getBbWidth() / 2 - .1 : time >= cleared(mob)) {
+              String label = FieldTutorial.text(adult ? "adultSheep" : "lamb").getString();
+              String state = net.minecraft.network.chat.Component.translatable(
+                  "screen.fieldemitters.setup." + (stopped ? "blocked" : "passes")).getString();
+              badge(g, label + "   /   " + state, adult ? 6 : 474, 161,
+                  stopped ? 0xFFFFBE84 : 0xFF9CFFE1, !adult);
+            }
+          }
+        }
+      } else {
+        boolean stop = chapter.equals("blocking") ? step != 1 : chapter.equals("damage") ? step != 2 : step % 2 == 0;
+        boolean hit = chapter.equals("damage");
+        double contact = stop ? WALK_START_SECONDS + WALK_DURATION_SECONDS : hit ? 2.3 : 3.05;
+        if (local >= contact) result(g, stop, hit);
+      }
+    } finally { g.pose().popPose(); }
+  }
+
+  private void result(GuiGraphics g, boolean stop, boolean hit) {
+    String text = net.minecraft.network.chat.Component.translatable(
+        "screen.fieldemitters.setup." + (stop ? "blocked" : "passes")).getString();
+    if (hit) text += "   /   " + control("damage", control("on"));
+    badge(g, text, 6, 161, stop || hit ? 0xFFFFBE84 : 0xFF9CFFE1, false);
+  }
+
+  private void badge(GuiGraphics g, String text, int edge, int y, int color, boolean right) {
+    var font = Minecraft.getInstance().font;
+    String label = font.plainSubstrByWidth(text, y == 5 ? 389 : 217);
+    int width = font.width(label) + 13;
+    int x = right ? edge - width : edge;
+    g.fill(x, y, x + width, y + 14, 0xF2102B3B);
+    g.fill(x, y, x + 2, y + 14, color);
+    g.drawString(font, label, x + 7, y + 3, color, false);
   }
 
   private double curve(double start, double control, double end, float progress) {

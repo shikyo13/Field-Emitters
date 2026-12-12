@@ -14,8 +14,8 @@ import net.minecraft.network.chat.Component;
 public final class FieldTutorial {
   private static final int STEP_COUNT = 4;
   private static final double MIN_STEP_SECONDS = 4;
-  private static final double READING_WORDS_PER_SECOND = 4;
-  private static final double READING_CJK_CHARACTERS_PER_SECOND = 8;
+  private static final double READING_WORDS_PER_SECOND = 3.1;
+  private static final double READING_CJK_CHARACTERS_PER_SECOND = 6.5;
   private static final double READING_SETTLE_SECONDS = .5;
   private static final double CLAUSE_PAUSE_SECONDS = .25;
   private static final double MAX_CLAUSE_PAUSE_SECONDS = 1;
