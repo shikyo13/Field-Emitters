@@ -57,6 +57,7 @@ public final class FieldRenderTracking {
       pose.popPose();
     }
     buffers.endBatch();
+    FieldEffects.drawFields(buffers);
   }
 
   @net.minecraftforge.eventbus.api.SubscribeEvent
@@ -73,6 +74,7 @@ public final class FieldRenderTracking {
     var mc = Minecraft.getInstance();
     if (trackedLevel != chunk.getLevel()) {
       TRACKED.clear(); DRAWN.clear(); REGISTERED.clear();
+      RailHardwareRenderer.clear();
       trackedLevel = chunk.getLevel();
     }
     var entities = emitters(chunk);

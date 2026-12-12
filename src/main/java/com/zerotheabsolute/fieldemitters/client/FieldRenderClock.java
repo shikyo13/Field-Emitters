@@ -9,9 +9,14 @@ final class FieldRenderClock {
   private static final Map<EmitterEntity, Float> PREVIEWS = new IdentityHashMap<>();
   private FieldRenderClock() {}
 
-  static float time(EmitterEntity emitter, float partial) {
+  static double time(EmitterEntity emitter, float partial) {
     Float preview = PREVIEWS.get(emitter);
-    return preview != null ? preview : emitter.getLevel().getGameTime() + partial;
+    return preview != null ? preview : (double) emitter.getLevel().getGameTime() + partial;
+  }
+
+  /** Limit the phase of repeating patterns passed to float-based drawing routines. */
+  static float phase(EmitterEntity emitter, float partial) {
+    return (float) (time(emitter, partial) % 360000);
   }
 
   static boolean preview(EmitterEntity emitter) { return PREVIEWS.containsKey(emitter); }
