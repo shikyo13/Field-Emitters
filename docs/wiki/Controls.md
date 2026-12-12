@@ -21,7 +21,23 @@ Open **Travel directions** to restrict movement or edit a particular direction. 
 
 In Sensor, **Redstone & counting** contains the output side, pulse length and crossing counter. Pulse length appears only in pulse mode. In Damage, **Damage settings** contains the amount and hit interval.
 
-Appearance keeps color presets, pattern and formation on the main page. **Custom colors** contains the hex fields and separate effect colors; **Display options** contains visibility, lighting and direction guides.
+### Live preview
+
+In **Appearance**, choose **Live preview**. If you selected a single connection, switch back to **Network defaults** in **Connections** first. Drag the preview to rotate it. Click the field to test an impact or choose **Replay** to see the field form. **Day** and **Night** change the preview background.
+
+| Tab | What it changes |
+|---|---|
+| **Field** | **Pattern** chooses the look of the active field. **Formation** chooses how it appears when powered. Try the color swatches, intensity and Aurora palettes. |
+| **Hardware** | **Finish** changes the physical posts, towers and rails. Switch between folded and deployed views. **My default** applies locally to items and hardware set to **Default finish**. |
+| **Response** | Choose weather, biome and passage effects. Towers also have shape and radius controls. Rails have footsteps and direction lights. |
+| **Presets** | Name a look and save it to one of six local slots. Loading it keeps access, radius, power rules and rain protection intact. |
+| **Graphics** | Choose a local quality preset. **Custom** lets you adjust **Rendering detail**, weather effects per frame, refraction and moving hardware. Higher rendering detail smooths curves and adds fine effects without changing anyone else’s view. |
+
+**Apply changes** updates the field. **Cancel** discards edits to the field. A preset you already saved stays on your computer. In **Appearance**, use **Custom colors** for hex values and separate effect colors. **Display options** controls field visibility, lighting and tuner guides.
+
+**Passage effect** shows where a permitted player crosses. Use **Blocking** to decide who can cross. **Keep rain out** affects the world under a formed dome, sphere or horizontal rail field. Rain effects alone leave the weather unchanged.
+
+Hold the tuner near a tower to see the radius marks. Gold marks along walls and rails identify occupied cells, such as an open gate, where the field still blocks movement.
 
 Inventory checkpoint separates **Players & directions** from **When contraband is found**. Storage controls appear when confiscation is set to send items to adjacent storage.
 

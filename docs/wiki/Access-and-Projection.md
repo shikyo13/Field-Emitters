@@ -53,7 +53,7 @@ Alerts share the emitter's normal redstone output and pulse-duration setting. Th
 
 A dome emitter occupies seven blocks vertically. Place it where all seven spaces are clear. Its GUI offers dome or full-sphere geometry and a radius from 8 to 24 blocks. Domes extend up to four blocks below the base, meeting solid terrain within that reach. A full sphere extends below the base; the entire sphere must fit within world height and loaded chunks. The tower never force-loads chunks.
 
-In **Appearance → Projection**, choose one of six four-second startup animations:
+In **Appearance → Formation**, choose one of six four-second startup animations:
 
 - **Laser curtain:** two opposing fans accelerate around the shell, leaving the surface behind.
 - **Rising scan ring:** a bright ring climbs from the lower rim to the crown.
@@ -62,7 +62,9 @@ In **Appearance → Projection**, choose one of six four-second startup animatio
 - **Projected seed:** a focused beam seeds the crown, then the surface spreads downward.
 - **Plasma dissolve:** irregular openings close with luminous edges.
 
-Projection is independent of **Pattern**: every animation works with hex lattice, smooth glow, drifting pixels, or plasma. Effects follow the field color by default. In Appearance, choose **Effect color: Separate color** to give impacts, pixels, plasma veins, and fizzle effects a separate color. Formation beams keep the field color. Existing towers default to Laser curtain. Existing posts and rails retain their saved Sweep, Dissolve, or Fade setting. Turning pattern animation off uses a simple fade without moving construction guides.
+**Formation** controls startup. **Pattern** controls the running field. Every formation works with all 17 patterns. In **Appearance → Custom colors**, choose **Effect color** to set a separate color for impacts and other effects. Formation beams keep the field color.
+
+The original patterns are Hex lattice, Smooth glow, Drifting pixels and Plasma. You can also choose Cut glass, Aurora, Constellation, Liquid glass, Magnetic flux, Circuitry, Prism, Event horizon, Silk, Runic, Stealth, Ocean or Fireflies. Use **Live preview → Field** to compare them before applying a change.
 
 Only the outer shell has collision; the interior and dome floor stay open. Projection beams are visual only. Collision starts when formation completes and stops immediately when power is lost; the visible shell fades out. All surface styles retain curved impact ripples.
 
