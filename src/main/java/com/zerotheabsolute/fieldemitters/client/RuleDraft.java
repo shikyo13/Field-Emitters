@@ -10,12 +10,14 @@ import net.minecraft.nbt.CompoundTag;
 
 /** One local transaction. A history entry includes all sections touched by one action. */
 final class RuleDraft {
-  static final int BLOCK=0, SENSOR=1, DAMAGE=2, SOUND=3, LOOK=4;
+  static final int BLOCK=0, SENSOR=1, DAMAGE=2, SOUND=3, LOOK=4, FIELD=5, ACCESS=6, POWER=7, DEVICE=8;
   static final String[] RULES={"Barrier","Sensor","Damage"};
   static final int RULE_MASK=7, FULL_MASK=31;
   final boolean link;
   final ControlSettings s;
-  final CompoundTag base;
+  CompoundTag base;
+  boolean enabled=true, clearCounter;
+  CompoundTag device=new CompoundTag();
   final ArrayDeque<CompoundTag> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
   int color;
   private CompoundTag current;
@@ -28,11 +30,33 @@ final class RuleDraft {
     base=current=snapshot();
   }
 
-  private CompoundTag snapshot() { return SettingsPatch.snapshot(s,color,true); }
+  void begin(boolean power) {
+    enabled=power;
+    device=LocalPreferences.read();
+    base=current=snapshot();
+    modified=0;
+    undo.clear();
+    redo.clear();
+  }
+
+  boolean dirty() {return modified!=0;}
+  boolean worldChanged() {return (modified&~(1<<DEVICE))!=0;}
+  boolean localChanged() {return (modified&(1<<DEVICE))!=0;}
+
+  private CompoundTag snapshot() {
+    var value=SettingsPatch.snapshot(s,color,enabled);
+    value.putBoolean("ClearCounter",clearCounter);
+    value.put("Device",device.copy());
+    return value;
+  }
   CompoundTag current() { return current; }
 
   void change(Runnable operation) {
     operation.run();
+    record();
+  }
+
+  void record() {
     var next=snapshot();
     if(current.equals(next))return;
     undo.push(current);
@@ -48,6 +72,9 @@ final class RuleDraft {
     var value=from.pop();
     s.copyFrom(ControlSettings.load(value.getCompound("Controls")));
     color=value.getInt("Color");
+    enabled=value.getBoolean("Enabled");
+    clearCounter=value.getBoolean("ClearCounter");
+    device=value.getCompound("Device").copy();
     update(value);
   }
 
@@ -59,7 +86,10 @@ final class RuleDraft {
     for(String key:b.getAllKeys()) {
       if(java.util.Objects.equals(a.get(key),b.get(key)))continue;
       int index=switch(key) {
-        case "Barrier","BarrierDirections","RailNormal","RailCentered","InputAny","InputMode","InputFace" -> BLOCK;
+        case "Barrier","BarrierDirections" -> BLOCK;
+        case "RailNormal","RailCentered","SphereRadius","Dome","Shelter" -> FIELD;
+        case "InputAny","InputMode","InputFace" -> POWER;
+        case "Checkpoint","Cards","CardPassage" -> ACCESS;
         case "Sensor","SensorDirections","SensorMode","OutputFace","CountItems","PulseTicks" -> SENSOR;
         case "Damage","DamageDirections","DamageAmount","DamageInterval","DamageEnabled","FizzleEffects" -> DAMAGE;
         case "Sounds","SoundStyle","DamageSounds","PowerSounds","ImpactSounds","PassageSound" -> SOUND;
@@ -67,6 +97,9 @@ final class RuleDraft {
       };
       modified|=1<<index;
     }
+    if(clearCounter)modified|=1<<SENSOR;
+    if(enabled!=base.getBoolean("Enabled"))modified|=1<<POWER;
+    if(!device.equals(base.getCompound("Device")))modified|=1<<DEVICE;
     if(base.getInt("Color")!=color)modified|=1<<LOOK;
   }
 
@@ -120,13 +153,13 @@ final class RuleDraft {
         s.damageInterval=def.damageInterval;
         if(!link)s.fizzleEffects=true;
       }
-    } else if(!link)sound(0);
+    } else if(section==SOUND&&!link){sound(0);s.soundStyle=0;}
   }
 
   void sound(int choice) {
     if(link)return;
     s.sounds=choice!=3;
-    s.soundStyle=0;
+
     s.powerSounds=choice==0||choice==1;
     s.impactSounds=choice==0||choice==2;
     s.damageSounds=choice==0||choice==2;
@@ -147,7 +180,16 @@ final class RuleDraft {
   /** Preserve explicit exceptions. A preset never imports identities or changes who can manage a field. */
   void preset(String name,Direction forward,Direction inward) {
     if(link)return;
-    if(name.equals("shelter")){s.shelter=true;s.weather=true;return;}
+    if(name.equals("shelter")){s.shelter=true;return;}
+    if(name.equals("bridge")) {
+      s.railNormal=Direction.Axis.Y.ordinal();
+      s.railCentered=false;
+      s.barrier.groups=63;
+      s.barrier.exemptOwner=false;
+      travel(s.barrier,Direction.DOWN,null,1);
+      s.damageEnabled=false;
+      return;
+    }
     var b=s.barrier;
     var detector=s.sensor;
     var damage=s.damage;
@@ -179,18 +221,12 @@ final class RuleDraft {
       case "gate" -> {
         b.groups=detector.groups=damage.groups=1;
         damage.exemptOwner=true;
-        for(var f:new EntityFilter[]{b,detector,damage})travel(f,forward,inward,1);
+        for(var f:new EntityFilter[]{b,detector,damage})travel(f,forward,inward,inward!=null&&forward!=inward?2:1);
         detector.exemptOwner=false;
         s.sensorMode=2;
         s.damageEnabled=true;
         s.damageAmount=2;
         s.damageInterval=20;
-      }
-      case "bridge" -> {
-        s.railNormal=Direction.Axis.Y.ordinal();
-        s.railCentered=false;
-        b.groups=63;b.exemptOwner=false;
-        travel(b,Direction.DOWN,null,1);
       }
       case "open" -> { }
       default -> throw new IllegalArgumentException(name);
