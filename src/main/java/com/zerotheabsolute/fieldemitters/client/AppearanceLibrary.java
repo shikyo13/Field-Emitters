@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 final class AppearanceLibrary {
   private static final String[] NUMBERS={"Pattern","Palette","Intensity","Finish","Formation","ParticleColor"};
   private static final String[] FLAGS={"CustomAccent","Weather","Environment","Passage","Footsteps","Approach",
-      "Flow","PassageSound","Animation"};
+      "Flow","Animation"};
   private final Path folder=Minecraft.getInstance().gameDirectory.toPath().resolve("config/fieldemitters/styles");
   private final JsonObject[] slots=new JsonObject[6];
 
@@ -19,7 +19,7 @@ final class AppearanceLibrary {
     for(int i=0;i<slots.length;i++) {
       Path p=path(i);
       try {
-        if(!Files.isRegularFile(p) || Files.size(p)>8192) continue;
+        if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS) || Files.size(p)>8192) continue;
         JsonObject object=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
         if (object.has("name") && object.get("name").getAsString().length()<=32) {
           restore(object,new ControlSettings());
@@ -61,6 +61,13 @@ final class AppearanceLibrary {
     slots[slot]=null;
   }
 
+  void rename(int slot,String name) throws IOException {
+    var obj=slots[slot].deepCopy();
+    obj.addProperty("name",name);
+    obj.remove("PassageSound");
+    write(slot,obj);
+  }
+
   void save(int slot,String name,int color,ControlSettings s) throws IOException {
     var tag=s.save();
     var data=new JsonObject();
@@ -69,6 +76,10 @@ final class AppearanceLibrary {
     for(String key:NUMBERS)data.addProperty(key,tag.getInt(key));
     for(String key:FLAGS)data.addProperty(key,tag.getBoolean(key));
     data.addProperty("Projection",tag.getString("Projection"));
+    write(slot,data);
+  }
+
+  private void write(int slot,JsonObject data) throws IOException {
     Files.createDirectories(folder);
     var tmp=Files.createTempFile(folder,"style-", ".tmp");
     try {
