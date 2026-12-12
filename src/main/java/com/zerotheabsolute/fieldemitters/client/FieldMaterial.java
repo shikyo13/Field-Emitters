@@ -93,6 +93,31 @@ final class FieldMaterial {
 
   VertexConsumer vertices() { return vertices; }
 
+  private PackSurface.Samples samples;
+
+  boolean beginShell(ShellMesh mesh) {
+    if (pack == null) return false;
+    if (mesh.shades == null) mesh.shades = new PackSurface.Samples(mesh.points.length);
+    samples = mesh.shades;
+    samples.reset();
+    return pack.hasTraces();
+  }
+
+  float phase() { return (flags >>> 16) * (float)(2 * Math.PI / 32768); }
+
+  int traceColor(Vec3 n, int radius, int ink) {
+    if (sweep == null) return ink;
+    float t = sweep.arrival((float)(.5 + n.x * radius), (float)(n.y * radius), (float)(.5 + n.z * radius));
+    return EnergyColors.mix(sweep.from(), ink, t);
+  }
+
+  // Let the near surface read through the overlapping lines on the far side.
+  float traceOpacity(Vec3 n) {
+    if (eye == null || distanceSquared <= 1) return 1;
+    double reduction = Math.max(0, Math.min(.7, .35 + (1 - n.dot(eye)) * 1.8));
+    return (float)(1 - reduction * Math.min(1, (distanceSquared - 1) * 2));
+  }
+
   // Overlay X packs the hemisphere sign and smooth incidence angle. Deriving the
   // rim from triangle normals instead makes individual latitude bands visible.
   private int incidence(float x, float y, float z) {
@@ -116,7 +141,7 @@ final class FieldMaterial {
       }
     }
     if (ink < 0) {
-      surface(x,y,z,u,v,0,alpha,hit,front,pressure,local & 255);
+      surface(x,y,z,u,v,0,alpha,hit,front,pressure,local & 255,0);
     } else {
       if (sweep != null) ink = EnergyColors.mix(sweep.from(), ink, sweep.arrival(x,y,z));
       float coverage = 1 - Math.min(1, (local & 255)/205f);
@@ -125,7 +150,11 @@ final class FieldMaterial {
   }
 
   void surface(float x,float y,float z,float u,float v,float w,float alpha,float hit,float front,
-      float pressure,int open) {
+      float pressure,int open,int index) {
+    if (samples != null && samples.alpha[index] >= 0) {
+      energy(x, y, z, samples.rgb[index], samples.alpha[index]);
+      return;
+    }
     int tint=color;
     if (sweep!=null) {
       float arrival=sweep.arrival(x,y,z);
@@ -142,6 +171,10 @@ final class FieldMaterial {
       }
       float power = pack.sample(u,v,w,incidence,hit,front);
       int rgb = sweep==null ? pack.rgb : EnergyColors.mix(tint,pack.rgb,.52f);
+      if (samples != null) {
+        samples.rgb[index] = rgb;
+        samples.alpha[index] = alpha * power;
+      }
       energy(x, y, z, rgb, alpha*power);
       return;
     }
@@ -195,7 +228,7 @@ final class FieldMaterial {
     fill(left, right, bottom, top, progress, opacity, waves, style, frame, dissolving, density, out);
     if (!strokes) return;
 
-    float phase = (flags >>> 16) * (float)(2*Math.PI / 32768);
+    float phase = phase();
     // Use the complete span so the pattern never changes scale during a reveal.
     float scale = panelArea > 8192 ? 8 : panelArea > 2048 ? 4 : panelArea > 512 ? 2 : 1;
     var lines = new PlanarDetails(left, right, bottom, top, scale, phase,
