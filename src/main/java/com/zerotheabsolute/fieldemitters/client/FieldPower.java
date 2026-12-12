@@ -71,7 +71,7 @@ final class FieldPower {
     boolean recharge=e.powered && now-state.changed<38;
     if (!motion() || (!e.isTower() && !recharge && !starving && age>38) || !nearby(e,48)) return;
     if (!e.powered && age>=38 && !shortage) return;
-    int quality=preview?3:FieldVisuals.detail(e);
+    int quality=FieldVisuals.detail(e);
     if(quality==0) return;
     var m=pose.last().pose();
     float time=FieldRenderClock.phase(e,partial);

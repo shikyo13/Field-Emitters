@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+
+- Open **Appearance → Live preview** to try all 17 field patterns. Rotate the field, test an impact with sound, replay formation and save up to six looks on your computer.
+- Choose brushed steel, copper, white ceramic, graphite, obsidian or weathered metal for the hardware. Linked devices light up as power travels through the network.
+- Fields respond to permitted crossings, impacts, steps and landings. Bridges can show direction lights. Weather and biome effects are optional.
+- Enable **Keep rain out** on formed shells and horizontal rail fields to shelter the area below. Existing fields keep this off.
+- Hold the tuner to see a tower’s radius and occupied cells along walls and rails. The field manager shows the pattern, power demand and tower radius.
+- Choose a local graphics preset or customize rendering detail, weather effects, refraction and moving hardware. Large fields use simpler meshes at a distance. Repeated contacts send smaller updates.
+- Two new animated lessons cover **Live preview** and **Field responses**.
+
 ## 1.5.3
 
 - Hex lattice now follows the curve of domes and spheres. Smooth glow brightens at the edges, Drifting pixels moves in small clusters, and Plasma has flowing strands that retain the selected color.

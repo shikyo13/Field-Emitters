@@ -28,7 +28,11 @@ final class FieldWeather {
   }
 
   static void begin() {
-    remaining=switch(FieldVisuals.quality()) {
+    remaining=budget(FieldVisuals.quality());
+  }
+
+  static int budget(int quality) {
+    return switch(quality) {
       case 0 -> 0;
       case 1 -> 54;
       case 2 -> 164;
@@ -64,32 +68,33 @@ final class FieldWeather {
 
   static void shell(EmitterEntity e,VertexConsumer v,Matrix4f m,float partial,float alpha,
       DomeTerrain.Profile terrain) {
-    if ((!e.controls.weather && !e.controls.environment) || !e.controls.animation || remaining==0
-        || FieldRenderClock.preview(e)) return;
+    if ((!e.controls.weather && !e.controls.environment) || !e.controls.animation) return;
+    boolean preview=FieldRenderClock.preview(e);
+    if(!preview && remaining==0) return;
     var level=Minecraft.getInstance().level;
     if(level==null) return;
-    var eye=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(SphereField.center(e));
+    var eye=preview ? new Vec3(8,10,28) : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(SphereField.center(e));
     int r=e.controls.sphereRadius;
     if (eye.lengthSqr()>(r+52)*(r+52)) return;
     int q=FieldVisuals.detail(e);
     if(q==0) return;
     var top=e.getBlockPos().above(r);
-    float rain=e.controls.weather?level.getRainLevel(partial):0;
+    float rain=e.controls.weather?(preview?1:level.getRainLevel(partial)):0;
     int hue=FieldVisuals.tint(e.controls,e.color);
     boolean ambient=e.controls.environment;
-    boolean wet=level.getFluidState(top).isSource();
-    boolean exposed=level.dimensionType().hasSkyLight() && level.canSeeSky(top);
-    if (wet || !level.dimensionType().hasSkyLight()) rain=0;
+    boolean wet=!preview && level.getFluidState(top).isSource();
+    boolean exposed=preview || level.dimensionType().hasSkyLight() && level.canSeeSky(top);
+    if (!preview && (wet || !level.dimensionType().hasSkyLight())) rain=0;
     if (!ambient && rain<=.02f) return;
     boolean storm=rain>.02f;
     if (!storm && ambient) {
-      hue=level.dimension()==Level.NETHER?0xFF793F:level.dimension()==Level.END?0xD993FF:
+      hue=preview?0x89F8DE:level.dimension()==Level.NETHER?0xFF793F:level.dimension()==Level.END?0xD993FF:
           wet?0x4DEFE8:!exposed?0x74EAFF:level.getBiome(top).value().getBaseTemperature()>1?0xFFD384:
           level.getBiome(top).value().coldEnoughToSnow(top)?0xC9E4FF:
           EnergyColors.mix(hue,level.getBiome(top).value().getGrassColor(top.getX(),top.getZ()),.47f);
     }
-    float flash=level.getSkyFlashTime()>0 && storm?.37f:0;
-    int count=take(storm?Math.min(q==3?278:q==2?118:44,2*r*r):q*13);
+    float flash=!preview && level.getSkyFlashTime()>0 && storm?.37f:0;
+    int count=preview?Math.min(FieldRenderClock.previewWeather,storm?164:32):take(storm?Math.min(q==3?278:q==2?118:44,2*r*r):q*13);
     double clock=FieldRenderClock.time(e,partial)/20;
     int seed=(int)e.getBlockPos().asLong()^e.getBlockPos().getX()*3329;
     boolean inside=eye.lengthSqr()<r*r;
@@ -121,8 +126,8 @@ final class FieldWeather {
         continue;
       }
       column.set(e.getBlockPos().getX()+p.x,e.getBlockPos().getY()+p.y+.21,e.getBlockPos().getZ()+p.z);
-      if(!level.hasChunkAt(column) || !level.canSeeSky(column)) continue;
-      var kind=level.getBiome(column).value().getPrecipitationAt(column);
+      if(!preview && (!level.hasChunkAt(column) || !level.canSeeSky(column))) continue;
+      var kind=preview?Biome.Precipitation.RAIN:level.getBiome(column).value().getPrecipitationAt(column);
       if(kind==Biome.Precipitation.NONE) continue;
       power*=rain;
       if(kind==Biome.Precipitation.SNOW) {
@@ -192,14 +197,16 @@ final class FieldWeather {
 
   static void plane(EmitterEntity e,EmitterEntity.Link l,VertexConsumer v,Matrix4f m,
       float partial,float alpha) {
-    if (!e.controls.weather || !e.controls.animation || remaining<=0 || FieldRenderClock.preview(e)) return;
+    if (!e.controls.weather || !e.controls.animation) return;
+    boolean preview=FieldRenderClock.preview(e);
+    if(!preview && remaining<=0) return;
     Level level=e.getLevel();
-    float rain=level.getRainLevel(partial);
-    if (rain<=.02 || e.renderBounds().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())>1600) return;
+    float rain=preview?1:level.getRainLevel(partial);
+    if (rain<=.02 || !preview && e.renderBounds().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())>1600) return;
     boolean flat=l.normal()==Direction.Axis.Y;
     Vec3 axis=new Vec3(l.dx(),l.dy(),l.dz());
     Vec3 across=Vec3.atLowerCornerOf(l.across().getNormal());
-    int amount=take(Math.min(36,1+l.length()*l.width()/4));
+    int amount=preview?Math.min(8,FieldRenderClock.previewWeather):take(Math.min(36,1+l.length()*l.width()/4));
     Vec3 origin=l.origin(e.getBlockPos()).subtract(Vec3.atLowerCornerOf(e.getBlockPos()));
     double seconds=FieldRenderClock.time(e,partial)/20;
     for (int i=0;i<amount;i++) {
@@ -210,8 +217,8 @@ final class FieldWeather {
       if (l.rail()) p=p.add(across.scale((flat?hash(key+9):across.y>0?1:0)*l.width()-.5));
       else p=new Vec3(p.x,l.ground()[(int)Math.round(x)]-e.getBlockPos().getY()+4.94,p.z);
       BlockPos cell=BlockPos.containing(p.add(Vec3.atLowerCornerOf(e.getBlockPos())).add(0,.26,0));
-      if (!level.canSeeSky(cell)) continue;
-      var kind=level.getBiome(cell).value().getPrecipitationAt(cell);
+      if (!preview && !level.canSeeSky(cell)) continue;
+      var kind=preview?Biome.Precipitation.RAIN:level.getBiome(cell).value().getPrecipitationAt(cell);
       if(kind==Biome.Precipitation.NONE) continue;
       float light=alpha*rain*(1-t)*.83f;
       if (kind==Biome.Precipitation.SNOW) {

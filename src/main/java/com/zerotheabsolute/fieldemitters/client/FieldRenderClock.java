@@ -7,6 +7,7 @@ import java.util.Map;
 /** Detached previews use their lesson clock without changing the world's clock. */
 final class FieldRenderClock {
   private static final Map<EmitterEntity, Float> PREVIEWS = new IdentityHashMap<>();
+  static int previewDetail = 3, previewWeather = 372;
   private FieldRenderClock() {}
 
   static double time(EmitterEntity emitter, float partial) {
