@@ -808,5 +808,6 @@
   "screen.fieldemitters.control.runic": "룬",
   "screen.fieldemitters.control.stealth": "은신",
   "screen.fieldemitters.control.ocean": "바다",
-  "screen.fieldemitters.control.fireflies": "반딧불이"
+  "screen.fieldemitters.control.fireflies": "반딧불이",
+  "subtitles.fieldemitters.passage": "필드가 열림"
 }

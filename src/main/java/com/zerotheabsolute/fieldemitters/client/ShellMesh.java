@@ -19,7 +19,8 @@ final class ShellMesh {
   SurfaceDetails details;
   final Sample[] points;
   final int[] indices;
-  final float[] reveal, impact, noise;
+  final float[] reveal, impact, noise, pressure;
+  final int[] response;
 
   record Sample(Vec3 position, Vec3 normal, double angle, double height) {
     static Sample at(Vec3 p, double minimum) {
@@ -39,6 +40,9 @@ final class ShellMesh {
       // Different entry and exit distances keep the rim stable while the viewer hovers nearby.
       if (distance > radius * (last != null && last.columns == 56 ? 4.5 : 5.5)) columns = 56;
     }
+    int detail=FieldVisuals.detail(e);
+    if (detail==0) columns=Math.min(columns,48);
+    if (detail==1) columns=Math.min(columns,72);
     if (last != null && last.terrain == terrain && last.radius == radius
         && last.columns == columns && last.minimum == minimum) return last;
     int rows = terrain == null ? columns / 2 : (int)Math.ceil(columns * (.5 * Math.PI - minimum) / (2*Math.PI));
@@ -81,6 +85,8 @@ final class ShellMesh {
     unique.forEach((p, i) -> points[i] = Sample.at(p, minimum));
     reveal = new float[points.length];
     impact = new float[points.length];
+    pressure = new float[points.length];
+    response = new int[points.length];
     noise = new float[points.length];
   }
 }

@@ -808,5 +808,6 @@
   "screen.fieldemitters.control.runic": "ルーン",
   "screen.fieldemitters.control.stealth": "ステルス",
   "screen.fieldemitters.control.ocean": "海",
-  "screen.fieldemitters.control.fireflies": "蛍"
+  "screen.fieldemitters.control.fireflies": "蛍",
+  "subtitles.fieldemitters.passage": "フィールドが開く"
 }

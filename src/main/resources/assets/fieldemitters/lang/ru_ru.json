@@ -808,5 +808,6 @@
   "screen.fieldemitters.control.runic": "Руны",
   "screen.fieldemitters.control.stealth": "Скрытность",
   "screen.fieldemitters.control.ocean": "Океан",
-  "screen.fieldemitters.control.fireflies": "Светлячки"
+  "screen.fieldemitters.control.fireflies": "Светлячки",
+  "subtitles.fieldemitters.passage": "Поле открывается"
 }

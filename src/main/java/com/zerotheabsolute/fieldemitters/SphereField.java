@@ -235,9 +235,12 @@ public final class SphereField {
         if (old != null)
           e.spherePassages.put(
               entity.getUUID(), new EmitterEntity.Passage(old.side(), old.position(), now));
-        if (impacts != null)
-          impacts.consider(
-              entity.getUUID(), center.add(point.subtract(center).normalize().scale(radius)));
+        boolean passing = entity instanceof Player visitor
+            && !FieldActivity.blocked(e, e.controls, visitor, direction, null);
+        if (passing && e.controls.passage)
+          e.activity.mark(e, center.add(point.subtract(center).normalize().scale(radius)), FieldActivity.OPEN, now);
+        if (!passing && impacts != null)
+          impacts.consider(entity.getUUID(), center.add(point.subtract(center).normalize().scale(radius)));
         if (e.controls.sensorMode == 2 && e.controls.detects(entity, e.owner, direction))
           e.spherePresent = true;
         FieldDamage.contact(level, e, entity, e.controls, direction, now);
@@ -255,9 +258,9 @@ public final class SphereField {
     if (impacts != null) {
       var hits = impacts.finish();
       if (!hits.isEmpty()) {
-        FieldImpacts.add(e, hits.stream().map(ImpactSelection.Choice::value).toList(), now);
+        FieldImpacts.add(level, e, hits, now);
         e.sync();
-        FieldSounds.play(level, e, e.impact, 2);
+        FieldSounds.contact(level, e, e.impact, hits);
       }
     }
     e.spherePassages.entrySet().removeIf(entry -> now - entry.getValue().time() > 2);
