@@ -193,11 +193,11 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
 
         if (material != null) {
           material.plane(link.normal());
-          FieldMaterial.sheet(left, right, floor + originY, top + originY, progress, e, waves,
-              frame, false, (u, h, alpha, hit, front) -> {
+          material.sheet(left, right, floor + originY, top + originY, progress, e, waves,
+              frame, false, link.length()*5, (u, h, alpha, hit, front, ink) -> {
                 float distance = (u - originU) * direction;
                 material.vertex(.5f + distance * link.dx(), h - originY, .5f + distance * link.dz(),
-                    u, h, 0, alpha, hit, front);
+                    u, h, ink, alpha, hit, front);
               });
           FieldPattern.guides(e, frame, progress, stroke);
         } else if (frame != null) {

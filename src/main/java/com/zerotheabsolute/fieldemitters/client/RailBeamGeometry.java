@@ -21,9 +21,11 @@ final class RailBeamGeometry {
   static EmitterEntity.Link materialLink(EmitterEntity emitter, EmitterEntity.Link link) {
     var ports = RailGeometry.ports(emitter.getBlockState());
     var target = endpoint(emitter, link.target());
+    // Keep the second coordinate upright on both wall axes. The aperture carries
+    // this same basis through a quarter turn, even while its endpoints are moving.
     var normal = ports.size() == 2 || target != null && target.getBlockState().getBlock() instanceof CornerRailBlock
         ? link.normal()
-        : ports.getFirst().getAxis() == Direction.Axis.Y ? Direction.Axis.Z : Direction.Axis.Y;
+        : link.dz() != 0 ? Direction.Axis.X : Direction.Axis.Z;
     return new EmitterEntity.Link(link.target(), link.dx(), link.dz(), link.ground(), link.dy(),
         normal, true, link.inward(), true, link.width(), link.acrossSign());
   }
