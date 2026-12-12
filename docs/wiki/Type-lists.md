@@ -27,4 +27,4 @@ EMI integration requires EMI 1.1.24 or newer for custom-screen support. Neither 
 
 Item entries match item type only, ignoring stack size, damage, enchantments and other components. Players belong in the separate **Player list**.
 
-Changes apply immediately. Newly added entries remain inactive while **General filter** mode is selected; choose whitelist or blacklist to use them. Existing worlds keep their previous general-filter behavior until a list mode is enabled. The old single-type field remains editable inside the list screen in General filter mode.
+Apply changes in the tuner. Newly added entries remain inactive in **General filter** mode. Choose whitelist or blacklist to activate them. Existing worlds keep their previous general-filter behavior until a list mode is enabled. The old single-type field remains editable inside the list screen in General filter mode.
