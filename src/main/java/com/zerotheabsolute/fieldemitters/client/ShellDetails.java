@@ -87,7 +87,7 @@ final class ShellDetails {
     }
   }
 
-  private static void clip(DomeTerrain.Profile terrain, Strip strip, java.util.function.Consumer<Strip> out) {
+  static void clip(DomeTerrain.Profile terrain, Strip strip, java.util.function.Consumer<Strip> out) {
     if (terrain == null) { out.accept(strip); return; }
     DomeSurface.clip(terrain, List.of(strip.a,strip.b,strip.c,strip.d), p -> {
       if (p.size() == 4) out.accept(new Strip(p.get(0),p.get(1),p.get(2),p.get(3)));
