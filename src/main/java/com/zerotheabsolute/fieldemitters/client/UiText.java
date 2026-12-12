@@ -53,7 +53,7 @@ final class UiText {
   static String seconds(int ticks) {
     var number = java.text.NumberFormat.getNumberInstance(locale());
     number.setMinimumFractionDigits(1);
-    number.setMaximumFractionDigits(1);
+    number.setMaximumFractionDigits(2);
     return text(
         "screen.fieldemitters.seconds",
         number.format(ticks / (double) net.minecraft.SharedConstants.TICKS_PER_SECOND));
