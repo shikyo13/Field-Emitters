@@ -136,10 +136,11 @@ public final class RailRenderer {
           ? projectionFrame(e, l, across, uAxis, vAxis, origin) : null;
       var impacts = waves(e, l, surface, partial, u0, v0, au, av, bu, bv);
       if (material != null) {
-        FieldMaterial.sheet(left, right, bottom, top, progress, e, impacts, frame, surface.twisted(),
-            (u, h, alpha, hit, front) -> {
+        material.sheet(left, right, bottom, top, progress, e, impacts, frame, surface.twisted(),
+            l.length()*l.width(),
+            (u, h, alpha, hit, front, ink) -> {
               var p = surface.point((u - u0) * au + (h - v0) * av, (u - u0) * bu + (h - v0) * bv);
-              material.vertex((float)p.x, (float)p.y, (float)p.z, u, h, 0, alpha, hit, front);
+              material.vertex((float)p.x, (float)p.y, (float)p.z, u, h, ink, alpha, hit, front);
             });
         FieldPattern.guides(e, frame, progress, stroke);
       } else if (frame != null) {
