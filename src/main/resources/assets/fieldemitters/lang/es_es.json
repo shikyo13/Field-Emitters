@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "Ensamblaje hexagonal construye el campo celda a celda. Espera a que termine de formarse antes de confiar en la barrera.",
   "screen.fieldemitters.guide.formations.step3": "Costillas trazadas se dibujan sobre el campo mientras se forma. En las torres, la animación sigue la superficie curva.",
   "screen.fieldemitters.guide.formations.step4": "Semilla proyectada crece desde el centro. La formación también incluye Barrido, Disolver / reformar, Fundido, Cortina láser y Disolución de plasma.",
+  "screen.fieldemitters.guide.adultSheep": "Oveja adulta",
+  "screen.fieldemitters.guide.lamb": "Cordero",
   "screen.fieldemitters.guide.age.title": "Criaturas adultas y crías",
   "screen.fieldemitters.guide.age.step1": "En Bloqueo, selecciona Pasivo y pon la edad en Solo adultos. Las ovejas adultas se detienen y los corderos pasan.",
   "screen.fieldemitters.guide.age.step2": "Pon la edad en Solo crías para detener a los corderos y dejar pasar a las ovejas adultas.",

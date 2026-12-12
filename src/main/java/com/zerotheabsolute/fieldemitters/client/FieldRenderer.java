@@ -70,7 +70,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
   }
 
   private void renderProjection(EmitterEntity e, float partial, PoseStack pose, MultiBufferSource buffers) {
-    if (HardwareAssembly.age(e, FieldRenderClock.time(e, partial)) < HardwareAssembly.duration(e)) return;
+    if (FieldRenderClock.age(e, FieldRenderClock.time(e, partial)) < HardwareAssembly.duration(e)) return;
     if (!FieldRenderClock.preview(e) && !fieldInRange(e,
         net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())) return;
     if (!FieldRenderClock.preview(e)) {

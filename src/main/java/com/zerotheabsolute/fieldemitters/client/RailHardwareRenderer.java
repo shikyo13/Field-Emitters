@@ -68,7 +68,7 @@ final class RailHardwareRenderer {
   static void updated(EmitterEntity emitter) {
     if (!emitter.isRail() || emitter.getLevel() == null) return;
     double time = FieldRenderClock.time(emitter, 0);
-    if (HardwareAssembly.age(emitter, time) >= HardwareAssembly.duration(emitter)) motion(emitter, time);
+    if (FieldRenderClock.age(emitter, time) >= HardwareAssembly.duration(emitter)) motion(emitter, time);
     else MOTIONS.remove(emitter);
   }
 
@@ -155,7 +155,7 @@ final class RailHardwareRenderer {
 
   /** The pose the chunk mesh may show, or null while the rail assembles or moves. */
   static RailMotion.Pose settled(EmitterEntity emitter, double time) {
-    if (HardwareAssembly.age(emitter, time) < HardwareAssembly.duration(emitter)) return null;
+    if (FieldRenderClock.age(emitter, time) < HardwareAssembly.duration(emitter)) return null;
     var motion = motion(emitter, time);
     return motion.settled(time) ? motion.target() : null;
   }
@@ -191,7 +191,7 @@ final class RailHardwareRenderer {
 
   private static RailMotion.Pose pose(EmitterEntity emitter, double time) {
     int duration = HardwareAssembly.duration(emitter);
-    double age = HardwareAssembly.age(emitter, time);
+    double age = FieldRenderClock.age(emitter, time);
     if (age < duration || FieldRenderClock.preview(emitter)) {
       var target = targetPose(emitter.getBlockState(), emitter.controls);
       return RailMotion.deploy(target, age - (duration - RailMotion.DURATION));
@@ -207,8 +207,8 @@ final class RailHardwareRenderer {
     var joints = all ? joints(mount, state) : REST.computeIfAbsent(new Rest(mount.corner, state),
         key -> joints(mount, key.pose));
     pose.pushPose(); matrix(pose, mount.matrix);
-    MechanicalModel.get(HardwareAssembly.model(emitter)).render((float)HardwareAssembly.age(emitter,time), time,
-        RailActivation.progress(emitter, time) > 0 && HardwareAssembly.age(emitter,time) >= HardwareAssembly.duration(emitter), emitter.color,
+    MechanicalModel.get(HardwareAssembly.model(emitter)).render((float)FieldRenderClock.age(emitter,time), time,
+        RailActivation.progress(emitter, time) > 0 && FieldRenderClock.age(emitter,time) >= HardwareAssembly.duration(emitter), emitter.color,
         pose, buffers, light, overlay, (joint, stack) -> {
           var matrix = joints.get(joint);
           if (matrix != null) matrix(stack, matrix);

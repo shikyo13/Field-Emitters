@@ -13,7 +13,7 @@ public final class QuickLesson {
   private CrossingScene crossing;
   private AppearancePreview preview;
   private FieldButton[] options;
-  private String outcome;
+  private String outcome, detection;
   private boolean blocked;
 
   private void select(int next) {
@@ -21,17 +21,19 @@ public final class QuickLesson {
     var source=new EmitterEntity(BlockPos.ZERO,FieldEmitters.EMITTER.get().defaultBlockState());
     source.setLevel(Minecraft.getInstance().level);
     var draft=new RuleDraft(source.controls,0x61DAFF,false);
-    draft.preset(step==2?"counter":step==3?"guard":"gate",Direction.SOUTH,null);
+    draft.preset(step==2?"counter":"gate",Direction.SOUTH,null);
     var probe=new RuleProbe(source,draft.s);
-    var who=probe.actor(probe.find(step==2?4:step==3?2:1));
+    var who=probe.actor(probe.find(step==2?4:1));
     Direction move=step==1?Direction.NORTH:Direction.SOUTH;
     var result=probe.evaluate(draft.s,draft.s,who,move,null);
     preview=new AppearancePreview(source,draft.s);
     preview.yaw=136;
     crossing=new CrossingScene(who,result,move,false,draft.s.pulseTicks);
     blocked=result.blocked();
-    outcome=SetupScreen.text(blocked?"blocked":"passes")+"   /   "+
-        (result.hit()?"2 HP":result.pulse()?SetupScreen.text("pulse"):SetupScreen.common("off"));
+    outcome=SetupScreen.text(blocked?"blocked":"passes");
+    if(result.hit())outcome+="   /   "+SetupScreen.common("damage",(int)draft.s.damageAmount+" HP");
+    detection=UiText.text(ControlTab.SENSOR.translationKey())+"   /   "+
+        SetupScreen.text(result.contact()?"touch":result.pulse()?"pulse":"notTriggered");
     String[] labels=switch(step) {
       case 0 -> new String[]{UiText.text(ControlTab.PRESETS.translationKey()),SetupScreen.text("gate"),SetupScreen.text("as",who.name())};
       case 1 -> new String[]{SetupScreen.text("test"),UiText.direction(Direction.SOUTH)+" → "+UiText.direction(Direction.NORTH),
@@ -49,8 +51,21 @@ public final class QuickLesson {
   public void draw(GuiGraphics g,int index,double seconds) {
     if(index!=step)select(index);
     double time=Math.max(0,seconds-1.2);
+    if(step==3)time=0;
     if(time<CrossingScene.CONTACT)preview.clearImpact();
-    preview.crossing(g,1,1,266,178,0x61DAFF,crossing,time,blocked&&time>=CrossingScene.CONTACT&&time<3.4);
+    if(step==3) {
+      g.fill(0,0,267,180,0xFF0D2030);
+      for(int i=0;i<3;i++) {
+        String action=UiText.text((i==0?ControlTab.BLOCKING:i==1?ControlTab.SENSOR:ControlTab.DAMAGE).translationKey());
+        int y=58+i*23;
+        g.fill(20,y,245,y+18,0xFF173849);
+        g.fill(20,y,23,y+18,0xFF6AEADD);
+        g.drawString(Minecraft.getInstance().font,action,31,y+5,0xFFE6F8FF,false);
+      }
+      g.drawString(Minecraft.getInstance().font,SetupScreen.text("mine"),20,35,0xFF99F6E0,false);
+    } else {
+      preview.crossing(g,1,1,266,178,0x61DAFF,crossing,time,blocked&&time>=CrossingScene.CONTACT&&time<3.4);
+    }
     var font=Minecraft.getInstance().font;
     g.fill(270,0,480,180,0xFF101F2F);
     g.drawString(font,UiText.text(ControlTab.PRESETS.translationKey()),282,16,0xFFBBF8FF,false);
@@ -60,7 +75,9 @@ public final class QuickLesson {
       button.render(g,-100,-100,0);
       if(i==active)g.fill(280,button.getY(),283,button.getY()+22,0xFF75F1DB);
     }
-    if(time>=CrossingScene.CONTACT)g.drawString(font,font.plainSubstrByWidth(outcome,187),282,154,
-        blocked?0xFFFFBD83:0xFF74E1B6,false);
+    if(time>=CrossingScene.CONTACT+(blocked?0:crossing.clearance())) {
+      g.drawString(font,font.plainSubstrByWidth(outcome,187),282,135,blocked?0xFFFFBD83:0xFF74E1B6,false);
+      g.drawString(font,font.plainSubstrByWidth(detection,187),282,153,0xFFFFD98E,false);
+    }
   }
 }

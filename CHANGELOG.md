@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.4
+
+- Newly placed emitters start folded, even when the first server update arrives after the block appears.
+- Watch the adult and baby approach separately in the guide. The age filter and crossing counter show which animal triggered the lamp.
+- Compare a redstone pulse after crossing with a steady signal during contact. The guide now shows the count as each mob clears the field.
+- Try One-way guard from both sides, read the damage and sensor results together and compare all seven hardware finishes in the guide.
+
 ## 1.6.3
 
 - Connected rails now share one brightness under shader packs, even when part of a wall is in shadow.

@@ -642,6 +642,8 @@
   "screen.fieldemitters.guide.formations.step2": "Składanie heksagonalne buduje pole komórka po komórce. Poczekaj, aż skończy się tworzyć, zanim zaczniesz na nim polegać.",
   "screen.fieldemitters.guide.formations.step3": "Rysowane żebra kreślą się po polu podczas tworzenia. Na wieżach animacja podąża za zakrzywioną powierzchnią.",
   "screen.fieldemitters.guide.formations.step4": "Rzutowane ziarno rośnie ze środka. Tworzenie obejmuje też Przeciągnięcie, Rozpad / odbudowę, Zanikanie, Kurtynę laserową i Rozpad plazmy.",
+  "screen.fieldemitters.guide.adultSheep": "Dorosła owca",
+  "screen.fieldemitters.guide.lamb": "Jagnię",
   "screen.fieldemitters.guide.age.title": "Dorosłe i młode stworzenia",
   "screen.fieldemitters.guide.age.step1": "W Blokowaniu zaznacz Pasywne i ustaw wiek na Tylko dorosłe. Dorosłe owce są zatrzymywane, a jagnięta przechodzą.",
   "screen.fieldemitters.guide.age.step2": "Ustaw wiek na Tylko młode, aby zatrzymywać jagnięta i przepuszczać dorosłe owce.",
