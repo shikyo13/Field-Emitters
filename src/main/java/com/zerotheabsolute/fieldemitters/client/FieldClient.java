@@ -46,7 +46,10 @@ public final class FieldClient implements net.fabricmc.api.ClientModInitializer 
     run(() -> ManagementPackets.receive = ManagementScreen::receive);
     run(() -> AccessPackets.receive = AccessScreen::receive);
     run(() -> FieldControls.remoteData = RemoteScreen::receive);
-    run(() -> EmitterEntity.clientUpdated = RailHardwareRenderer::updated);
+    run(() -> {
+      EmitterEntity.clientUpdated = RailHardwareRenderer::updated;
+      MechanicalModel.registerFinishes();
+    });
     run(
         () ->
             FieldControls.open =

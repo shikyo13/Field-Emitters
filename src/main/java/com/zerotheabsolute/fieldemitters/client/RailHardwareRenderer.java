@@ -213,7 +213,7 @@ final class RailHardwareRenderer {
           var matrix = joints.get(joint);
           if (matrix != null) matrix(stack, matrix);
           return true;
-        }, !all);
+        }, !all, FieldVisuals.finish(emitter));
     pose.popPose();
   }
   private static Vector3f direction(Direction d) { return new Vector3f(d.getStepX(), d.getStepY(), d.getStepZ()); }

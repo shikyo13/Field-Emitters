@@ -28,7 +28,7 @@ final class HardwareBakedModel extends ForwardingBakedModel {
     var settled = level.getBlockEntity(EmitterBlock.base(pos, state)) instanceof EmitterEntity emitter
         ? emitter.bakedHardware : null;
     if (settled instanceof HardwareChunks.Mesh mesh) {
-      context.bakedModelConsumer().accept(new Quads(HardwareQuads.quads(state, mesh.pose), wrapped), state);
+      context.bakedModelConsumer().accept(new Quads(HardwareQuads.quads(state, mesh.pose, mesh.finish), wrapped), state);
       mesh.meshed(HardwareQuads.section(state));
     }
   }

@@ -227,7 +227,23 @@ public final class EmitterEntity extends BlockEntity {
     }
   }
 
+  boolean activityChanged;
+
+  void sendActivity(net.minecraft.server.level.ServerLevel server) {
+    activityChanged = false;
+    var players = server.getChunkSource().chunkMap.getPlayers(new net.minecraft.world.level.ChunkPos(worldPosition), false);
+    if (players.isEmpty() || isRemoved()) return;
+    var tag = new CompoundTag();
+    tag.putUUID("FieldActivityId", emitterId);
+    tag.putLong("ImpactTime", impactTime);
+    FieldImpacts.save(this, tag);
+    activity.write(tag);
+    var update = ClientboundBlockEntityDataPacket.create(this, entity -> tag);
+    for (var player : players) player.connection.send(update);
+  }
+
   public void sync() {
+    activityChanged = false;
     FieldShelter.update(this);
     if (level != null && !level.isClientSide && isRail()) {
       if (lastRailNormal >= 0 && (lastRailNormal != controls.railNormal || lastRailCentered != controls.railCentered))
@@ -337,6 +353,17 @@ public final class EmitterEntity extends BlockEntity {
   }
 
   public void load(CompoundTag t) {
+    // A transient wave batch carries no settings. A replacement at this position has another id.
+    if (level != null && level.isClientSide && t.hasUUID("FieldActivityId")) {
+      if (emitterId.equals(t.getUUID("FieldActivityId"))) {
+        impactTime=t.getLong("ImpactTime");
+        FieldImpacts.load(this,t);
+        activity.read(t);
+        for (var wave : impactWaves)
+          if (wave.time()==impactTime) { impact=wave.position(); break; }
+      }
+      return;
+    }
     var management = t.getCompound("Management");
     managementPublic = management.getBoolean("Public");
     managerIds.clear();

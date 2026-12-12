@@ -30,6 +30,20 @@ final class MechanicalModel {
   private final Matrix3f normalMatrix = new Matrix3f();
   private final Matrix4f transform = new Matrix4f();
 
+  private static final ResourceLocation[] FINISHES = java.util.stream.Stream.of(
+      "mechanism", "finish/steel", "finish/copper", "finish/ceramic", "finish/graphite",
+      "finish/obsidian", "finish/weathered")
+      .map(path -> id("textures/block/"+path+".png")).toArray(ResourceLocation[]::new);
+
+  private static ResourceLocation skin(ResourceLocation texture, int finish) {
+    return finish>0 && finish<FINISHES.length && texture.equals(FINISHES[0]) ? FINISHES[finish] : texture;
+  }
+
+  static void registerFinishes() {
+    net.minecraft.client.renderer.item.ItemProperties.register(FieldEmitters.TUNER.get(), id("finish"),
+        (stack, level, entity, seed) -> FieldVisuals.finish()/8f);
+  }
+
   static void clear() { MODELS.clear(); }
   static MechanicalModel get(String name) { return MODELS.computeIfAbsent(name, MechanicalModel::load); }
   private static ResourceLocation id(String path) { return new ResourceLocation(FieldEmitters.ID, path); }
@@ -194,14 +208,14 @@ final class MechanicalModel {
 
   /** With {@code litOnly}, a settled mechanism draws only its lit materials; its chunk mesh has the rest. */
   void render(float ageTicks, double worldTicks, boolean powered, int color,
-      PoseStack pose, MultiBufferSource buffers, int light, int overlay, JointPose joints, boolean litOnly) {
+      PoseStack pose, MultiBufferSource buffers, int light, int overlay, JointPose joints, boolean litOnly, int finish) {
     float frame = net.minecraft.util.Mth.clamp(ageTicks * fps / 20f, 0, frames - 1);
     if (frame == 0 || frame == frames - 1) {
       var layers = litOnly ? litLayers : frame == 0 ? compactLayers : extendedLayers;
       for (var layer : layers) {
         if (joints != null) pose.pushPose();
         if (joints == null || joints.apply(layer.joint, pose)) for (var batch : layer.batches)
-          draw(batch, pose, buffers, worldTicks, powered, color, light, overlay);
+          draw(batch, pose, buffers, worldTicks, powered, color, light, overlay, finish);
         if (joints != null) pose.popPose();
       }
       return;
@@ -211,7 +225,7 @@ final class MechanicalModel {
       if (joints == null || joints.apply(draw.part.joint, pose)) {
         pose.mulPoseMatrix(draw.part.sample(frame, transform));
         pose.last().normal().mul(transform.normal(normalMatrix));
-        draw(draw.batch, pose, buffers, worldTicks, powered, color, light, overlay);
+        draw(draw.batch, pose, buffers, worldTicks, powered, color, light, overlay, finish);
       }
       pose.popPose();
     }
@@ -221,8 +235,8 @@ final class MechanicalModel {
   boolean lit(int material) { return materials[material].ticks > 0; }
   int materials() { return materials.length; }
   /** Block-atlas sprite name for a material's texture. */
-  ResourceLocation sprite(int material) {
-    var path = materials[material].texture.getPath();
+  ResourceLocation sprite(int material, int finish) {
+    var path = skin(materials[material].texture,finish).getPath();
     return new ResourceLocation(materials[material].texture.getNamespace(),
         path.substring("textures/".length(), path.length() - ".png".length()));
   }
@@ -269,9 +283,9 @@ final class MechanicalModel {
 
   private record Material(ResourceLocation texture, ResourceLocation off, int ticks, float[] color) {}
   private void draw(Batch batch, PoseStack pose, MultiBufferSource buffers,
-      double time, boolean powered, int color, int light, int overlay) {
+      double time, boolean powered, int color, int light, int overlay, int finish) {
     var mat = materials[batch.material]; boolean active = powered && mat.ticks > 0;
-    var texture = mat.ticks > 0 && !active ? mat.off : mat.texture;
+    var texture = mat.ticks > 0 && !active ? mat.off : skin(mat.texture,finish);
     var consumer = buffers.getBuffer(RenderType.entityCutout(texture));
     int r = Math.round(mat.color[0] * (active ? (color >> 16 & 255) : 255));
     int g = Math.round(mat.color[1] * (active ? (color >> 8 & 255) : 255));

@@ -16,7 +16,7 @@ final class MechanicalItemRenderer extends BlockEntityWithoutLevelRenderer {
     pose.pushPose(); pose.translate(.5,.5,.5); pose.mulPose(Axis.XP.rotationDegrees(-90));
     var mechanism = MechanicalModel.get(model);
     mechanism.centerCompact(pose);
-    mechanism.render(0, 0, false, 0, pose, buffers, light, overlay, null, false);
+    mechanism.render(0, 0, false, 0, pose, buffers, light, overlay, null, false, FieldVisuals.finish());
     pose.popPose();
   }
 }
