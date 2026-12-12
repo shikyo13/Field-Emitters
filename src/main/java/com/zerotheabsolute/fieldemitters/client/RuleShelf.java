@@ -17,7 +17,7 @@ final class RuleShelf {
     {"DamageEnabled","DamageAmount","DamageInterval","FizzleEffects"},
     {"Sounds","PowerSounds","ImpactSounds","DamageSounds","SoundStyle","PassageSound"},
     {"Visible","Light","Animation","Pattern","Palette","Intensity","Formation","Projection","Finish",
-      "Weather","Environment","Passage","Footsteps","Approach","Flow","CustomAccent","ParticleColor"}
+      "Weather","Environment","Passage","Footsteps","Approach","CustomAccent","ParticleColor"}
   };
   private final Path folder=Minecraft.getInstance().gameDirectory.toPath().resolve("config/fieldemitters/setups");
   static final int COUNT=8;
@@ -101,6 +101,7 @@ final class RuleShelf {
 
   void rename(int i,String name) throws IOException {
     var data=slots[i].deepCopy();
+    data.remove("Flow");
     data.addProperty("name",name);
     write(i,data);
   }
