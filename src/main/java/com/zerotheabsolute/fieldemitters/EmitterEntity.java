@@ -72,6 +72,7 @@ public final class EmitterEntity extends BlockEntity {
   public final Set<UUID> managerIds = new HashSet<>();
   public CompoundTag editScope = new CompoundTag();
   public long placedAt = Long.MAX_VALUE;
+  boolean preassembled;
   public long settingsRevision;
   public long networkEnergy, networkDemand, networkCapacity;
   public String operationStatus = "starting";
@@ -276,6 +277,7 @@ public final class EmitterEntity extends BlockEntity {
     t.put("Management", ManagementAccess.snapshot(this));
     t.put("EditScope", getLevel() != null && !getLevel().isClientSide ? ControlEdits.describe(this) : editScope.copy());
     t.putLong("PlacedAt", placedAt);
+    if (preassembled) t.putBoolean("Preassembled", true);
     t.putUUID("EmitterId", emitterId);
     t.putLong("SettingsRevision", settingsRevision);
     t.putBoolean("Enclosed", enclosed);
@@ -438,6 +440,7 @@ public final class EmitterEntity extends BlockEntity {
     editScope = t.getCompound("EditScope").copy();
     if (t.hasUUID("EmitterId")) emitterId = t.getUUID("EmitterId");
     placedAt = t.contains("PlacedAt") ? t.getLong("PlacedAt") : Long.MAX_VALUE;
+    preassembled = t.getBoolean("Preassembled");
     settingsRevision = t.getLong("SettingsRevision");
     enclosed = t.getBoolean("Enclosed");
     networkEnergy = t.getLong("NetworkEnergy");
@@ -448,6 +451,7 @@ public final class EmitterEntity extends BlockEntity {
     fieldName = t.getString("FieldName");
     owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
     pendingCardCredentials = t.getCompound(BadgeAccess.PORTABLE_KEY).copy();
+    RailGeometry.indexClient(this, false);
     links = new ArrayList<>();
     for (Tag tag : t.getList("Links", Tag.TAG_COMPOUND)) {
       CompoundTag n = (CompoundTag) tag;
@@ -482,6 +486,7 @@ public final class EmitterEntity extends BlockEntity {
         level.sendBlockUpdated(part, state, state, 3);
       }
     }
+    RailGeometry.indexClient(this, true);
     // Gaps come from the server; a saved emitter recomputes its own.
     var sentGaps = FieldGaps.read(t);
     if (level == null) gaps = Set.copyOf(sentGaps);
@@ -512,6 +517,7 @@ public final class EmitterEntity extends BlockEntity {
   @Override
   public void setLevel(net.minecraft.world.level.Level level) {
     super.setLevel(level);
+    RailGeometry.indexClient(this, true);
     FieldShelter.update(this);
     if (level.isClientSide && !gaps.isEmpty()) FieldGaps.set(this, gaps);
   }
@@ -521,6 +527,7 @@ public final class EmitterEntity extends BlockEntity {
     super.setRemoved();
     FieldShelter.update(this);
     FieldNetwork.removed(this);
+    RailGeometry.indexClient(this, false);
     FieldGaps.remove(this);
   }
 

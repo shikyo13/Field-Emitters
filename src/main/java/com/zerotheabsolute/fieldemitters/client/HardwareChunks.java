@@ -35,11 +35,23 @@ final class HardwareChunks {
   static java.util.function.BooleanSupplier supported = () -> true;
   private HardwareChunks() {}
 
-  static void beginFrame() { frame++; }
+  private static boolean shaderPack;
+
+  static void beginFrame() {
+    frame++;
+    shaderPack = com.zeromods.core.client.ShaderPackCompat.active();
+  }
+
+  static boolean livePost(EmitterEntity emitter) {
+    return shaderPack && !emitter.isRail() && !emitter.isTower();
+  }
 
   /** Null while the mechanism moves; otherwise a value naming the settled pose. */
   static Object settled(EmitterEntity emitter, double time) {
     if (emitter.isRail()) return RailHardwareRenderer.settled(emitter, time);
+    // Mesh light can lag behind the moving front when a shader pack defers
+    // terrain updates. A post's metal and light pipes must use the same frame.
+    if (livePost(emitter)) return null;
     return HardwareAssembly.age(emitter, time) >= HardwareAssembly.duration(emitter) ? Boolean.TRUE : null;
   }
 

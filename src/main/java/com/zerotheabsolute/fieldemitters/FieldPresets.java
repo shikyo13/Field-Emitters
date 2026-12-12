@@ -35,9 +35,10 @@ public class FieldPresets extends SimplePreparableReloadListener<Map<ResourceLoc
     definitions.forEach((id, json) -> {
       for (String key : json.keySet())
         if (!Set.of("controls", "color", "enabled", "locked").contains(key)) invalid(id + ": unknown property " + key);
-      var controls = json.has("controls")
-          ? decode(json.getAsJsonObject("controls"), new ControlSettings().save(), filters, id.toString())
-          : new CompoundTag();
+      var input = json.has("controls") ? json.getAsJsonObject("controls") : new JsonObject();
+      // Older exports include this retired flag. Keep validation strict for all other keys.
+      if (optionalBoolean(input, "Flow") != null) input.remove("Flow");
+      var controls = decode(input, new ControlSettings().save(), filters, id.toString());
       var normalized = new ControlSettings().save();
       normalized.merge(controls);
       requirePreserved(controls, ControlSettings.load(normalized).save(), id.toString());

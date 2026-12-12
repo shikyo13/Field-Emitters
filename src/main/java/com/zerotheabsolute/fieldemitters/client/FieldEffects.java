@@ -7,13 +7,14 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.zeromods.core.client.ShaderPackCompat;
 import com.zerotheabsolute.fieldemitters.EmitterEntity;
 import com.zerotheabsolute.fieldemitters.FieldEmitters;
+import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.BiConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
 import org.joml.Matrix4f;
@@ -26,6 +27,7 @@ public final class FieldEffects {
       MultiBufferSource.immediate(new BufferBuilder(BUFFER_BYTES));
   // Model-view in effect when the fields were captured; the later draw stage may differ.
   private static final Matrix4f MODEL_VIEW = new Matrix4f();
+  private static final Long2FloatOpenHashMap EXPOSURE = new Long2FloatOpenHashMap();
   private static boolean drawing;
 
   private FieldEffects() {}
@@ -64,19 +66,26 @@ public final class FieldEffects {
     }
   }
 
-  /** Brightest light around the hardware, with moonlit sky counted as dark. */
+  /** All strips of a connected field share the same shader exposure for this frame. */
   private static float sceneLight(EmitterEntity emitter) {
     if (!(emitter.getLevel() instanceof ClientLevel level)) return 1;
-    var top = emitter.getBlockPos().above(6);
+    long key = emitter.root.asLong();
+    float cached = EXPOSURE.getOrDefault(key, -1f);
+    if (cached >= 0) return cached;
+
+    // Probe at the rail itself. A probe above a wall can fall inside a ceiling.
+    BlockPos anchor = emitter.isRail() ? emitter.root : emitter.root.above(6);
     int block = 0, sky = 0;
-    for (var pos : new net.minecraft.core.BlockPos[] {top, top.relative(Direction.NORTH),
-        top.relative(Direction.SOUTH), top.relative(Direction.EAST), top.relative(Direction.WEST)}) {
-      int packed = LevelRenderer.getLightColor(level, pos);
-      block = Math.max(block, LightTexture.block(packed));
-      sky = Math.max(sky, LightTexture.sky(packed));
+    var pos = new BlockPos.MutableBlockPos().set(anchor);
+    for (int i = 0; i < 5; i++) {
+      if (i != 0) pos.setWithOffset(anchor, Direction.from2DDataValue(i - 1));
+      block = Math.max(block, level.getBrightness(LightLayer.BLOCK, pos));
+      sky = Math.max(sky, level.getBrightness(LightLayer.SKY, pos));
     }
     float daylight = (level.getSkyDarken(1) - .2f) / .8f;
-    return Math.max(block, sky * daylight) / 15f;
+    float light = Math.max(block, sky * daylight) / 15f;
+    EXPOSURE.put(key, light);
+    return light;
   }
 
   /** Energy vertices whose alpha is adjusted for a shader pack's emissive response. */
@@ -114,7 +123,11 @@ public final class FieldEffects {
   }
 
   public static void register() {
-    WorldRenderEvents.START.register(context -> { PENDING.clear(); FieldRenderTracking.beginFrame(context.tickDelta()); });
+    WorldRenderEvents.START.register(context -> {
+      PENDING.clear();
+      EXPOSURE.clear();
+      FieldRenderTracking.beginFrame(context.tickDelta());
+    });
     WorldRenderEvents.AFTER_TRANSLUCENT.register(context ->
         FieldRenderTracking.renderMissing(context.matrixStack(), context.tickDelta(),
             context.camera().getPosition(), context.frustum()));

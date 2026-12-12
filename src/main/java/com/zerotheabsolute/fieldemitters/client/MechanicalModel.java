@@ -281,9 +281,30 @@ final class MechanicalModel {
     }
   }
 
+  // An extended post can own a visible field while all its metal is outside
+  // the view. Transform the eye once, then reject flat back faces before upload.
+  private final Matrix4f postView = new Matrix4f();
+  private final Matrix4f postClip = new Matrix4f();
+  private final Vector3f postEye = new Vector3f();
+
+  void renderPost(double time, boolean powered, int color, PoseStack pose, MultiBufferSource buffers,
+      int light, int overlay, int finish) {
+    postView.set(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
+    postClip.set(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix()).mul(postView);
+    if (!postClip.testAab(-.7f, -.7f, -.2f, .7f, .7f, 5.3f)) return;
+    postView.invertAffine().getTranslation(postEye);
+    for (var layer : extendedLayers) for (var batch : layer.batches)
+      draw(batch, pose, buffers, time, powered, color, light, overlay, finish, lit(batch.material) ? null : postEye);
+  }
+
   private record Material(ResourceLocation texture, ResourceLocation off, int ticks, float[] color) {}
   private void draw(Batch batch, PoseStack pose, MultiBufferSource buffers,
       double time, boolean powered, int color, int light, int overlay, int finish) {
+    draw(batch, pose, buffers, time, powered, color, light, overlay, finish, null);
+  }
+
+  private void draw(Batch batch, PoseStack pose, MultiBufferSource buffers,
+      double time, boolean powered, int color, int light, int overlay, int finish, Vector3f eye) {
     var mat = materials[batch.material]; boolean active = powered && mat.ticks > 0;
     var texture = mat.ticks > 0 && !active ? mat.off : skin(mat.texture,finish);
     var consumer = buffers.getBuffer(RenderType.entityCutout(texture));
@@ -294,12 +315,16 @@ final class MechanicalModel {
     int lighting = active ? LightTexture.FULL_BRIGHT : light;
     int imageFrame = active ? Math.floorMod((long)Math.floor(time / mat.ticks), 16) : 0;
     var v = batch.vertices; var p = pose.last();
-    for (int i = 0; i < v.length; i += 8) {
-      float u = net.minecraft.util.Mth.clamp(v[i+3], .5f/64, 1-.5f/64), y = net.minecraft.util.Mth.clamp(v[i+4], .5f/64, 1-.5f/64);
-      if (active) y = (imageFrame + y) / 16;
-      if (i % 32 == 0) faceNormal.set(v[i+5], v[i+6], v[i+7]).mul(p.normal()).normalize();
-      consumer.vertex(p.pose(), v[i], v[i+1], v[i+2]).color(r, g, b, a)
-          .uv(u, y).overlayCoords(overlay).uv2(lighting).normal(faceNormal.x, faceNormal.y, faceNormal.z).endVertex();
+    for (int first = 0; first < v.length; first += 32) {
+      if (eye != null && (eye.x - v[first]) * v[first+5] + (eye.y - v[first+1]) * v[first+6]
+          + (eye.z - v[first+2]) * v[first+7] < -.0001f) continue;
+      for (int i = first; i < first + 32; i += 8) {
+        float u = net.minecraft.util.Mth.clamp(v[i+3], .5f/64, 1-.5f/64), y = net.minecraft.util.Mth.clamp(v[i+4], .5f/64, 1-.5f/64);
+        if (active) y = (imageFrame + y) / 16;
+        if (i % 32 == 0) faceNormal.set(v[i+5], v[i+6], v[i+7]).mul(p.normal()).normalize();
+        consumer.vertex(p.pose(), v[i], v[i+1], v[i+2]).color(r, g, b, a)
+            .uv(u, y).overlayCoords(overlay).uv2(lighting).normal(faceNormal.x, faceNormal.y, faceNormal.z).endVertex();
+      }
     }
   }
 }

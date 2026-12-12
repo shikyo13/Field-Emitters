@@ -47,7 +47,7 @@ Drag the example to rotate it. Click the field to test an impact or choose **Rep
 |---|---|
 | **Patterns** | Choose a pattern, color, intensity and formation animation. Aurora also offers palettes. |
 | **Hardware** | Change the finish and compare folded and deployed hardware. **My default** applies locally to items and hardware using **Default finish**. |
-| **Response** | Choose weather, biome, approach and passage effects. Rails also have footsteps and direction lights. Rain effects alone leave the weather unchanged. |
+| **Response** | Choose weather, biome, approach and passage effects. Rails also react to footsteps and landings. Rain effects alone leave the weather unchanged. |
 | **Graphics** | Set local quality. **Custom** exposes rendering detail, weather effects per frame, refraction and moving hardware. |
 | **Advanced** | Enter hex colors, set a separate effect color and control lighting, visibility and direction guides. |
 

@@ -46,7 +46,9 @@ public final class FieldHandle {
   public String exportPreset() { return FieldPresets.export(emitter()); }
 
   public void setEnabled(boolean enabled) {
-    var emitter = emitter(); emitter.enabled = enabled; NetworkSettings.edited(level, emitter);
+    var emitter = emitter();
+    FieldNetwork.setEnabled(emitter, enabled);
+    NetworkSettings.edited(level, emitter);
   }
   public void unlock() {
     var emitter = emitter(); emitter.presetLocked = false; NetworkSettings.edited(level, emitter);
@@ -64,7 +66,7 @@ public final class FieldHandle {
     emitter.adoptPending = false;
     emitter.passages.clear();
     if (preset.color() != null) emitter.color = preset.color();
-    if (preset.enabled() != null) emitter.enabled = preset.enabled();
+    if (preset.enabled() != null) FieldNetwork.setEnabled(emitter, preset.enabled());
     emitter.presetId = id;
     emitter.presetLocked = preset.locked();
     // A locked preset must not be bypassed by an older per-connection exception.

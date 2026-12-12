@@ -32,7 +32,6 @@ public final class MaterialLesson {
         case 7 -> FieldVisuals.OCEAN;
         default -> FieldVisuals.LIQUID;
       };
-      settings.flow=id==6;
       settings.weather=id==4;
       settings.environment=id==7;
       settings.shelter=id==4;
@@ -61,7 +60,7 @@ public final class MaterialLesson {
       case 3 -> new String[]{"quality1","quality2","quality4","detail"};
       case 4 -> new String[]{"weather","shelter","apply"};
       case 5 -> new String[]{"passage","passageSound","quiet"};
-      case 6 -> new String[]{"flow","footsteps","apply"};
+      case 6 -> new String[]{"footsteps","apply"};
       default -> new String[]{"approach","environment","apply"};
     };
     var font=Minecraft.getInstance().font;
