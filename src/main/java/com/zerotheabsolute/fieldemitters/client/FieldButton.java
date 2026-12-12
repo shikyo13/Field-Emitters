@@ -60,7 +60,9 @@ final class FieldButton extends Button {
         getY() + 1,
         getX() + width - 1,
         getY() + height - 1,
-        selected ? 0xFF214755 : isHoveredOrFocused() ? 0xFF263F53 : 0xFF1B2D3E);
+        !active ? 0xFF142330 : isHoveredOrFocused() ? 0xFF2B495C : selected ? 0xFF214755 : 0xFF1B2D3E);
+    if (active && selected && swatch == null)
+      g.fill(getX() + 1, getY() + 2, getX() + 3, getY() + height - 2, 0xFFE5A267);
     if (swatch != null)
       g.fill(
           getX() + 2,
@@ -69,7 +71,7 @@ final class FieldButton extends Button {
           getY() + height - 2,
           0xFF000000 | swatch);
     var font = net.minecraft.client.Minecraft.getInstance().font;
-    int textColor = !active ? 0xFF708395 : selected ? 0xFFA0F5FF : 0xFFD8E6F3;
+    int textColor = !active ? 0xFF92A9BB : selected ? 0xFFA0F5FF : 0xFFD8E6F3;
     int padding = subtitle == null ? 8 : 16;
     String fullText = getMessage().getString();
     String text = fullText;
@@ -92,7 +94,7 @@ final class FieldButton extends Button {
           font.plainSubstrByWidth(subtitle, width - 16),
           getX() + 8,
           getY() + 16,
-          active ? 0xFFA9BECF : 0xFF708395,
+          active ? 0xFFA9BECF : 0xFF92A9BB,
           false);
   }
 

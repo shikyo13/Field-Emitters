@@ -21,7 +21,15 @@ final class RailHardwareRenderer {
   static final float APERTURE_DEPTH = RailGeometry.APERTURE_DEPTH;
   private static final Map<EmitterEntity, RailMotion> MOTIONS = new WeakHashMap<>();
 
-  static void clear() { MOTIONS.clear(); }
+  private static final Map<List<Direction>, Mount> MOUNTS = new java.util.concurrent.ConcurrentHashMap<>();
+  private static final Map<BlockState, RailMotion.Pose[]> TARGETS = new java.util.concurrent.ConcurrentHashMap<>();
+  private record Rest(boolean corner, RailMotion.Pose pose) {}
+  private static final Map<Rest, Joints> REST = new java.util.concurrent.ConcurrentHashMap<>();
+
+  static void clear() {
+    MOTIONS.clear();
+    RailMotor.clear();
+  }
 
   private record Mount(Matrix4f matrix, Vector3f up, boolean corner) {
     Matrix4f arm(int arm) {
@@ -36,6 +44,10 @@ final class RailHardwareRenderer {
   }
 
   private static Mount mount(List<Direction> ports) {
+    return MOUNTS.computeIfAbsent(ports, RailHardwareRenderer::createMount);
+  }
+
+  private static Mount createMount(List<Direction> ports) {
     var first = ports.get(0);
     var y = direction(first);
     Vector3f x, z;
@@ -54,29 +66,42 @@ final class RailHardwareRenderer {
   }
 
   static void updated(EmitterEntity emitter) {
-    if (emitter.isRail() && emitter.getLevel() != null)
-      sample(emitter, FieldRenderClock.time(emitter, 0));
+    if (!emitter.isRail() || emitter.getLevel() == null) return;
+    double time = FieldRenderClock.time(emitter, 0);
+    if (HardwareAssembly.age(emitter, time) >= HardwareAssembly.duration(emitter)) motion(emitter, time);
+    else MOTIONS.remove(emitter);
   }
 
-  private static RailMotion.Pose sample(EmitterEntity emitter, float time) {
+  private static RailMotion motion(EmitterEntity emitter, double time) {
     var target = targetPose(emitter.getBlockState(), emitter.controls);
-    float angle = target.angle(), height = target.height(), aperture = target.aperture();
-    if (HardwareAssembly.age(emitter,time) < HardwareAssembly.duration(emitter) - RailMotion.DURATION) {
-      angle = 0; height = 0; aperture = 0;
-    }
     var motion = MOTIONS.get(emitter);
-    if (motion == null) { motion = new RailMotion(angle, height, aperture, time); MOTIONS.put(emitter, motion); }
-    if (motion.changes(angle, height, aperture) && emitter.controls.sounds && !FieldRenderClock.preview(emitter))
-      MechanicalSounds.moved(emitter);
-    // A group edit has one server tick, even if its block updates arrive in different frames.
-    float started = emitter.railMotionAt <= time && emitter.railMotionAt >= time - RailMotion.DURATION
-        ? emitter.railMotionAt : (float)Math.floor(time);
-    return motion.target(angle, height, aperture, started);
+    if (motion == null) {
+      motion = new RailMotion(target, time);
+      MOTIONS.put(emitter, motion);
+    } else if (!motion.target().equals(target)) {
+      // All members use the authoritative edit tick, even across a small client clock skew.
+      double started = emitter.railMotionAt >= time - RailMotion.DURATION && emitter.railMotionAt <= time + 5
+          ? emitter.railMotionAt : Math.floor(time);
+      motion.target(target, started);
+      if (emitter.controls.sounds) RailMotor.move(emitter, started);
+    }
+    return motion;
   }
 
   static RailMotion.Pose targetPose(BlockState block, ControlSettings settings) {
+    var poses = TARGETS.computeIfAbsent(block, RailHardwareRenderer::targets);
+    return poses[settings.railNormal * 2 + (settings.railCentered ? 1 : 0)];
+  }
+
+  private static RailMotion.Pose[] targets(BlockState block) {
     var ports = RailGeometry.ports(block);
-    return targetPose(ports, RailGeometry.normal(settings, block, ports.get(0)), settings.railCentered);
+    var poses = new RailMotion.Pose[6];
+    var settings = new ControlSettings();
+    for (int i = 0; i < poses.length; i++) {
+      settings.railNormal = i / 2;
+      poses[i] = targetPose(ports, RailGeometry.normal(settings, block, ports.get(0)), i % 2 == 1);
+    }
+    return poses;
   }
 
   static RailMotion.Pose targetPose(List<Direction> ports, Direction.Axis normal, boolean centered) {
@@ -99,7 +124,7 @@ final class RailHardwareRenderer {
   /** World-aligned aperture position and width direction, relative to this block. */
   record Aperture(Vec3 center, Vec3 across) {}
 
-  static Aperture aperture(EmitterEntity emitter, Direction port, Vec3 referenceAcross, float time) {
+  static Aperture aperture(EmitterEntity emitter, Direction port, Vec3 referenceAcross, double time) {
     return aperture(emitter.getBlockState(), pose(emitter, time), port, referenceAcross);
   }
 
@@ -129,10 +154,9 @@ final class RailHardwareRenderer {
   }
 
   /** The pose the chunk mesh may show, or null while the rail assembles or moves. */
-  static RailMotion.Pose settled(EmitterEntity emitter, float time) {
+  static RailMotion.Pose settled(EmitterEntity emitter, double time) {
     if (HardwareAssembly.age(emitter, time) < HardwareAssembly.duration(emitter)) return null;
-    sample(emitter, time);
-    var motion = MOTIONS.get(emitter);
+    var motion = motion(emitter, time);
     return motion.settled(time) ? motion.target() : null;
   }
 
@@ -165,24 +189,23 @@ final class RailHardwareRenderer {
     return joints(mount(block), state)::get;
   }
 
-  private static RailMotion.Pose pose(EmitterEntity emitter, float time) {
-    if (FieldRenderClock.preview(emitter)) {
+  private static RailMotion.Pose pose(EmitterEntity emitter, double time) {
+    int duration = HardwareAssembly.duration(emitter);
+    double age = HardwareAssembly.age(emitter, time);
+    if (age < duration || FieldRenderClock.preview(emitter)) {
       var target = targetPose(emitter.getBlockState(), emitter.controls);
-      if (emitter.placedAt == Long.MAX_VALUE) return target;
-      float started = emitter.placedAt + HardwareAssembly.duration(emitter) - RailMotion.DURATION;
-      var motion = new RailMotion(0, 0, 0, started);
-      motion.target(target.angle(), target.height(), target.aperture(), started);
-      return motion.sample(time);
+      return RailMotion.deploy(target, age - (duration - RailMotion.DURATION));
     }
-    sample(emitter, time);
-    return MOTIONS.get(emitter).sample(time);
+    return motion(emitter, time).sample(time);
   }
 
   static void render(EmitterEntity emitter, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-    float time = FieldRenderClock.time(emitter, partial);
+    double time = FieldRenderClock.time(emitter, partial);
     var mount = mount(emitter.getBlockState());
     boolean all = HardwareChunks.drawAll(emitter, time);
-    var joints = joints(mount, pose(emitter, time));
+    var state = pose(emitter, time);
+    var joints = all ? joints(mount, state) : REST.computeIfAbsent(new Rest(mount.corner, state),
+        key -> joints(mount, key.pose));
     pose.pushPose(); matrix(pose, mount.matrix);
     MechanicalModel.get(HardwareAssembly.model(emitter)).render((float)HardwareAssembly.age(emitter,time), time,
         RailActivation.progress(emitter, time) > 0 && HardwareAssembly.age(emitter,time) >= HardwareAssembly.duration(emitter), emitter.color,

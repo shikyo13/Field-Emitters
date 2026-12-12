@@ -18,7 +18,7 @@ import java.util.List;
 /** Block model of mechanical hardware: the settled pose its block entity hands to the chunk mesh. */
 final class HardwareBakedModel extends BakedModelWrapper<BakedModel> {
   private static final ModelProperty<Object> SETTLED = new ModelProperty<>();
-  private static final ChunkRenderTypeSet CUTOUT = ChunkRenderTypeSet.of(RenderType.cutout());
+  private static final ChunkRenderTypeSet SOLID = ChunkRenderTypeSet.of(RenderType.solid());
 
   HardwareBakedModel(BakedModel original) { super(original); }
 
@@ -32,7 +32,10 @@ final class HardwareBakedModel extends BakedModelWrapper<BakedModel> {
   @Override
   public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType type) {
     var settled = data.get(SETTLED);
-    return side != null || state == null || settled == null ? List.of() : HardwareQuads.quads(state, settled);
+    if (side != null || state == null || !(settled instanceof HardwareChunks.Mesh mesh)) return List.of();
+    var quads = HardwareQuads.quads(state, mesh.pose);
+    mesh.meshed(HardwareQuads.section(state));
+    return quads;
   }
 
   @Override
@@ -43,5 +46,5 @@ final class HardwareBakedModel extends BakedModelWrapper<BakedModel> {
   @Override public boolean useAmbientOcclusion(BlockState state, RenderType type) { return false; }
 
   @Override
-  public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) { return CUTOUT; }
+  public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) { return SOLID; }
 }

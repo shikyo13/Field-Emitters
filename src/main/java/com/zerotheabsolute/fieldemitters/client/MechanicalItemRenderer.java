@@ -15,12 +15,8 @@ public final class MechanicalItemRenderer extends BlockEntityWithoutLevelRendere
         : stack.is(FieldEmitters.TOWER_ITEM.get()) ? "dome-emitter" : "field-emitter";
     pose.pushPose(); pose.translate(.5,.5,.5); pose.mulPose(Axis.XP.rotationDegrees(-90));
     var mechanism = MechanicalModel.get(model);
-    // A rail item shows its projector bars: one straight, or two folded into an L for a corner.
-    java.util.function.Predicate<String> bars = joint -> joint.startsWith("rotor") || joint.startsWith("aperture");
-    if (model.endsWith("rail")) mechanism.fitCompact(pose, bars);
-    else { pose.scale(.72f,.72f,.72f); mechanism.centerCompact(pose); }
-    mechanism.render(0,0,false,0x52E5FF,pose,buffers,light,overlay,
-        model.endsWith("rail") ? (joint, p) -> bars.test(joint) : null);
+    mechanism.centerCompact(pose);
+    mechanism.render(0, 0, false, 0, pose, buffers, light, overlay, null, false);
     pose.popPose();
   }
 }
