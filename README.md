@@ -6,7 +6,7 @@ Build a force field that follows the terrain, a bridge across a ravine or a dome
 
 [Modrinth](https://modrinth.com/mod/field-emitters/versions) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/field-emitters/files/all) · [Wiki](https://github.com/shikyo13/Field-Emitters/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
 
-**[1.6.7 beta](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.7)** adds the tuner previews, saved presets, Corner Field Rails and appearance options shown below. Back up your world before installing the beta. Network settings convert automatically. To go back, restore the backup and the previous mod files.
+**[1.6.10 beta](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.10)** adds moving airship support on NeoForge and Fabric 1.21.1. On every loader, impacts now follow the pattern on a dome or sphere. Back up your world before installing the beta. Network settings convert automatically. To go back, restore the backup and the previous mod files.
 
 [![Watch the Field Emitters showcase](docs/gallery/field-emitters.jpg)](https://youtu.be/rJPRQZLvgbA)
 

@@ -19,6 +19,14 @@ All three items are in the Field Emitters creative tab. Emitters and rails need 
 
 The field switches on as soon as enough energy is stored for one tick of operation and projects outward along each link from the same end every time, so detection output and storage stay put no matter which post you feed. Turn the whole perimeter off from any post with **Field: Off** on the Overview tab.
 
+## Put a field on an airship
+
+On Minecraft 1.21.1, the NeoForge and Fabric builds can attach fields to moving structures when Sable is installed. You can use Field Emitters without Sable on stationary builds.
+
+1. Place both posts on the same deck and connect an onboard energy source. Check that the field turns on before you assemble the ship.
+2. Use the Field Tuner to set the crossing rules. If the field protects a doorway, check who can enter and who can leave.
+3. Assemble the ship with the Physics Assembler in Create: Aeronautics. The field moves and tilts with the deck. A blocked crossing produces an impact where the player touches the field, even if their head reaches it first.
+
 ## Seal an opening
 
 Field Rails cover doorways, pits and shafts. See [Rails](Rails.md).
