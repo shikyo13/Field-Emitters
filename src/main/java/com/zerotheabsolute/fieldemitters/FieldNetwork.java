@@ -576,7 +576,8 @@ public final class FieldNetwork {
         var bounds = link.box(source.getBlockPos());
         for (var entity :
             level.getEntities((net.minecraft.world.entity.Entity) null, bounds.inflate(.2))) {
-          var center = space.local(entity.getBoundingBox().getCenter());
+          var box = space.local(entity.getBoundingBox());
+          var center = box.getCenter();
           double u =
               center
                   .subtract(sourceOrigin)
@@ -587,7 +588,7 @@ public final class FieldNetwork {
           var cell = link.cell(source.getBlockPos(), index, cross);
           var shape = FieldBlock.collision(source, entity, cell, center);
           if (shape.isEmpty()
-              || !shape.bounds().move(cell).inflate(.06).intersects(space.local(entity.getBoundingBox())))
+              || !shape.bounds().move(cell).inflate(.06).intersects(box))
             continue;
           var impact =
               new net.minecraft.world.phys.Vec3(
@@ -633,6 +634,7 @@ public final class FieldNetwork {
     var space = FieldSpace.at(e);
     for (var link : e.links) {
       var t = link.target();
+      double plane = link.normalCoordinate(link.origin(p));
       var area =
           new net.minecraft.world.phys.AABB(
               Math.min(p.getX(), t.getX()) - .8,
@@ -646,26 +648,25 @@ public final class FieldNetwork {
               (net.minecraft.world.entity.Entity) null,
               area,
               entity -> entity.isAlive() && !entity.isSpectator())) {
-        var feet = space.local(entity.position());
+        var box = space.local(entity.getBoundingBox());
+        var center = box.getCenter();
         double u =
-            (feet.x - p.getX() - .5) * link.dx()
-                + (feet.z - p.getZ() - .5) * link.dz();
+            (center.x - p.getX() - .5) * link.dx()
+                + (center.z - p.getZ() - .5) * link.dz();
         int i = (int) Math.floor(u + .5);
         if (i <= 0 || i >= link.length() || now - e.transition < e.controls.linkFormationTicks(i)) continue;
-        double normal =
-            link.dx() != 0
-                ? Math.abs(feet.z - p.getZ() - .5)
-                : Math.abs(feet.x - p.getX() - .5);
-        if (FieldBlock.collision(e, entity, link.cell(p, i, 0), space.local(entity.getBoundingBox().getCenter())).isEmpty()) continue;
-        if (normal > entity.getBbWidth() / 2 + .15
-            || feet.y + entity.getBbHeight() < link.ground()[i]
-            || feet.y > link.ground()[i] + 5) continue;
+        // A tilted wall can touch the head while the feet are still clear.
+        double normal = Math.abs(link.normalCoordinate(center) - plane);
+        if (normal > FieldSpace.halfExtent(box, link.normal()) + .15
+            || box.maxY < link.ground()[i]
+            || box.minY > link.ground()[i] + 5) continue;
+        if (FieldBlock.collision(e, entity, link.cell(p, i, 0), center).isEmpty()) continue;
         var impact =
             new net.minecraft.world.phys.Vec3(
                 p.getX() + .5 + u * link.dx(),
                 Math.max(
                     link.ground()[i] + .15,
-                    Math.min(link.ground()[i] + 4.85, feet.y + entity.getBbHeight() * .55)),
+                    Math.min(link.ground()[i] + 4.85, box.minY + box.getYsize() * .55)),
                 p.getZ() + .5 + u * link.dz());
         selection.consider(entity.getUUID(), impact);
       }

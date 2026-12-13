@@ -1,6 +1,7 @@
 package com.zerotheabsolute.fieldemitters;
 
 import java.lang.reflect.Method;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -53,15 +54,22 @@ public final class FieldSpace {
 
   AABB local(AABB box) {
     if (pose == null) return box;
-    Vec3 first = local(new Vec3(box.minX, box.minY, box.minZ));
-    AABB result = new AABB(first, first);
-    for (int corner = 1; corner < 8; corner++) {
-      Vec3 point = local(new Vec3((corner & 1) == 0 ? box.minX : box.maxX,
-          (corner & 2) == 0 ? box.minY : box.maxY,
-          (corner & 4) == 0 ? box.minZ : box.maxZ));
-      result = result.minmax(new AABB(point, point));
-    }
-    return result;
+    // An affine pose maps each half-axis to a vector. Their absolute projections
+    // give the same bounds as the eight transformed corners.
+    Vec3 c = box.getCenter();
+    Vec3 center = local(c);
+    Vec3 x = local(new Vec3(box.maxX, c.y, c.z));
+    Vec3 y = local(new Vec3(c.x, box.maxY, c.z));
+    Vec3 z = local(new Vec3(c.x, c.y, box.maxZ));
+    double dx = Math.abs(x.x - center.x) + Math.abs(y.x - center.x) + Math.abs(z.x - center.x);
+    double dy = Math.abs(x.y - center.y) + Math.abs(y.y - center.y) + Math.abs(z.y - center.y);
+    double dz = Math.abs(x.z - center.z) + Math.abs(y.z - center.z) + Math.abs(z.z - center.z);
+    return new AABB(center.x - dx, center.y - dy, center.z - dz,
+        center.x + dx, center.y + dy, center.z + dz);
+  }
+
+  static double halfExtent(AABB box, Direction.Axis axis) {
+    return axis.choose(box.getXsize(), box.getYsize(), box.getZsize()) * .5;
   }
 
   // Resolve the client interface only when a moving emitter is actually rendered.
