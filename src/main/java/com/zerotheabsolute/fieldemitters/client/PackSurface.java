@@ -6,10 +6,13 @@ import net.minecraft.util.Mth;
 
 /** Vertex-sampled material when a graphics pack owns the fragment program. */
 final class PackSurface {
-  private final int id, color, accent;
+  private final int id, color, accent, horizonCore;
   private final float phase, intensity;
   private final boolean shell, strokes;
   int rgb;
+  float wave, contrast;
+
+  boolean horizon() { return id == FieldVisuals.HORIZON; }
 
   boolean hasTraces() { return shell && strokes; }
 
@@ -18,6 +21,11 @@ final class PackSurface {
   static final class Samples {
     final float[] alpha;
     final int[] rgb;
+    float[] bands;
+
+    void prepareBands() {
+      if (bands == null) bands = new float[alpha.length * 2];
+    }
 
     Samples(int count) {
       alpha = new float[count];
@@ -35,6 +43,7 @@ final class PackSurface {
     strokes = shell ? ShellTraces.supports(id) : PlanarDetails.supports(id, true);
     this.color=color;
     this.accent=accent;
+    horizonCore = horizon() ? EnergyColors.mix(color, 0xFFFFFF, .51f) : 0;
   }
 
   private static float bell(float x) { return (float)Math.exp(-x*x); }
@@ -42,6 +51,7 @@ final class PackSurface {
   float sample(float u,float v,float w,float facing,float hit,float front) {
     float t=phase;
     float rim=1-Math.abs(facing);
+    if (horizon()) return horizon(u, v, rim, hit, front);
     float detail=.0f;
     float base=.06f+rim*rim*.19f;
     rgb=color;
@@ -83,14 +93,6 @@ final class PackSurface {
             if (ocean) rgb = EnergyColors.mix(color, 0xB7F6FF, .36f*bell(n*2));
           }
         }
-        case 11 -> {
-          base = .51f;
-          rgb = EnergyColors.mix(0x07041C,color,rim*rim);
-          if (!shell) {
-            float arc = .5f + .5f*Mth.sin(24*rim - t*12 + x*3 - a*2);
-            rgb = EnergyColors.mix(rgb,accent,rim*arc*arc*.56f);
-          }
-        }
         case 14 -> base=.012f;
         case 16 -> {rgb=EnergyColors.mix(color,0xFFF27F,.8f);detail=.08f*bell(6*Mth.sin(x*8+t*7))*bell(Mth.sin(a*11)*4);}
         default -> {}
@@ -98,5 +100,21 @@ final class PackSurface {
     }
     rgb=EnergyColors.mix(rgb,0xFFFFFF,Math.min(.81f,hit*.47f+front*.52f+detail*.49f));
     return Mth.clamp((base+detail+hit*.63f+front*.54f)*intensity,0,.95f);
+  }
+
+  // The pack supplies the fragment shader. Interpolate the phase instead of the brightness
+  // so even several crests crossing a single face remain distinct. The lookup stores
+  // mix(1, (.5 + .5 * sin(2*pi*u))^3, contrast). The white centre is for untextured edges.
+  private float horizon(float u, float v, float edge, float hit, float front) {
+    float rim = edge*edge;
+    float angle = shell ? 54*rim : 24*edge + 2.87f*u - .68f*v;
+    wave = (angle - 14*phase + 3.2f*hit) / Mth.TWO_PI;
+    float floor = .065f + 6.4f*rim*rim*rim + (shell ? 1.18f : 1.85f)*hit + 2*front;
+    float crest = 2.32f*rim + (shell ? 0 : .63f);
+    float peak = Math.min(1, floor + crest);
+    contrast = .53125f + .4375f * Math.max(0, 1 - floor/peak);
+    int band = EnergyColors.mix(accent, horizonCore, Math.min(1, rim + hit + front));
+    rgb = EnergyColors.mix(0, band, peak);
+    return Mth.clamp((.48f + .33f*rim + .33f*hit + .54f*front)*intensity, 0, .96f);
   }
 }

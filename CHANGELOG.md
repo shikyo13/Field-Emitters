@@ -2,6 +2,8 @@
 
 ## 1.6.7
 
+- Fixed an intermittent crash when a player approached a sphere or dome in singleplayer.
+- Event horizon shows moving bands around domes and spheres with shader packs enabled. The bands remain visible on a wall viewed straight on and bend around impacts.
 - Fixed rain splash particles falling through powered domes, spheres and horizontal rail fields with Keep rain out enabled.
 
 ## 1.6.6

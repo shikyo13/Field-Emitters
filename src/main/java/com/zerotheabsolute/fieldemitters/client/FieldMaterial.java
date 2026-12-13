@@ -51,7 +51,7 @@ final class FieldMaterial {
     return buffers.getBuffer(supported() ? Pass.MEMBRANE : FieldRenderType.ENERGY);
   }
   private final float red, green, blue;
-  private final Vec3 eye, planarEye, nearEye;
+  private final Vec3 eye, planarEye, nearEye, previewAxis;
   private final int detailLight;
   private final double distanceSquared;
 
@@ -60,7 +60,8 @@ final class FieldMaterial {
     sweep = FieldPower.recolor(e, partial);
     response = SurfaceResponse.of(e,partial);
     boolean nativeShader = supported();
-    vertices = buffers.getBuffer(nativeShader ? Pass.MEMBRANE : FieldRenderType.ENERGY);
+    vertices = buffers.getBuffer(nativeShader ? Pass.MEMBRANE :
+        e.controls.pattern == FieldVisuals.HORIZON ? FieldRenderType.HORIZON : FieldRenderType.ENERGY);
     color = FieldVisuals.tint(e.controls, e.color);
     accent = FieldVisuals.accent(e.controls, color);
     red = (accent >> 16 & 255) / 255f;
@@ -76,6 +77,9 @@ final class FieldMaterial {
     distanceSquared = eye == null ? 0 : eye.lengthSqr();
     pack = nativeShader ? null : new PackSurface(e,phase,color,accent);
     boolean preview = FieldRenderClock.preview(e);
+    // The tuner uses an orthographic camera. Transform its view axis into the model frame.
+    previewAxis = preview && e.controls.pattern == FieldVisuals.HORIZON
+        ? new Vec3(m.m02(), m.m12(), m.m22()).normalize() : null;
     // Only the native program reads the detail flag. Packs expect the usual full-bright lightmap.
     detailLight = nativeShader && !preview ? 512 : 0xF000F0;
     Vec3 camera = !nativeShader && !e.isTower() && !preview
@@ -85,7 +89,7 @@ final class FieldMaterial {
         ? camera.subtract(Vec3.atLowerCornerOf(e.getBlockPos())) : null;
     planarEye = e.controls.pattern == FieldVisuals.HORIZON ? offset : null;
     nearEye = near ? offset : null;
-    flags = phase << 16 | 1024 | (e.isTower() ? 32 : 0) | (eye != null ? 64 : 0)
+    flags = phase << 16 | 1024 | (e.isTower() ? 32 : 0) | (eye != null || previewAxis != null ? 64 : 0)
         | FieldVisuals.detail(e) << 7 | e.controls.intensity << 11
         | (preview ? 8192 : 0) | e.controls.pattern;
   }
@@ -93,12 +97,19 @@ final class FieldMaterial {
   VertexConsumer vertices() { return vertices; }
 
   private PackSurface.Samples samples;
+  private ShellMesh horizonMesh;
+  private int corner;
+  private double firstLongitude;
 
   boolean beginShell(ShellMesh mesh) {
     if (pack == null) return false;
     if (mesh.shades == null) mesh.shades = new PackSurface.Samples(mesh.points.length);
     samples = mesh.shades;
     samples.reset();
+    if (pack.horizon()) {
+      horizonMesh = mesh;
+      samples.prepareBands();
+    }
     return pack.hasTraces();
   }
 
@@ -119,10 +130,18 @@ final class FieldMaterial {
 
   // Overlay X packs the hemisphere sign and smooth incidence angle. Deriving the
   // rim from triangle normals instead makes individual latitude bands visible.
-  private int incidence(float x, float y, float z) {
-    if (eye == null) return z < 0 ? -1 : 1;
+  private double facing(float x, float y, float z) {
+    if (previewAxis != null) {
+      if (plane != null) return plane.choose(previewAxis.x, previewAxis.y, previewAxis.z);
+      return x*previewAxis.x + y*previewAxis.y + z*previewAxis.z;
+    }
     double dot = x * eye.x + y * eye.y + z * eye.z;
-    double facing = (1 - dot) / Math.sqrt(Math.max(1e-12, distanceSquared + 1 - 2*dot));
+    return (1 - dot) / Math.sqrt(Math.max(1e-12, distanceSquared + 1 - 2*dot));
+  }
+
+  private int incidence(float x, float y, float z) {
+    if (eye == null && previewAxis == null) return z < 0 ? -1 : 1;
+    double facing = facing(x,y,z);
     int packed = 1 + (int)Math.round((Math.max(-1, Math.min(1, facing)) + 1) * 511);
     return z < 0 ? -packed : packed;
   }
@@ -151,7 +170,9 @@ final class FieldMaterial {
   void surface(float x,float y,float z,float u,float v,float w,float alpha,float hit,float front,
       float pressure,int open,int index) {
     if (samples != null && samples.alpha[index] >= 0) {
-      energy(x, y, z, samples.rgb[index], samples.alpha[index]);
+      if (horizonMesh != null)
+        bandVertex(x, y, z, index, samples.rgb[index], samples.alpha[index]);
+      else energy(x, y, z, samples.rgb[index], samples.alpha[index]);
       return;
     }
     int tint=color;
@@ -163,7 +184,10 @@ final class FieldMaterial {
     if (pack != null) {
       if (open>0) alpha*=1-Math.min(1,open/205f);
       hit=Math.min(1,hit+.82f*pressure+open*.003f);
-      float incidence = eye == null ? 1 : (Math.abs(incidence(u,v,w))-1)/511f-1;
+      float incidence = 1;
+      if (eye != null || previewAxis != null) {
+        incidence = pack.horizon() ? (float)facing(u,v,w) : (Math.abs(incidence(u,v,w))-1)/511f-1;
+      }
       if (planarEye != null && plane != null) {
         double dx = x-planarEye.x, dy = y-planarEye.y, dz = z-planarEye.z;
         incidence = (float)(Math.abs(plane.choose(dx,dy,dz)) / Math.sqrt(Math.max(1e-12,dx*dx+dy*dy+dz*dz)));
@@ -174,7 +198,13 @@ final class FieldMaterial {
         samples.rgb[index] = rgb;
         samples.alpha[index] = alpha * power;
       }
-      energy(x, y, z, rgb, alpha*power);
+      if (horizonMesh != null) {
+        samples.bands[2*index] = pack.wave;
+        samples.bands[2*index+1] = pack.contrast;
+        bandVertex(x, y, z, index, rgb, alpha*power);
+      } else if (pack.horizon()) {
+        energy(x, y, z, rgb, alpha*power, pack.wave, pack.contrast);
+      } else energy(x, y, z, rgb, alpha*power);
       return;
     }
     int pulses = Math.round(Math.min(1, hit) * 127) | Math.round(Math.min(1, front) * 15) << 7;
@@ -189,14 +219,29 @@ final class FieldMaterial {
         .setNormal(red, green, blue);
   }
 
+  private void bandVertex(float x, float y, float z, int index, int rgb, float alpha) {
+    // The cached mesh uses atan2(z,x). Unwrap each quad across the meridian before
+    // interpolating seven turns around the sphere, including clipped triangles.
+    double longitude = horizonMesh.points[index].angle();
+    if ((corner++ & 3) == 0) firstLongitude = longitude;
+    else if (longitude - firstLongitude > Math.PI) longitude -= 2*Math.PI;
+    else if (longitude - firstLongitude < -Math.PI) longitude += 2*Math.PI;
+    float u = (float)(1.75 - longitude * (7 / (2*Math.PI))) + samples.bands[2*index];
+    energy(x, y, z, rgb, alpha, u, samples.bands[2*index+1]);
+  }
+
   private void energy(float x, float y, float z, int rgb, float alpha) {
+    energy(x, y, z, rgb, alpha, .5f, .5f);
+  }
+
+  private void energy(float x, float y, float z, int rgb, float alpha, float u, float v) {
     // A pack owns the fragment program. Clear the near plane at the vertices instead.
     if (nearEye != null) {
       double d2 = nearEye.distanceToSqr(x,y,z);
       if (d2 < .64) alpha *= SphereFormation.smooth((float)((d2-.16)/.48));
     }
     vertices.addVertex(transform,x,y,z).setColor((rgb>>16&255)/255f,(rgb>>8&255)/255f,
-        (rgb&255)/255f,alpha).setUv(.5f,.5f)
+        (rgb&255)/255f,alpha).setUv(u,v)
         .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
         .setLight(detailLight).setNormal(0,1,0);
   }
