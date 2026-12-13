@@ -157,7 +157,7 @@ final class SurfaceDetails {
       float wave=hits.isEmpty()?0:SphereRenderer.ripple(s.normal,hits,radius);
       double separation=eye.lengthSqr()+radius*radius-2*radius*s.normal.dot(eye);
       float proximity=separation>=16?0:(float)(1-Math.sqrt(Math.max(0,separation))*.25);
-      energy[i]=Math.min(1,wave*1.92f+.68f*proximity);
+      energy[i]=Math.min(1,wave*(flies?2.6f:1.92f)+.68f*proximity);
       float blink=.5f+.5f*Mth.sin(time*(.95f+s.seed)+s.seed*47);
       float level=opacity*reveal;
       float r=radius*(.0022f+.0028f*s.seed*s.seed+.0066f*energy[i]);
@@ -166,11 +166,13 @@ final class SurfaceDetails {
       Vec3 p=flies ? s.position.add(s.dx.scale(.29*Math.cos(time*.77+s.seed*89)))
           .add(s.dy.scale(.34*Math.sin(time*.49+s.seed*32))) : s.position;
       if(!clear(p))continue;
-      square(v,m,p,s.dx,s.dy,r,hue,flies?power*blink:power);
+      // A passing wave wakes even a light at the dark end of its blink cycle.
+      float flash = flies ? blink + (1 - blink) * energy[i] : 1;
+      square(v,m,p,s.dx,s.dy,r,hue,power*flash);
       if(quality>1){
         square(v,m,p,s.dx,s.dy,r*2.3,hue,power*.20f);
         if(energy[i]>.14f) {
-          square(v,m,p,s.dx,s.dy,r*4.5,hue,power*.087f);
+          square(v,m,p,s.dx,s.dy,r*4.5,hue,power*(flies?.16f:.087f));
           square(v,m,p,s.dx,s.dy,r*.69,0xFFFFFB,power);
         }
         if(!flies && (s.seed>.84f || energy[i]>.17f)){

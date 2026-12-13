@@ -100,7 +100,11 @@ final class SphereRenderer {
           }
         }
         if (local != null) mesh.response[i] = local.sample(p.position().x,p.position().y,p.position().z);
-        if (plasma) mesh.noise[i] = shellNoise(p.normal(), seconds);
+        if (plasma) {
+          // Move the contour at shared samples so adjacent triangles agree on its crossing.
+          float energy = impacts ? mesh.impact[i] : 0;
+          mesh.noise[i] = shellNoise(p.normal(), seconds) + .115f * energy;
+        }
       }
     }
     int accent = e.controls.accentColor(e.color);
@@ -108,6 +112,13 @@ final class SphereRenderer {
         ? net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
             .subtract(SphereField.center(e)).scale(1.0/radius) : null;
     double eyeDistance = eye == null ? 0 : eye.lengthSqr();
+    // Sparse patterns need a little fill between the individual lights.
+    float fill = switch (e.controls.pattern) {
+      case 1 -> .60f;
+      case 2 -> .18f;
+      case 3 -> .13f;
+      default -> .105f;
+    };
     boolean traces = material != null && material.beginShell(mesh);
     for (int i : mesh.indices) {
       var sample = mesh.points[i];
@@ -131,15 +142,19 @@ final class SphereRenderer {
           float grazing = 1 - (float)(Math.abs(1 - dot) / Math.sqrt(Math.max(1e-9, eyeDistance + 1 - 2*dot)));
           rim = grazing * grazing * (e.controls.pattern == 1 ? .35f : .14f);
         }
+        float light = hit * fill;
+        if (plasma && hit > 0)
+          light += .21f * hit * Math.max(0, 1 - 5 * Math.abs(mesh.noise[i] - .5f));
         vertex(vertices, matrix, p, color,
-            Math.min(1, (IDLE_ALPHA + rim + hit * .60f) * reveal + .48f * edge) * opacity);
+            Math.min(1, (IDLE_ALPHA + rim + light) * reveal + .48f * edge) * opacity);
       }
     }
     if (plasma) {
+      float[] energy = impacts ? mesh.impact : null;
       for (int j = 0; j < mesh.indices.length; j += 4) {
         int a = mesh.indices[j], b = mesh.indices[j+1], c = mesh.indices[j+2], d = mesh.indices[j+3];
-        SpherePlasma.triangle(e, vertices, matrix, mesh, a, b, c, progress, opacity, minimum);
-        if (c != d) SpherePlasma.triangle(e, vertices, matrix, mesh, a, c, d, progress, opacity, minimum);
+        SpherePlasma.triangle(e, vertices, matrix, mesh, a, b, c, energy, progress, opacity, minimum);
+        if (c != d) SpherePlasma.triangle(e, vertices, matrix, mesh, a, c, d, energy, progress, opacity, minimum);
       }
     }
     if (impacts && e.controls.pattern == 1 && progress >= 1)
