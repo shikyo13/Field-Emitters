@@ -34,7 +34,10 @@ final class SphereRenderer {
       };
       double r = emitter.controls.sphereRadius;
       double theta = Math.min(Math.PI, radius / r);
-      double width = Math.max(.57, r*.043) * (.77 + .28 * wave.strength());
+      // The dark Event horizon surface exposes gaps when a crest fits between mesh rows.
+      double spread = emitter.controls.pattern == FieldVisuals.HORIZON
+          ? Math.max(.80, r*.087) : Math.max(.57, r*.043);
+      double width = spread * (.77 + .28 * wave.strength());
       double low = Math.max(0, theta - 3.6 * width / r);
       double high = Math.min(Math.PI, theta + 2.4 * width / r);
       // Chord lengths avoid an inverse cosine for every vertex and contact.
@@ -66,6 +69,7 @@ final class SphereRenderer {
     var waves = ripples(e, partial);
     boolean forming = progress < 1 && e.controls.animation;
     boolean impacts = !waves.isEmpty();
+    boolean horizon = e.controls.pattern == FieldVisuals.HORIZON;
     boolean plasma = material == null && e.controls.pattern == 3;
     float seconds = e.controls.animation ? FieldRenderClock.phase(e, partial) / 20 : 0;
     var local = material == null ? null : material.response;
@@ -77,7 +81,7 @@ final class SphereRenderer {
               e.controls.projection == com.zeromods.core.animation.SphereFormation.PLASMA_DISSOLVE
                   ? shellNoise(p.normal(), 0) : 0, progress);
         if (impacts) {
-          mesh.impact[i] = sample(p.normal(), waves, radius, mesh, i);
+          mesh.impact[i] = sample(p.normal(), waves, radius, mesh, i, horizon);
           if (e.controls.pattern==FieldVisuals.AURORA) {
             Vec3 n=p.normal();
             double a=n.x*n.x+n.z*n.z;
@@ -153,10 +157,10 @@ final class SphereRenderer {
   }
 
   static float ripple(Vec3 normal, List<Ripple> waves, int radius) {
-    return sample(normal,waves,radius,null,0);
+    return sample(normal,waves,radius,null,0,false);
   }
 
-  private static float sample(Vec3 n, List<Ripple> waves, int radius, ShellMesh mesh, int index) {
+  private static float sample(Vec3 n, List<Ripple> waves, int radius, ShellMesh mesh, int index, boolean horizon) {
     float sum = 0, pressure = 0;
     double diameter = 2.0*radius*radius;
     double core = 1 - 18/diameter;
@@ -171,6 +175,13 @@ final class SphereRenderer {
       }
       if (dot > w.maxDot()) continue;
       double band=(Math.sqrt(d2)-w.crest())*w.scale();
+      if (horizon) {
+        // A continuous slope on both shoulders keeps the luminous front smooth
+        // as it crosses diagonal cells. Deflection and light use the same profile.
+        double t = Math.max(0, 1 - .5*Math.abs(band));
+        sum += w.fade()*w.strength()*(float)(t*t*(3-2*t));
+        continue;
+      }
       double tail=band+1.74;
       double a=1+band*band*.78, b=1+tail*tail;
       sum+=w.fade()*w.strength()*(float)(1/(a*a)-.355/(b*b));

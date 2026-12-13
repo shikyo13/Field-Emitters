@@ -1,6 +1,7 @@
 package com.zerotheabsolute.fieldemitters;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
@@ -24,7 +25,7 @@ public final class DomeTerrain {
     public final int radius, size;
     public final double bottom;
     private final double[] heights;
-    private final Map<BlockPos, VoxelShape> collisions = new HashMap<>();
+    private final Map<BlockPos, VoxelShape> collisions = new ConcurrentHashMap<>();
 
     private Profile(int radius, double bottom, double[] heights) {
       this.radius = radius;

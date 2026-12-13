@@ -202,8 +202,10 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         }
     } else if(id==11) {
         float lens=pow(rim,3.);
+        float angle=shell ? rim*54.+x*7. : 24.*sqrt(rim)+x*7.-a*2.;
+        float band=pow(.5+.5*sin(angle-t*14.+3.2*hit),3.);
         light=vec3(.005,.004,.014)+mix(accent,core,rim)*(.82*lens+
-            .19*rim*pow(.5+.5*sin(rim*54.-t*14.+x*7.),3.));
+            (.19*rim+(shell ? 0. : .036))*band);
     } else if(id==14) {
         light=base*(.004+.054*rim+.21*charge);
     } else if(id==16) {
