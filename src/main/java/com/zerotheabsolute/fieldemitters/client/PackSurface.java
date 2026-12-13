@@ -61,7 +61,7 @@ final class PackSurface {
         rgb = EnergyColors.mix(0x6861DA, color, .39f);
         detail = .05f;
       }
-      if (!shell) hit *= .46f;
+      hit *= shell ? .16f : .46f;
     } else {
       float a = shell ? (float)Math.asin(Mth.clamp(v,-1,1)) : v*.34f;
       float x = shell ? (float)Math.atan2(u,w) : u*.41f;
@@ -76,14 +76,25 @@ final class PackSurface {
           if (!shell) r -= .84f * Mth.floor(r/.84f + .5f);
           detail=(.52f*bell(r*10)+.25f*bell((r-.17f)*7)+.19f*bell((r+.31f)*12))
               *(.84f+.16f*Mth.sin(x*(shell ? 38 : 15)+t*4));
-          if (!shell) detail *= Mth.clamp((.42f-Math.abs(r))*10,0,1);
+          if (shell) {
+            detail *= 1 + hit * 1.35f;
+            hit *= .22f;
+          } else detail *= Mth.clamp((.42f-Math.abs(r))*10,0,1);
           rgb=EnergyColors.mix(color,accent,Mth.clamp(r*3+.21f,0,1));
         }
         case 6 -> {rgb=0x817CFF;detail=.05f;}
         case 7,15 -> {
           if (shell) {
-            float n=Mth.sin(x*7+t*3+Mth.sin(a*11-t*4))+Mth.cos(a*9+t*4+Mth.sin(x*4));
-            detail=bell(n*3)*(id==15?.43f:.16f);
+            // Refract the two crossing wave trains in different directions.
+            // Preserve the idle phase and concentrate the light on displaced crests.
+            boolean ocean = id == FieldVisuals.OCEAN;
+            float bend = hit * (ocean ? 1.26f : .82f);
+            float n = Mth.sin(x*7 + t*3 + Mth.sin(a*11 - t*4) + bend)
+                + Mth.cos(a*9 + t*4 + Mth.sin(x*4) - .63f*bend);
+            float crest = bell(n * (3 - 1.6f*hit));
+            detail = crest * ((ocean ? .43f : .16f) + .81f*hit);
+            if (hit > 0) rgb = EnergyColors.mix(color, accent, crest * hit);
+            hit *= .19f;
           } else {
             // Broader crests survive interpolation on the coarser planar mesh.
             boolean ocean = id == FieldVisuals.OCEAN;
@@ -94,7 +105,14 @@ final class PackSurface {
           }
         }
         case 14 -> base=.012f;
-        case 16 -> {rgb=EnergyColors.mix(color,0xFFF27F,.8f);detail=.08f*bell(6*Mth.sin(x*8+t*7))*bell(Mth.sin(a*11)*4);}
+        case 16 -> {
+          rgb=EnergyColors.mix(color,0xFFF27F,.8f);
+          detail=.08f*bell(6*Mth.sin(x*8+t*7))*bell(Mth.sin(a*11)*4);
+          if (shell) {
+            detail *= 1 + 7 * hit;
+            hit *= .22f;
+          }
+        }
         default -> {}
       }
     }
@@ -109,8 +127,9 @@ final class PackSurface {
     float rim = edge*edge;
     float angle = shell ? 54*rim : 24*edge + 2.87f*u - .68f*v;
     wave = (angle - 14*phase + 3.2f*hit) / Mth.TWO_PI;
-    float floor = .065f + 6.4f*rim*rim*rim + (shell ? 1.18f : 1.85f)*hit + 2*front;
-    float crest = 2.32f*rim + (shell ? 0 : .63f);
+    // Keep dark gaps between crests where the dome faces the camera.
+    float floor = .065f + 6.4f*rim*rim*rim + (shell ? .16f : 1.85f)*hit + 2*front;
+    float crest = 2.32f*rim + (shell ? 1.34f*hit : .63f);
     float peak = Math.min(1, floor + crest);
     contrast = .53125f + .4375f * Math.max(0, 1 - floor/peak);
     int band = EnergyColors.mix(accent, horizonCore, Math.min(1, rim + hit + front));

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.8
+
+- Impacts on domes and spheres light up individual pixels, hexagons, circuit paths, threads, runes and fireflies. Plasma strands bend around the point of contact.
+- Ripples shift the crests in Liquid glass and Ocean. Aurora ribbons brighten where the wave reaches them, and the dark gaps between Event horizon bands stay visible during a hit.
+
 ## 1.6.7
 
 - Fixed an intermittent crash when a player approached a sphere or dome in singleplayer.
