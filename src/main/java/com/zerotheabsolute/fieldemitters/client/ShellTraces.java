@@ -14,7 +14,7 @@ import org.joml.Matrix4f;
 final class ShellTraces {
   private static final double TURN = 2 * Math.PI;
   private static final Vec3 CENTER = new Vec3(.5, 0, .5);
-  private record Stroke(ShellDetails.Strip strip, Vec3 normal, float phase, boolean accent) {}
+  private record Stroke(ShellDetails.Strip strip, Vec3 normal, float phase, boolean accent, boolean expandable) {}
   private final ArrayList<Stroke> strokes = new ArrayList<>();
   private final DomeTerrain.Profile terrain;
   private final int radius, pattern, detail;
@@ -53,7 +53,8 @@ final class ShellTraces {
     Vec3 edge = from.cross(to).normalize().scale(radius * width);
     Vec3 a = CENTER.add(from.scale(radius)), b = CENTER.add(to.scale(radius));
     var strip = new ShellDetails.Strip(a.subtract(edge), b.subtract(edge), b.add(edge), a.add(edge));
-    ShellDetails.clip(terrain, strip, s -> strokes.add(new Stroke(s, n, (float)phase, accent)));
+    ShellDetails.clip(terrain, strip, s -> strokes.add(new Stroke(s, n, (float)phase, accent,
+        s.equals(strip) && s.expandable(terrain))));
   }
 
   private void cells() {
@@ -183,10 +184,12 @@ final class ShellTraces {
       if (!runes) pulse *= pulse;
       float power = silk ? .24f : pattern == FieldVisuals.FLUX ? .32f : .42f;
       if (s.accent) power = runes ? .28f : silk ? .21f : .64f;
-      float alpha = Math.min(.96f, fade * (power + .45f * pulse + .62f * hit));
+      float charge = Math.min(1, hit * 1.7f);
+      float alpha = Math.min(.96f, fade * (power + .45f * pulse + .83f * charge));
       int ink = material.traceColor(n, radius, s.accent ? accent : color);
-      ink = EnergyColors.mix(ink, 0xFFFFFF, Math.min(.92f, .10f + .49f * pulse + .76f * hit));
-      s.strip.draw(vertices, matrix, ink, alpha);
+      ink = EnergyColors.mix(ink, 0xFFFFFF, Math.min(.92f, .10f + .49f * pulse + .81f * charge));
+      float spread = s.accent ? .48f : silk ? .95f : runes ? .65f : .80f;
+      s.strip.pulse(vertices, matrix, ink, alpha, s.expandable ? spread * charge : 0);
     }
   }
 }

@@ -122,6 +122,7 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
     vec3 base=tint.rgb;
     vec3 core=mix(base,vec3(1.),.68);
     float charge=clamp(hit+.78*pressure+front+.63*opening,0.,1.);
+    float wave=shell ? hit : 0.;
     float t=phase;
     float x=shell?atan(n.x,n.z+.000001):p.x*.41;
     float a=shell?asin(clamp(n.y,-1.,1.)):p.y*.34;
@@ -144,9 +145,11 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
             (line(edge,.009+.017*latch,aa)+.31*latch*line(edge-.054,.009,aa));
     } else if (id==5) {
         float spear=pow(abs(sin(x*84.+a*3.-phase*11.)),8.);
-        light+=aurora(x-.341,a,min(1.,pressure+.28*hit),float(quality),shell)*1.32;
+        light+=aurora(x-.341,a,min(1.,pressure+.28*hit),float(quality),shell)
+              *(1.32+wave*(.37+1.45*spear));
         light+=mix(base,accent,.38)*(.045+.17*rim);
-        light+=mix(base,core,.56+.31*spear)*(.10*pressure+hit*(.14+.24*spear));
+        float fibers=shell ? .012+.67*spear*spear : .14+.24*spear;
+        light+=mix(base,core,.56+.31*spear)*(.10*pressure+hit*fibers);
     } else if (id==6) {
         light=mix(vec3(.143,.148,.481),vec3(.356,.22,.73),.5+.5*sin(x*5.+phase*4.+a*8.))*(.29+rim*.91)+base*.04;
         light+=mix(core,accent,.34)*(.11*rim+.16*pressure);
@@ -161,51 +164,62 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
     } else if (id==7 || id==15) {
         vec3 d=p*.88;
         d+=.47*sin(d.zxy*1.37+t*vec3(2.,-3.,4.));
+        d+=wave*(id==15 ? vec3(.52,-.34,.22) : vec3(.27,.32,-.19));
         vec3 v=sin(d*1.91+sin(d.yzx*1.53-t*3.)+t*vec3(4.,-5.,3.));
         float c=v.x+v.y*.61+v.z*.77;
         float caustic=bell((abs(c)-.27)*6.)*.28+bell(c*4.)*.37;
         light+=mix(base,core,.43)*(id==15?caustic*(.45+.55*abs(v.z)):
                 (.059+.4*rim)*bell((c+.23)*2.7)+.08*abs(v.y));
         if(id==15)light+=vec3(.015,.081,.146)*(1.+v.y*.65);
+        light+=mix(core,accent,.28)*wave*caustic*(id==15 ? 1.30 : .93);
     } else if(id==8 || id==12) {
         vec2 d=shell?vec2(x*3.81971863,a*3.8):p.xy;
         float f=id==8?d.y+.53*sin(d.x*1.570796+t*2.)+.26*sin(d.x*.785398-d.y*1.19-t*3.):
             d.y+.18*sin(d.x*3.141593+t*4.);
         float g=id==8?f*1.52:d.x+.19*sin(d.y*3.1-t*4.);
-        float weft=line(sin(g*12.56637),.17,aa*10.);
-        float warp=line(sin(f*12.56637),.17,aa*10.);
+        float width=.17+.26*wave;
+        float weft=line(sin(g*12.56637),width,aa*10.);
+        float warp=line(sin(f*12.56637),width,aa*10.);
         float flow=pow(.5+.5*cos(d.x*2.094395+floor(f*4.)-t*19.),7.);
         light+=mix(base,core,.47*flow)*(warp*(.19+.57*flow)+weft*(id==8?.061:.18));
+        light+=core*wave*(warp*.94+weft*(id==8?.43:.75));
     } else if((id==9 && shell) || id==13) {
         vec2 g=uv*1.3, c=floor(g), q=fract(g);
         float seed=hash(c);
         if(id==9) {
             if(seed>.5)q=q.yx;
-            float rail=abs(q.y-.5);
             vec2 elbow=vec2(.5, .5);
-            float path=filament(q,vec2(0.,.5),elbow,.018,aa)+filament(q,elbow,
-                seed>.31?vec2(.5,1.):vec2(1.,.5),.018,aa);
+            float width=.018+.029*wave;
+            float path=filament(q,vec2(0.,.5),elbow,width,aa)+filament(q,elbow,
+                seed>.31?vec2(.5,1.):vec2(1.,.5),width,aa);
             float runner=pow(.5+.5*cos((q.x+q.y+seed)*6.283185-t*13.),14.);
-            light+=mix(base,core,runner)*(.23+.69*runner)*path+
-                accent*line(length(q-elbow)-.086,.018,aa)*.56;
+            light+=mix(base,core,min(1.,runner+wave))*(.23+.69*runner+.95*wave)*path+
+                accent*line(length(q-elbow)-.086,width,aa)*(.56+wave);
         } else {
             q-=.5;
             float r=length(q), f=atan(q.y,q.x+.00001);
-            float ring=line(r-.375,.011,aa)*smoothstep(-.7,.1,sin(3.*f+t*2.+seed*24.));
+            float ring=line(r-.375,.011+.018*wave,aa)*smoothstep(-.7,.1,sin(3.*f+t*2.+seed*24.));
             if(seed>.5) q.x=-q.x;
-            float rune=filament(q,vec2(0.,-.255),vec2(0.,.255),.016,aa)
-                +filament(q,vec2(0.,-.22),vec2(.18,-.06),.016,aa)
-                +filament(q,vec2(-.18,.14),vec2(.13,-.13),.016,aa);
-            if(seed>.33)rune+=filament(q,vec2(.17,-.06),vec2(-.09,.19),.016,aa);
+            float width=.016+.022*wave;
+            float rune=filament(q,vec2(0.,-.255),vec2(0.,.255),width,aa)
+                +filament(q,vec2(0.,-.22),vec2(.18,-.06),width,aa)
+                +filament(q,vec2(-.18,.14),vec2(.13,-.13),width,aa);
+            if(seed>.33)rune+=filament(q,vec2(.17,-.06),vec2(-.09,.19),width,aa);
             light+=mix(base,accent,seed)*(.1+.57*pow(.5+.5*sin(t*5.+seed*6.28),3.)+.55*charge)
-                 *(.62*ring+rune);
+                 *(.62*ring+rune)+core*wave*(.57*ring+.67*rune);
         }
     } else if(id==11) {
         float lens=pow(rim,3.);
         float angle=shell ? rim*54.+x*7. : 24.*sqrt(rim)+x*7.-a*2.;
         float band=pow(.5+.5*sin(angle-t*14.+3.2*hit),3.);
-        light=vec3(.005,.004,.014)+mix(accent,core,rim)*(.82*lens+
-            (.19*rim+(shell ? 0. : .036))*band);
+        float rings=(.19*rim+(shell ? 0. : .036))*band;
+        if (wave>0.) {
+            // Squared incidence crowds the resting bands at the rim. Carry their phase
+            // into the center at linear incidence so the first flash has dark gaps too.
+            float crest=.5+.5*sin(54.*sqrt(rim)+x*7.-t*14.+3.2*wave);
+            rings+=.43*wave*crest*crest*crest*crest;
+        }
+        light=vec3(.005,.004,.014)+mix(accent,core,rim)*(.82*lens+rings);
     } else if(id==14) {
         light=base*(.004+.054*rim+.21*charge);
     } else if(id==16) {
@@ -213,10 +227,12 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         float s=hash(cell);
         q-=.29*vec2(sin(t*4.+s*53.),cos(t*7.+s*37.));
         float b=length(q);
-        light+=mix(base,vec3(1.,.935,.48),.69)*(.1+.84*pow(.5+.5*sin(t*8.+s*22.),3.))*
-              (line(b,.024,aa)+.41*bell(b*9.6)+.064*bell(b*3.7));
+        light+=mix(base,vec3(1.,.935,.48),.69)*(.1+.84*pow(.5+.5*sin(t*8.+s*22.),3.)+wave)*
+              (line(b,.024+.024*wave,aa)+(.41+.54*wave)*bell(b*9.6)+.064*bell(b*3.7));
     }
-    light+=mix(accent,core,.61)*(front*.81+pressure*(id==5?.044:.24)+hit*.25+.26*opening);
+    bool patterned=shell && id>=5 && id<=16 && id!=6 && id!=10 && id!=14;
+    float fill=patterned ? (id==11 || id==5 ? .014 : .055) : .25;
+    light+=mix(accent,core,.61)*(front*.81+pressure*(id==5?.044:.24)+hit*fill+.26*opening);
     return light;
 }
 
@@ -263,6 +279,7 @@ void main() {
             vec2 pixel=1./vec2(textureSize(SceneColor,0));
             vec2 screen=gl_FragCoord.xy*pixel;
             vec2 bend=vec2(sin(p.x+p.z*.7+phase*3.),cos(p.y*.9-p.z+phase*4.));
+            if (shell && (pattern==7 || pattern==15)) bend+=vec2(-bend.y,bend.x)*hit;
             float strength=pattern==11?rim*7.:pattern==7||pattern==15?1.45+rim*2.:brightest*3.;
             vec2 sampleAt=screen+pixel*bend*(strength+hit*2.)*coverage;
             if (texture(SceneDepth,sampleAt).r>gl_FragCoord.z+.000005) {
@@ -303,6 +320,7 @@ void main() {
             w *= w;
             w /= w.x + w.y + w.z;
             detail = dot(w, vec3(motes(p.zy, aa, hit), motes(p.xz, aa, hit), motes(p.xy, aa, hit)));
+            detail *= 1.+1.65*hit;
         } else detail = motes(p.xy, aa, hit);
         glow = detail * .46 + hit * .29;
     } else {
@@ -311,11 +329,13 @@ void main() {
         float n = sin(q.x * 1.32 + sin(q.z + phase*2.) + phase*3.) +
                   sin(q.y * 1.71 + q.z * .65 + sin(q.x * .81 - phase*2.) - phase*3.) +
                   .34 * sin(q.z*2.07 - q.x*.48 + phase*2.);
+        if (shell) n+=.43*hit;
         float slope = max(.14, length(vec3(cos(q.x*1.32 + sin(q.z+phase*2.) + phase*3.),
             cos(q.y*1.71 + q.z*.65 + sin(q.x*.81-phase*2.) - phase*3.), .46*cos(q.z*2.07 - q.x*.48 + phase*2.))));
         float f = abs(n) / slope;
         float aa = max(.004, fwidth(n)*.55/slope);
-        float vein = (1. - smoothstep(.025-aa, .025+aa, f)) * min(1., .07/aa);
+        float width=.025+(shell ? .036*hit : 0.);
+        float vein = (1. - smoothstep(width-aa, width+aa, f)) * min(1., 2.8*width/aa);
         float turbulence = sin(q.x * 3.7 + q.y * 2.2 + q.z * 2.8 + phase * 7.);
         float fork = n + .26 * sin(q.y * 3.1 - q.x * 1.9 + q.z * 3.2 - phase * 4.)
                        + turbulence * (.095 + .13 * hit);
@@ -327,7 +347,7 @@ void main() {
                + branch * (.4 + hit * .54);
         glow = vein * .54 + hit * .28 + branch * .32;
     }
-    float contact = hit * .31;
+    float contact = hit * (shell && pattern != 1 ? (pattern==2 ? .105 : .059) : .31);
     if (pattern == 0) {
         contact += detail * hit * .62;
     } else if (pattern == 1) {
@@ -336,7 +356,7 @@ void main() {
     } else if (pattern == 2) {
         contact += hit * detail;
     } else {
-        contact += (.16 + detail * .52) * hit;
+        contact += (shell ? (.04 + detail * .95) : (.16 + detail * .52)) * hit;
     }
     float opacity = base + detail + contact + front * .63;
     float mixWeight = (pattern >= 2 ? detail : 0.) + contact + front * .46;

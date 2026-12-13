@@ -1,6 +1,7 @@
 package com.zerotheabsolute.fieldemitters.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.zeromods.core.animation.EnergyColors;
 import com.zerotheabsolute.fieldemitters.DomeTerrain;
 import com.zerotheabsolute.fieldemitters.EmitterEntity;
 import java.util.ArrayList;
@@ -18,10 +19,31 @@ final class ShellDetails {
     void draw(VertexConsumer v, Matrix4f m, int color, float alpha) {
       SphereRenderer.quad(v, m, a, b, c, d, color, alpha);
     }
+
+    // Bound the full flare once, when the strip is built. At a terrain cut only
+    // the light changes, so a clipped edge never expands through a step.
+    boolean expandable(DomeTerrain.Profile terrain) {
+      if (terrain == null) return true;
+      double margin = a.distanceTo(d);
+      double low = Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y)) - margin;
+      int x0 = terrain.cell(Math.min(a.x, b.x) - 2 * margin);
+      int x1 = terrain.cell(Math.max(a.x, b.x) + 2 * margin);
+      int z0 = terrain.cell(Math.min(a.z, b.z) - 2 * margin);
+      int z1 = terrain.cell(Math.max(a.z, b.z) + 2 * margin);
+      for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
+        if (low <= terrain.height(x, z)) return false;
+      return true;
+    }
+
+    void pulse(VertexConsumer v, Matrix4f m, int color, float alpha, float spread) {
+      if (spread <= .01f) draw(v, m, color, alpha);
+      else SphereRenderer.quad(v, m, a.lerp(d, -spread), b.lerp(c, -spread),
+          c.lerp(b, -spread), d.lerp(a, -spread), color, alpha);
+    }
   }
 
   record Rim(Vec3 direction, Strip halo, Strip core, Strip haloCross, Strip coreCross) {}
-  record Edge(Vec3 direction, Strip line) {}
+  record Edge(Vec3 direction, Strip line, boolean expandable) {}
 
   private static Strip strip(Vec3 a, Vec3 b, Vec3 direction, double width) {
     Vec3 r = direction.scale(width);
@@ -82,7 +104,7 @@ final class ShellDetails {
         var startPoint = center.scale(radius + .015).add(.5,0,.5);
         var endPoint = end.scale(radius + .015).add(.5,0,.5);
         var line = strip(startPoint,endPoint,normal.cross(end.subtract(center)).normalize(),radius * .00185);
-        clip(terrain, line, s -> lines.add(new Edge(normal, s)));
+        clip(terrain, line, s -> lines.add(new Edge(normal, s, s.equals(line) && s.expandable(terrain))));
       }
     }
   }
@@ -147,10 +169,13 @@ final class ShellDetails {
         if (reveal <= 0) continue;
         float hit = waves.isEmpty() ? 0 : SphereRenderer.ripple(n, waves, e.controls.sphereRadius);
         float pulse = (float)Math.cos(n.x*6 - n.y*7 + n.z*4 + seconds*.88);
-        edge.line.draw(v,m,hit > .25f ? accent : e.color,
-            (.34f + .09f*pulse + .54f*hit) * opacity * reveal);
+        float charge = Math.min(1, 1.6f * hit);
+        int tint = charge > 0 ? EnergyColors.mix(e.color, EnergyColors.highlight(accent, .78f), charge) : e.color;
+        edge.line.pulse(v, m, tint, Math.min(1, .34f + .09f*pulse + .71f*charge) * opacity * reveal,
+            edge.expandable ? .85f * charge : 0);
       }
     } else if (e.controls.pattern == 2) {
+      boolean echoes = !waves.isEmpty() && FieldVisuals.detail(e) > 0;
       // Equal-area rows keep the same density up to the poles.
       for (int i = 0; i < 640; i++) {
         double phase = i*2.39996323;
@@ -161,12 +186,33 @@ final class ShellDetails {
         float reveal = visibility(e,n,minimum,progress);
         if (reveal <= 0) continue;
         float hit = waves.isEmpty() ? 0 : SphereRenderer.ripple(n, waves, e.controls.sphereRadius);
-        float size = e.controls.sphereRadius * (.0044f + hit*.0025f);
+        float charge = Math.min(1, 2.3f * hit);
+        float size = e.controls.sphereRadius * (.0044f + charge * .0018f);
         Vec3 center = n.scale(e.controls.sphereRadius + .015).add(.5,0,.5);
         Vec3 side = across(n);
         Vec3 up = n.cross(side).scale(size);
-        float alpha = (.74f + .22f*(float)Math.sin(phase + seconds*.83)) * opacity * reveal;
-        clip(terrain, strip(center.subtract(up),center.add(up),side,size), s -> s.draw(v,m,accent,alpha));
+        float blink = .74f + .22f * (float)Math.sin(phase + seconds*.83);
+        float alpha = (blink + (1 - blink) * charge) * opacity * reveal;
+        int core = charge > 0 ? EnergyColors.highlight(accent, .93f * charge) : accent;
+        if (charge > .04f) {
+          // A short halo stays centered on each moving pixel. Keep the solid core small.
+          Vec3 halo = up.scale(2.45);
+          float power = charge * .41f * opacity * reveal;
+          clip(terrain, strip(center.subtract(halo), center.add(halo), side, size * 2.45),
+              s -> s.draw(v, m, accent, power));
+          if (echoes) {
+            // Split the glint along the tangent, keeping the same pixel pitch as it fades.
+            Vec3 gap = side.scale(size * (2.8 + 1.6 * charge));
+            Vec3 small = up.scale(.69);
+            float glint = charge * .88f * opacity * reveal;
+            for (int sign = -1; sign <= 1; sign += 2) {
+              Vec3 q = center.add(gap.scale(sign));
+              clip(terrain, strip(q.subtract(small), q.add(small), side, size * .69),
+                  s -> s.draw(v, m, core, glint));
+            }
+          }
+        }
+        clip(terrain, strip(center.subtract(up),center.add(up),side,size), s -> s.draw(v,m,core,alpha));
       }
     }
   }
