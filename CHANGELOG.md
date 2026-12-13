@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.7
+
+- Fixed rain splash particles falling through powered domes, spheres and horizontal rail fields with Keep rain out enabled.
+
 ## 1.6.6
 
 - With shader packs enabled, Circuitry and Runic show their traces and symbols on domes and spheres. Magnetic flux and Silk show individual strands. Highlights travel along the lines and react to impacts.
