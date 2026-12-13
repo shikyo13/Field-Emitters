@@ -1,6 +1,8 @@
 # Field Emitters
 
-Connect two powered posts to form a force field that follows the ground. A gate can stop a zombie, let a villager pass and send a redstone pulse when the villager crosses. Use Field Rails for walkable bridges and hatches, or place a Dome Emitter to cover a building.
+**Forcefields. Smart doors. Filtered redstone.**
+
+Build a force field that follows the terrain, a bridge across a ravine or a dome that keeps out the rain. Put a field across a doorway and use the Field Tuner to choose who can pass and from which side. A separate filter controls which crossings send a redstone signal.
 
 [Modrinth](https://modrinth.com/mod/field-emitters/versions) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/field-emitters/files/all) · [Wiki](https://github.com/shikyo13/Field-Emitters/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
 
@@ -19,7 +21,9 @@ Connect two powered posts to form a force field that follows the ground. A gate 
 | Blocking hostile mobs | Choosing the allowed direction |
 | --- | --- |
 | ![A zombie stops while a villager passes](docs/gallery/blocking-hostile-mobs.gif) | ![Two villagers approach from opposite sides](docs/gallery/one-way-gate.gif) |
-| The gate checks what kind of mob is crossing. | Both visitors are villagers. The direction decides who can pass. |
+| This gate stops hostile mobs and lets peaceful mobs through. | Both visitors are villagers. Only the one walking toward you can pass. |
+
+[See how a redstone filter works](https://youtu.be/FLfMuycInpE?t=30). A pig and a villager can both walk through the gate. The sensor counts only villagers, so the lamp lights up only when the villager crosses.
 
 ## Fields and controls
 
