@@ -44,7 +44,8 @@ public final class FieldEffects {
       return true;
     }
     float light = sceneLight(emitter);
-    PENDING.put(emitter, buffers -> draw.accept(copy, type -> type == FieldRenderType.ENERGY
+    PENDING.put(emitter, buffers -> draw.accept(copy, type ->
+        type == FieldRenderType.ENERGY || type == FieldRenderType.HORIZON
         ? new Exposed(buffers.getBuffer(type), light) : buffers.getBuffer(type)));
     return true;
   }

@@ -1,6 +1,7 @@
 package com.zerotheabsolute.fieldemitters;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -14,8 +15,9 @@ public final class SphereField {
   public static final int DOME_DEPTH = 4;
   private static final double SHELL_THICKNESS = .18;
   private static final int COLLISION_RESOLUTION = 4;
-  private static final Map<String, List<BlockPos>> SHELLS = new HashMap<>();
-  private static final Map<String, Map<BlockPos, VoxelShape>> SHAPES = new HashMap<>();
+  // Integrated servers and clients can request the same cells in parallel.
+  private static final Map<String, List<BlockPos>> SHELLS = new ConcurrentHashMap<>();
+  private static final Map<Integer, Map<BlockPos, VoxelShape>> SHAPES = new ConcurrentHashMap<>();
 
   private SphereField() {}
 
@@ -25,10 +27,6 @@ public final class SphereField {
 
   public static boolean formed(EmitterEntity e) {
     return e.powered && e.getLevel().getGameTime() - e.transition >= FORMATION_TICKS;
-  }
-
-  private static String key(EmitterEntity e) {
-    return e.controls.sphereRadius + ":" + e.controls.dome;
   }
 
   public static List<BlockPos> shell(int radius, boolean dome) {
@@ -142,37 +140,41 @@ public final class SphereField {
       return Shapes.empty();
     var direction = movement(e, entity, center);
     if (!FieldBlock.blocked(e, e.controls, entity, direction)) return Shapes.empty();
-    var offset = p.subtract(e.getBlockPos());
-    var shell = SHAPES
-        .computeIfAbsent(key(e), ignored -> new HashMap<>())
-        .computeIfAbsent(
-            offset,
-            local -> {
-              var shape = Shapes.empty();
-              final int resolution = COLLISION_RESOLUTION;
-              double step = 1.0 / resolution;
-              for (int x = 0; x < resolution; x++)
-                for (int y = 0; y < resolution; y++)
-                  for (int z = 0; z < resolution; z++) {
-                    double px = local.getX() + (x + .5) * step - .5,
-                        py = local.getY() + (y + .5) * step,
-                        pz = local.getZ() + (z + .5) * step - .5;
-                    if (Math.abs(Math.sqrt(px * px + py * py + pz * pz) - e.controls.sphereRadius)
-                        <= SHELL_THICKNESS)
-                      shape =
-                          Shapes.or(
-                              shape,
-                              Shapes.box(
-                                  x * step,
-                                  y * step,
-                                  z * step,
-                                  (x + 1) * step,
-                                  (y + 1) * step,
-                                  (z + 1) * step));
-                  }
-              return shape;
-            });
+    var offset = p.subtract(e.getBlockPos()).immutable();
+    var shell = shellCollision(e.controls.sphereRadius, offset);
     return e.controls.dome ? DomeTerrain.get(e).collision(offset, shell) : shell;
+  }
+
+  // Terrain clipping happens afterwards, so both forms share the same uncut shape.
+  static VoxelShape shellCollision(int radius, BlockPos offset) {
+    var cells = SHAPES.computeIfAbsent(radius, ignored -> new ConcurrentHashMap<>());
+    return cells.computeIfAbsent(offset, local -> buildShape(radius, local));
+  }
+
+  private static VoxelShape buildShape(int radius, BlockPos local) {
+    var shape = Shapes.empty();
+    final int resolution = COLLISION_RESOLUTION;
+    double step = 1.0 / resolution;
+    for (int x = 0; x < resolution; x++)
+      for (int y = 0; y < resolution; y++)
+        for (int z = 0; z < resolution; z++) {
+          double px = local.getX() + (x + .5) * step - .5,
+              py = local.getY() + (y + .5) * step,
+              pz = local.getZ() + (z + .5) * step - .5;
+          if (Math.abs(Math.sqrt(px * px + py * py + pz * pz) - radius)
+              <= SHELL_THICKNESS)
+            shape =
+                Shapes.or(
+                    shape,
+                    Shapes.box(
+                        x * step,
+                        y * step,
+                        z * step,
+                        (x + 1) * step,
+                        (y + 1) * step,
+                        (z + 1) * step));
+        }
+    return shape;
   }
 
   static double contactMargin(Entity entity, Vec3 normal) {
