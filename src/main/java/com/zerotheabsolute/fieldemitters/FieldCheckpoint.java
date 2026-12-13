@@ -133,9 +133,7 @@ public final class FieldCheckpoint {
         var cell = link.cell(p, i, cross);
         if (!link.rail() && (box.minY >= cell.getY() + 5 || box.maxY <= cell.getY())) continue;
         double side = link.normalCoordinate(center) - link.normalCoordinate(link.origin(p));
-        double reach =
-            (link.normal() == Direction.Axis.Y ? player.getBbHeight() : player.getBbWidth()) * .5
-                + .3;
+        double reach = FieldSpace.halfExtent(box, link.normal()) + .3;
         if (Math.abs(side) > reach) continue;
         var previous =
             space.local(

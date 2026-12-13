@@ -32,8 +32,9 @@ public final class FieldSensor {
                   a ->
                       settings.detects(a, e.owner, link.movement(true), link.inward())
                           || settings.detects(a, e.owner, link.movement(false), link.inward()))) {
-            var feet = space.local(entity.position());
             var localBox = space.local(entity.getBoundingBox());
+            var feet = space.isWorld() ? entity.position()
+                : localBox.getCenter().with(Direction.Axis.Y, localBox.minY);
             var position = link.normal() == Direction.Axis.Y ? localBox.getCenter() : feet;
             double u =
                 (feet.x - p.getX() - .5) * link.dx()
@@ -56,11 +57,9 @@ public final class FieldSensor {
             }
             if (!link.rail()
                 && (feet.y >= link.ground()[i] + 5
-                    || feet.y + entity.getBbHeight() <= link.ground()[i])) continue;
+                    || localBox.maxY <= link.ground()[i])) continue;
             double normal = link.normalCoordinate(position) - link.normalCoordinate(link.origin(p));
-            double margin =
-                (link.normal() == Direction.Axis.Y ? entity.getBbHeight() : entity.getBbWidth()) / 2
-                    + .1;
+            double margin = FieldSpace.halfExtent(localBox, link.normal()) + .1;
             int side = normal < -margin ? -1 : normal > margin ? 1 : 0;
 
             String key = link.target().asLong() + ":" + entity.getUUID();
@@ -93,7 +92,7 @@ public final class FieldSensor {
                   && (link.rail()
                       ? link.crossIndex(p, intersection) >= 0 && link.crossIndex(p, intersection) < link.width()
                       : intersection.y < link.ground()[ci] + 5
-                          && intersection.y + entity.getBbHeight() > link.ground()[ci])
+                          && intersection.y + localBox.getYsize() > link.ground()[ci])
                   && settings.detects(entity, e.owner, direction, link.inward())
                   && detected.add(
                       entity.getUUID()
