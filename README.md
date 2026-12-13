@@ -1,20 +1,29 @@
 # Field Emitters
 
-Terrain-following forcefields for Minecraft. Place Field Emitter posts around an area and they link up into a five-block-high perimeter that follows the ground between them. Mount Field Rails on walls, floors and ceilings to seal doorways, pits and shafts. Every field decides what passes through it, reports what crossed it, and runs on energy supplied by other mods.
+Connect two powered posts to form a force field that follows the ground. A gate can stop a zombie, let a villager pass and send a redstone pulse when the villager crosses. Use Field Rails for walkable bridges and hatches, or place a Dome Emitter to cover a building.
 
-[Download](https://www.curseforge.com/minecraft/mc-mods/field-emitters) · [Wiki](https://github.com/shikyo13/Field-Emitters/tree/main/docs/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
+[Modrinth](https://modrinth.com/mod/field-emitters/versions) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/field-emitters/files/all) · [Wiki](https://github.com/shikyo13/Field-Emitters/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
 
-[![Field Emitters: terrain-following forcefields](docs/images/showcase-thumbnail.png)](https://youtu.be/_XEWAr7P7vQ)
+**[1.6.7 beta](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.7)** adds the tuner previews, saved presets, Corner Field Rails and appearance options shown below. Back up your world before installing the beta. Network settings convert automatically. To go back, restore the backup and the previous mod files.
 
-**[Watch the feature showcase](https://youtu.be/_XEWAr7P7vQ)**
+[![Watch the Field Emitters showcase](docs/gallery/field-emitters.jpg)](https://youtu.be/rJPRQZLvgbA)
 
-| Emitter posts | Field Rails |
-|---|---|
-| ![Four posts around a stepped hillside](docs/images/perimeter-day.png) | ![Rails sealing a doorway, a shaft and a walkway](docs/images/rails-doorway.png) |
+## Video guides
+
+- [Build and power a field](https://youtu.be/KIoVGWGF41Q) · [Craft all seven items](https://youtu.be/oLLM9F0VEjw)
+- [Mob filters and redstone](https://youtu.be/FLfMuycInpE) · [Three gate settings](https://youtu.be/5lCftgetHAk) · [Field Tuner presets](https://youtu.be/xWaizadGS44)
+- [Bridges, hatches and domes](https://youtu.be/ry4YLUnCtjU) · [17 patterns and seven finishes](https://youtu.be/ZnPET-oE82E)
+
+[All eight videos](https://www.youtube.com/watch?v=rJPRQZLvgbA&list=PLB1golOuLYrM) · [Gallery with animated examples](docs/gallery/README.md)
+
+| Blocking hostile mobs | Choosing the allowed direction |
+| --- | --- |
+| ![A zombie stops while a villager passes](docs/gallery/blocking-hostile-mobs.gif) | ![Two villagers approach from opposite sides](docs/gallery/one-way-gate.gif) |
+| The gate checks what kind of mob is crossing. | Both visitors are villagers. The direction decides who can pass. |
 
 ## Fields and controls
 
-Dome emitters add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field pattern, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. Choose **Quick setup** to try a preset before applying it. Open **Advanced** for individual exceptions, exact colors and other detailed settings.
+Dome Emitters add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field pattern, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. Choose **Quick setup** to try a preset before applying it. Open **Advanced** for individual exceptions, exact colors and other detailed settings.
 
 ## Try a crossing
 
@@ -44,12 +53,12 @@ Save a look on this computer in **Presets → Looks**. In **Appearance → Graph
 1. Craft a Field Emitter with copper, an amethyst shard, glass, a block of redstone and iron. Craft a Field Tuner with an amethyst shard, copper, a glass pane, iron and redstone.
 2. Place emitters on level ground in a rectangle or a line, up to 20 blocks apart by default. A post needs five free blocks of height.
 3. Feed energy into any post from a cable or generator. Connected posts share power, so one input runs the whole perimeter.
-4. Right-click a post with an empty hand or the tuner to choose what the field blocks and what it reports.
+4. Right-click a post with the Field Tuner. Choose a preset, test the crossing in the preview and select **Apply to network**.
 5. Right-click the air with the tuner to open the Field Manager and reach any loaded field remotely.
 
 Rails are crafted four at a time from iron, copper, amethyst and redstone. Place one on a wall, floor or ceiling and another one facing it up to 20 blocks away by default. Place more rails side by side to widen the field.
 
-The [wiki](https://github.com/shikyo13/Field-Emitters/tree/main/docs/wiki) covers filters, detection output, rails, energy and troubleshooting.
+Follow the illustrated guides to [build your first field](https://github.com/shikyo13/Field-Emitters/wiki/Build-your-first-field), [make a bridge](https://github.com/shikyo13/Field-Emitters/wiki/Rails-and-bridges) or [wire a redstone sensor](https://github.com/shikyo13/Field-Emitters/wiki/Sensors-and-redstone).
 
 ## Energy
 
@@ -65,7 +74,7 @@ With default settings a running field consumes 2 FE per projected block each tic
 | 1.20.1 | Forge 47.4.10 or later in the 47 series | 17 |
 | 1.20.1 | Fabric Loader 0.16.14 or later | 17 |
 
-Install Field Emitters on both the server and clients. **ZeroMods Core is bundled; no separate Core download is needed.** An energy source from another mod is needed; Field Emitters does not generate power or keep chunks loaded. Use the matching Minecraft and loader file. Fabric requires Fabric API and Forge Config API Port; Team Reborn Energy is bundled.
+Install Field Emitters on both the server and clients. **ZeroMods Core is bundled.** Supply power from another mod and keep the field in loaded chunks. Use the matching Minecraft and loader file. Fabric requires Fabric API and Forge Config API Port; Team Reborn Energy is bundled.
 
 ## Field distances
 
