@@ -1,7 +1,9 @@
 package com.zerotheabsolute.fieldemitters.client;
 
 import com.zerotheabsolute.fieldemitters.EmitterEntity;
+import com.zerotheabsolute.fieldemitters.FieldSpace;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.List;
 
@@ -15,10 +17,21 @@ public final class FieldRenderTracking {
   private static final java.util.Map<Long, Registration> REGISTERED = new java.util.HashMap<>();
   private static net.minecraft.world.level.Level trackedLevel;
 
+  // Deferred surfaces, effects and distance checks must all see the same camera.
+  private static final java.util.IdentityHashMap<EmitterEntity, Vec3> CAMERAS =
+      new java.util.IdentityHashMap<>();
+
+  static Vec3 camera(EmitterEntity emitter) {
+    if (!FieldSpace.supportsSubLevels()) return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    return CAMERAS.computeIfAbsent(emitter, e ->
+        FieldSpace.renderLocal(e, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()));
+  }
+
   private FieldRenderTracking() {}
 
   static void beginFrame(float partial) {
     DRAWN.clear();
+    CAMERAS.clear();
     HardwareChunks.beginFrame();
     FieldWeather.begin();
     for (var emitter : TRACKED)

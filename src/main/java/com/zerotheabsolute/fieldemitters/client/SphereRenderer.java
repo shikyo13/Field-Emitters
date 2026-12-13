@@ -109,7 +109,7 @@ final class SphereRenderer {
     }
     int accent = e.controls.accentColor(e.color);
     Vec3 eye = material == null && !FieldRenderClock.preview(e)
-        ? net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+        ? FieldRenderTracking.camera(e)
             .subtract(SphereField.center(e)).scale(1.0/radius) : null;
     double eyeDistance = eye == null ? 0 : eye.lengthSqr();
     // Sparse patterns need a little fill between the individual lights.

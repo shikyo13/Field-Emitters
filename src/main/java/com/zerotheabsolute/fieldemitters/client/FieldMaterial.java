@@ -12,7 +12,6 @@ import com.zerotheabsolute.fieldemitters.EmitterEntity;
 import net.minecraft.client.renderer.*;
 import org.joml.Matrix4f;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.client.Minecraft;
 import com.zerotheabsolute.fieldemitters.SphereField;
 
 /** The material and untextured edges share a buffer until the projection pass ends. */
@@ -71,7 +70,7 @@ final class FieldMaterial {
     int phase = e.controls.animation
         ? (int) ((FieldRenderClock.time(e, partial) % 1280.0) * 25.6) & 32767 : 0;
     eye = e.isTower() && !FieldRenderClock.preview(e)
-        ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+        ? FieldRenderTracking.camera(e)
             .subtract(SphereField.center(e)).scale(1.0 / e.controls.sphereRadius)
         : null;
     distanceSquared = eye == null ? 0 : eye.lengthSqr();
@@ -83,7 +82,7 @@ final class FieldMaterial {
     // Only the native program reads the detail flag. Packs expect the usual full-bright lightmap.
     detailLight = nativeShader && !preview ? 512 : 0xF000F0;
     Vec3 camera = !nativeShader && !e.isTower() && !preview
-        ? Minecraft.getInstance().gameRenderer.getMainCamera().getPosition() : null;
+        ? FieldRenderTracking.camera(e) : null;
     boolean near = camera != null && e.renderBounds().contains(camera);
     Vec3 offset = camera != null && (near || e.controls.pattern == FieldVisuals.HORIZON)
         ? camera.subtract(Vec3.atLowerCornerOf(e.getBlockPos())) : null;

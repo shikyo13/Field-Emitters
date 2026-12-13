@@ -107,8 +107,11 @@ vec3 aurora(float x, float a, float pull, float detail, bool shell) {
         float z=f+(.075+.04*float(j))*sin(4.*f+phase*4.)+r*(.17*sin(f*3.+phase*6.)+.138);
         float fibers=.51+.24*pow(abs(sin(z*83.+phase*8.)),2.)+.19*pow(abs(cos(z*208.-phase*6.)),2.);
         float billow=.72+.28*cos(z*31.-phase*4.)*sin(z*16.+phase*2.);
-        float high=exp(-abs(r)*(r<0.?51.:5.2))*fibers*billow;
-        float w=(j==2?.26:(j==1?.63:1.))*(.81+.19*sin(f*4.+phase*8.));
+        // Give conditionals their own expressions so shader rewriters preserve precedence.
+        float falloff = r < 0. ? 51. : 5.2;
+        float high=exp(-abs(r)*falloff)*fibers*billow;
+        float weight = j == 2 ? .26 : j == 1 ? .63 : 1.;
+        float w=weight*(.81+.19*sin(f*4.+phase*8.));
         if (!shell) w*=1.-smoothstep(.32,.42,abs(r));
         vec3 base=j==1?accent:mix(tint.rgb,accent,.15+.11*sin(f*4.+phase*6.));
         energy+=w*(1.+.61*pull)*(mix(base,accent,smoothstep(.0,.29,r))*(high*.91+.16*bell(r*5.))
@@ -154,7 +157,8 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         light=mix(vec3(.143,.148,.481),vec3(.356,.22,.73),.5+.5*sin(x*5.+phase*4.+a*8.))*(.29+rim*.91)+base*.04;
         light+=mix(core,accent,.34)*(.11*rim+.16*pressure);
         vec2 cell=floor(uv), q=fract(uv);
-        for(int j=0;j<(shell?3:1);++j) {
+        int stars = shell ? 3 : 1;
+        for(int j=0;j<stars;++j) {
             vec2 key=cell+float(j)*5.77;
             float seed=hash(key);
             vec2 spot=.09+.82*vec2(seed,hash(key.yx+1.2));
@@ -164,14 +168,17 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
     } else if (id==7 || id==15) {
         vec3 d=p*.88;
         d+=.47*sin(d.zxy*1.37+t*vec3(2.,-3.,4.));
-        d+=wave*(id==15 ? vec3(.52,-.34,.22) : vec3(.27,.32,-.19));
+        vec3 shift = id==15 ? vec3(.52,-.34,.22) : vec3(.27,.32,-.19);
+        d+=wave*shift;
         vec3 v=sin(d*1.91+sin(d.yzx*1.53-t*3.)+t*vec3(4.,-5.,3.));
         float c=v.x+v.y*.61+v.z*.77;
         float caustic=bell((abs(c)-.27)*6.)*.28+bell(c*4.)*.37;
-        light+=mix(base,core,.43)*(id==15?caustic*(.45+.55*abs(v.z)):
-                (.059+.4*rim)*bell((c+.23)*2.7)+.08*abs(v.y));
+        float shimmer = id==15 ? caustic*(.45+.55*abs(v.z)) :
+                (.059+.4*rim)*bell((c+.23)*2.7)+.08*abs(v.y);
+        light+=mix(base,core,.43)*shimmer;
         if(id==15)light+=vec3(.015,.081,.146)*(1.+v.y*.65);
-        light+=mix(core,accent,.28)*wave*caustic*(id==15 ? 1.30 : .93);
+        float gain = id==15 ? 1.30 : .93;
+        light+=mix(core,accent,.28)*wave*caustic*gain;
     } else if(id==8 || id==12) {
         vec2 d=shell?vec2(x*3.81971863,a*3.8):p.xy;
         float f=id==8?d.y+.53*sin(d.x*1.570796+t*2.)+.26*sin(d.x*.785398-d.y*1.19-t*3.):
@@ -181,8 +188,10 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         float weft=line(sin(g*12.56637),width,aa*10.);
         float warp=line(sin(f*12.56637),width,aa*10.);
         float flow=pow(.5+.5*cos(d.x*2.094395+floor(f*4.)-t*19.),7.);
-        light+=mix(base,core,.47*flow)*(warp*(.19+.57*flow)+weft*(id==8?.061:.18));
-        light+=core*wave*(warp*.94+weft*(id==8?.43:.75));
+        float weftLight = id==8 ? .061 : .18;
+        float weftHit = id==8 ? .43 : .75;
+        light+=mix(base,core,.47*flow)*(warp*(.19+.57*flow)+weft*weftLight);
+        light+=core*wave*(warp*.94+weft*weftHit);
     } else if((id==9 && shell) || id==13) {
         vec2 g=uv*1.3, c=floor(g), q=fract(g);
         float seed=hash(c);
@@ -212,7 +221,8 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
         float lens=pow(rim,3.);
         float angle=shell ? rim*54.+x*7. : 24.*sqrt(rim)+x*7.-a*2.;
         float band=pow(.5+.5*sin(angle-t*14.+3.2*hit),3.);
-        float rings=(.19*rim+(shell ? 0. : .036))*band;
+        float flatBand = shell ? 0. : .036;
+        float rings=(.19*rim+flatBand)*band;
         if (wave>0.) {
             // Squared incidence crowds the resting bands at the rim. Carry their phase
             // into the center at linear incidence so the first flash has dark gaps too.
@@ -232,7 +242,8 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
     }
     bool patterned=shell && id>=5 && id<=16 && id!=6 && id!=10 && id!=14;
     float fill=patterned ? (id==11 || id==5 ? .014 : .055) : .25;
-    light+=mix(accent,core,.61)*(front*.81+pressure*(id==5?.044:.24)+hit*fill+.26*opening);
+    float pressureGain = id==5 ? .044 : .24;
+    light+=mix(accent,core,.61)*(front*.81+pressure*pressureGain+hit*fill+.26*opening);
     return light;
 }
 
@@ -263,7 +274,8 @@ void main() {
     float coverage = tint.a*nearFade*(1.-smoothstep(.39,.86,opening));
     float lip=opening*(1.-opening)*4.;
     front=max(front,lip*lip*.78);
-    hit=min(1.,hit+pressure*(pattern==5?.09:.41));
+    float pressureHit = pattern==5 ? .09 : .41;
+    hit=min(1.,hit+pressure*pressureHit);
     if (pattern >= 4) {
         vec2 uv=shell?geodesic(unit)*(8./14.):p.xy*.86;
         vec3 radiance=material(pattern,shell,unit,p,uv,max(.001,footprint*.73),rim,
@@ -294,7 +306,8 @@ void main() {
     }
     float sweep = .5 + .5 * cos(dot(p, vec3(.76, -.89, .49)) + phase * 9.);
     float flow = sweep * sweep * sweep * sweep;
-    float base = (shell ? .064 : .092) + rim * .19;
+    float base = shell ? .064 : .092;
+    base += rim * .19;
     float detail;
     float glow;
     if (pattern == 0) {
@@ -334,7 +347,7 @@ void main() {
             cos(q.y*1.71 + q.z*.65 + sin(q.x*.81-phase*2.) - phase*3.), .46*cos(q.z*2.07 - q.x*.48 + phase*2.))));
         float f = abs(n) / slope;
         float aa = max(.004, fwidth(n)*.55/slope);
-        float width=.025+(shell ? .036*hit : 0.);
+        float width = shell ? .025 + .036*hit : .025;
         float vein = (1. - smoothstep(width-aa, width+aa, f)) * min(1., 2.8*width/aa);
         float turbulence = sin(q.x * 3.7 + q.y * 2.2 + q.z * 2.8 + phase * 7.);
         float fork = n + .26 * sin(q.y * 3.1 - q.x * 1.9 + q.z * 3.2 - phase * 4.)
@@ -347,7 +360,9 @@ void main() {
                + branch * (.4 + hit * .54);
         glow = vein * .54 + hit * .28 + branch * .32;
     }
-    float contact = hit * (shell && pattern != 1 ? (pattern==2 ? .105 : .059) : .31);
+    float shellContact = pattern == 2 ? .105 : .059;
+    float contactGain = shell && pattern != 1 ? shellContact : .31;
+    float contact = hit * contactGain;
     if (pattern == 0) {
         contact += detail * hit * .62;
     } else if (pattern == 1) {
@@ -356,10 +371,12 @@ void main() {
     } else if (pattern == 2) {
         contact += hit * detail;
     } else {
-        contact += (shell ? (.04 + detail * .95) : (.16 + detail * .52)) * hit;
+        float veinContact = shell ? .04 + detail * .95 : .16 + detail * .52;
+        contact += veinContact * hit;
     }
     float opacity = base + detail + contact + front * .63;
-    float mixWeight = (pattern >= 2 ? detail : 0.) + contact + front * .46;
+    float highlight = pattern >= 2 ? detail : 0.;
+    float mixWeight = highlight + contact + front * .46;
     vec3 energy = mix(tint.rgb, accent, clamp(mixWeight / max(opacity, .001), 0., 1.));
     vec3 color = mix(energy, vec3(1.), clamp(glow + front * .42, 0., .65));
     fragColor = vec4(color, min(.93, opacity * intensity) * coverage);

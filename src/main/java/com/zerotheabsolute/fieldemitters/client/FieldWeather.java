@@ -73,7 +73,7 @@ final class FieldWeather {
     if(!preview && remaining==0) return;
     var level=Minecraft.getInstance().level;
     if(level==null) return;
-    var eye=preview ? new Vec3(8,10,28) : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(SphereField.center(e));
+    var eye=preview ? new Vec3(8,10,28) : FieldRenderTracking.camera(e).subtract(SphereField.center(e));
     int r=e.controls.sphereRadius;
     if (eye.lengthSqr()>(r+52)*(r+52)) return;
     int q=FieldVisuals.detail(e);
@@ -202,7 +202,7 @@ final class FieldWeather {
     if(!preview && remaining<=0) return;
     Level level=e.getLevel();
     float rain=preview?1:level.getRainLevel(partial);
-    if (rain<=.02 || !preview && e.renderBounds().distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())>1600) return;
+    if (rain<=.02 || !preview && e.renderBounds().distanceToSqr(FieldRenderTracking.camera(e))>1600) return;
     boolean flat=l.normal()==Direction.Axis.Y;
     Vec3 axis=new Vec3(l.dx(),l.dy(),l.dz());
     Vec3 across=Vec3.atLowerCornerOf(l.across().getNormal());

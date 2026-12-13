@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.zeromods.core.animation.EnergyColors;
 import com.zerotheabsolute.fieldemitters.*;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -46,7 +45,7 @@ final class FieldPower {
 
   static boolean nearby(EmitterEntity e,int distance) {
     return FieldRenderClock.preview(e) || e.getBlockPos().closerToCenterThan(
-        Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(),distance);
+        FieldRenderTracking.camera(e),distance);
   }
 
   static void render(EmitterEntity e,float partial,PoseStack pose,MultiBufferSource buffers) {
