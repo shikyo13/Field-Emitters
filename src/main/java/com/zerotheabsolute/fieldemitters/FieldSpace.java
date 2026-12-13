@@ -6,18 +6,31 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Converts contact geometry without changing the entity's world position or identity. */
-final class FieldSpace {
+public final class FieldSpace {
   private static final FieldSpace WORLD = new FieldSpace(null);
   private static final Access ACCESS = Access.load();
   private final Object pose;
 
   private FieldSpace(Object pose) { this.pose = pose; }
 
+  public static boolean supportsSubLevels() { return ACCESS != null; }
+
   static FieldSpace at(EmitterEntity emitter) {
+    return resolve(emitter, false);
+  }
+
+  /** The interpolated pose follows the ship as drawn between simulation ticks. */
+  public static Vec3 renderLocal(EmitterEntity emitter, Vec3 worldPoint) {
+    return resolve(emitter, true).local(worldPoint);
+  }
+
+  private static FieldSpace resolve(EmitterEntity emitter, boolean rendering) {
     if (ACCESS == null) return WORLD;
     try {
       Object subLevel = ACCESS.containing.invoke(ACCESS.companion, emitter);
-      return subLevel == null ? WORLD : new FieldSpace(ACCESS.pose.invoke(subLevel));
+      if (subLevel == null) return WORLD;
+      Method pose = rendering ? ClientPose.RENDER : ACCESS.pose;
+      return new FieldSpace(pose.invoke(subLevel));
     } catch (ReflectiveOperationException exception) {
       throw new IllegalStateException("Cannot resolve Sable field coordinates", exception);
     }
@@ -49,6 +62,20 @@ final class FieldSpace {
       result = result.minmax(new AABB(point, point));
     }
     return result;
+  }
+
+  // Resolve the client interface only when a moving emitter is actually rendered.
+  private static final class ClientPose {
+    static final Method RENDER = load();
+
+    private static Method load() {
+      try {
+        return Class.forName("dev.ryanhcode.sable.companion.ClientSubLevelAccess")
+            .getMethod("renderPose");
+      } catch (ClassNotFoundException | NoSuchMethodException olderCompanion) {
+        return ACCESS.pose;
+      }
+    }
   }
 
   private record Access(Object companion, Method containing, Method pose, Method inverse, Method forward) {

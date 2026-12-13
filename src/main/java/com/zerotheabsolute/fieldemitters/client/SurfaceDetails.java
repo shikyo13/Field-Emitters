@@ -147,8 +147,7 @@ final class SurfaceDetails {
       float progress,float opacity,float time,List<SphereRenderer.Ripple> hits,int quality) {
     int bright=FieldVisuals.accent(e.controls,e.color);
     boolean flies=pattern==16;
-    Vec3 eye=FieldRenderClock.preview(e)?Vec3.ZERO:net.minecraft.client.Minecraft.getInstance()
-        .gameRenderer.getMainCamera().getPosition().subtract(SphereField.center(e));
+    Vec3 eye=FieldRenderClock.preview(e)?Vec3.ZERO:FieldRenderTracking.camera(e).subtract(SphereField.center(e));
     for(int i=0;i<stars.size();i++){
       var s=stars.get(i);
       float reveal=ShellDetails.visibility(e,s.normal,min,progress);

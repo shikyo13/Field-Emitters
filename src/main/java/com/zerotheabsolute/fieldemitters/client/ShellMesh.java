@@ -4,7 +4,6 @@ import com.zerotheabsolute.fieldemitters.DomeTerrain;
 import com.zerotheabsolute.fieldemitters.EmitterEntity;
 import com.zerotheabsolute.fieldemitters.SphereField;
 import java.util.*;
-import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,7 +37,7 @@ final class ShellMesh {
     int columns = radius > 16 ? 112 : 88;
     int detail=FieldVisuals.detail(e);
     if (!FieldRenderClock.preview(e)) {
-      double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+      double distance = FieldRenderTracking.camera(e)
           .distanceTo(SphereField.center(e));
       // Different entry and exit distances keep the rim stable while the viewer hovers nearby.
       if (distance > radius * (last != null && last.columns == 56 ? 4.5 : 5.5)) columns = 56;

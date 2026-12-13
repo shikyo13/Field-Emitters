@@ -24,7 +24,7 @@ final class FieldOptics {
       if (e.isRemoved() || !e.controls.visible || !e.powered) continue;
       switch (e.controls.pattern) {
         case 4,7,10,11,15 -> {
-          if (e.renderBounds().distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) < 2304)
+          if (e.renderBounds().distanceToSqr(FieldRenderTracking.camera(e)) < 2304)
             visible = true;
         }
       }

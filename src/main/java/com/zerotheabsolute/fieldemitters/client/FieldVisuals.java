@@ -1,7 +1,6 @@
 package com.zerotheabsolute.fieldemitters.client;
 
 import com.zerotheabsolute.fieldemitters.*;
-import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 /** Client budgets never affect which entities a field lets through. */
@@ -32,7 +31,7 @@ final class FieldVisuals {
     if (FieldRenderClock.preview(e)) return FieldRenderClock.previewDetail;
     int q = detail();
     if (q == 0) return 0;
-    var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+    var camera = FieldRenderTracking.camera(e);
     double d = e.renderBounds().distanceToSqr(camera);
     return d > 9216 ? 0 : d > 4096 ? Math.min(1, q) : q;
   }

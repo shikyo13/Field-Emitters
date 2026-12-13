@@ -21,14 +21,14 @@ public final class FieldGuide {
     if (mc.player == null || !FieldConfig.SHOW_GUIDES.get()) return;
     boolean selected = e.getBlockPos().equals(source) && e.getLevel().getGameTime() < until;
     if (!selected && !mc.player.getMainHandItem().is(FieldEmitters.TUNER.get())) return;
-    if (mc.player.distanceToSqr(Vec3.atCenterOf(e.getBlockPos())) > 1024) return;
+    if (FieldSpace.renderLocal(e, mc.player.position()).distanceToSqr(Vec3.atCenterOf(e.getBlockPos())) > 1024) return;
     var v = buffers.getBuffer(FieldRenderType.ENERGY);
     var m = pose.last().pose();
     if(e.isTower()) {
       extent(e,v,m);
       return;
     }
-    occupied(e,v,m,mc.player.getEyePosition());
+    occupied(e, v, m, FieldSpace.renderLocal(e, mc.player.getEyePosition()));
     for (var link : e.links) {
       int i = link.length() / 2;
       var center =
