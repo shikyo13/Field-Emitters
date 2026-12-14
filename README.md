@@ -1,5 +1,7 @@
 # Field Emitters
 
+<img align="right" src="docs/images/project-logo.png" width="128" height="128" alt="Field Emitters">
+
 **Forcefields. Smart doors. Filtered redstone.**
 
 Build a force field that follows the terrain, a bridge across a ravine or a dome that keeps out the rain. Put a field across a doorway and use the Field Tuner to choose who can pass and from which side. A separate filter controls which crossings send a redstone signal.
