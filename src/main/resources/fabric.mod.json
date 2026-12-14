@@ -3,6 +3,7 @@
   "id": "fieldemitters",
   "version": "${version}",
   "name": "Field Emitters",
+  "icon": "assets/fieldemitters/icon.png",
   "description": "Terrain-following forcefields with filters, detection and a Field Tuner.",
   "authors": [
     "ZeroTheAbsolute"
@@ -29,7 +30,7 @@
     "fabric-api": ">=0.116.0",
     "team_reborn_energy": ">=4.1.0 <4.2",
     "forgeconfigapiport": ">=21.1.0 <21.2",
-    "zeromodscore": ">=0.1.3 <0.2.0"
+    "zeromodscore": ">=0.1.5 <0.2.0"
   },
   "custom": {
     "modrinth": {
