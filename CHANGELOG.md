@@ -4,6 +4,7 @@
 
 - Fixed a startup crash with Immersive Vehicles. Vehicle roofs and powered fields can both provide weather cover.
 - **Keep rain out** now stops new snow from accumulating under a fully formed dome, sphere or horizontal rail field. Snow already on the ground stays in place.
+- Powered fields can seal rooms for Northstar Redux oxygen sealers. In **Blocking**, clear **Players** to let people walk through the field without venting the room.
 - Updated the mod icon and bundled ZeroMods Core 0.1.5, with changes to network updates, filter settings and tutorial playback.
 
 ## 1.6.10 beta

@@ -23,6 +23,17 @@ The field switches on as soon as enough energy is stored for one tick of operati
 
 Field Rails cover doorways, pits and shafts. See [Rails](Rails.md).
 
+## Seal a room in Northstar Redux
+
+On Forge 1.20.1 and NeoForge 1.21.1, a powered field holds oxygen in once it finishes forming.
+
+1. Build a room with solid walls, a floor and a ceiling. Place a post on each side of the opening and power both posts. Check that the field fills the entire opening.
+2. Supply a Northstar Redux Oxygen Sealer inside the room with oxygen and rotational power. Its speed determines how large a space it can seal.
+3. To let people walk through, open **Blocking** and clear **Players**. The oxygen seal works independently of **Keep rain out**.
+4. Point an Oxygen Detector at the air inside the room. It should stay on as you walk through. If it turns off, check the field’s power, the sealer and any gaps.
+
+A dome needs a sealed floor. A full sphere also covers the space underneath you. Switching the field off opens the seal the next time the sealer checks the room.
+
 ## Choose what passes
 
 Right-click a post or rail with an empty hand or with the Field Tuner to open its controls. The Blocking tab picks the categories the field stops; the Sensor tab picks what it reports over redstone. See [Blocking filters](Filters.md) and [Detection and redstone](Detection.md).
