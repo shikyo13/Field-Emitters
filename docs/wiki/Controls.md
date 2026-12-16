@@ -25,7 +25,7 @@ Local files survive discarding a field draft. Access, named exceptions, individu
 | Page | Controls |
 |---|---|
 | **Overview** | Enable the network, see energy and operating status, and set the redstone input. |
-| **Field** | Set tower shape and radius or rail orientation. Use **Keep rain out** under a formed shell or horizontal rail field. |
+| **Field** | Set tower shape and radius or rail orientation. Turn on **Keep rain out** to block rain and prevent snow buildup below a fully formed dome, sphere or horizontal rail field. Existing snow stays in place. |
 | **Blocking** | Choose which categories the field stops. |
 | **Sensor** | Set detection, output side, stack counting and pulse length. A pulse requires a complete crossing. Queue a counter reset in **Advanced**. |
 | **Damage** | Choose targets, enable contact damage, and set the amount and interval. The HP shortcuts change only the amount. Two HP equal one heart. |

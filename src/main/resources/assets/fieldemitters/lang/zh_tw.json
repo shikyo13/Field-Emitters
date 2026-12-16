@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "靠近時亮起",
   "screen.fieldemitters.studio.footsteps": "腳步與著陸",
   "screen.fieldemitters.studio.shelter": "遮雨",
-  "screen.fieldemitters.studio.shelterHint": "成形的外殼與水平軌道會為下方遮雨。此項影響遊戲機制。",
+  "screen.fieldemitters.studio.shelterHint": "穹頂、球體和水平導軌力場完全成形後，可擋雨並防止下方積雪。",
   "screen.fieldemitters.studio.empty": "空位",
   "screen.fieldemitters.studio.name": "預設名稱",
   "screen.fieldemitters.studio.load": "載入",

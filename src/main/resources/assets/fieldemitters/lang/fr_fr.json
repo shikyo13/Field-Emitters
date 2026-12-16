@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Éclairer à l’approche",
   "screen.fieldemitters.studio.footsteps": "Pas et réceptions",
   "screen.fieldemitters.studio.shelter": "Abri contre la pluie",
-  "screen.fieldemitters.studio.shelterHint": "Les dômes et rails horizontaux formés protègent de la pluie. Cela influe sur le jeu.",
+  "screen.fieldemitters.studio.shelterHint": "Une fois formés, les dômes, les sphères et les champs de rails horizontaux arrêtent la pluie et empêchent la neige de s’accumuler en dessous.",
   "screen.fieldemitters.studio.empty": "Emplacement libre",
   "screen.fieldemitters.studio.name": "Nom du style",
   "screen.fieldemitters.studio.load": "Charger",

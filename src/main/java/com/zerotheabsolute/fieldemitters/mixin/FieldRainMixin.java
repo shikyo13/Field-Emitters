@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class FieldRainMixin {
   @Inject(method="isRainingAt",at=@At("RETURN"),cancellable=true)
   private void fieldemitters$shelter(BlockPos pos, CallbackInfoReturnable<Boolean> rain) {
-    if (rain.getReturnValueZ() && FieldShelter.surface((Level)(Object)this,pos.getX(),pos.getZ(),pos.getY())>pos.getY())
+    if (rain.getReturnValueZ() && FieldShelter.covers((Level) (Object) this, pos))
       rain.setReturnValue(false);
   }
 }

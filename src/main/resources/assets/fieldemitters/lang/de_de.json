@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Bei Annäherung leuchten",
   "screen.fieldemitters.studio.footsteps": "Schritte und Landungen",
   "screen.fieldemitters.studio.shelter": "Regenschutz",
-  "screen.fieldemitters.studio.shelterHint": "Fertige Kuppeln und waagerechte Schienen schützen vor Regen. Dies beeinflusst das Spiel.",
+  "screen.fieldemitters.studio.shelterHint": "Vollständig aufgebaute Kuppeln, Kugeln und waagerechte Schienenfelder halten Regen ab und verhindern neue Schneeablagerungen darunter.",
   "screen.fieldemitters.studio.empty": "Freier Platz",
   "screen.fieldemitters.studio.name": "Name der Vorlage",
   "screen.fieldemitters.studio.load": "Laden",

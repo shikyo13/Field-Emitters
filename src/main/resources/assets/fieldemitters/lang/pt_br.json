@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Acender ao se aproximar",
   "screen.fieldemitters.studio.footsteps": "Passos e pousos",
   "screen.fieldemitters.studio.shelter": "Proteção contra chuva",
-  "screen.fieldemitters.studio.shelterHint": "Cúpulas e trilhos horizontais formados protegem da chuva. Isso afeta o jogo.",
+  "screen.fieldemitters.studio.shelterHint": "Depois de formados, domos, esferas e campos de trilhos horizontais bloqueiam a chuva e impedem que a neve se acumule embaixo.",
   "screen.fieldemitters.studio.empty": "Espaço vazio",
   "screen.fieldemitters.studio.name": "Nome do estilo",
   "screen.fieldemitters.studio.load": "Carregar",

@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Iluminar al acercarse",
   "screen.fieldemitters.studio.footsteps": "Pasos y aterrizajes",
   "screen.fieldemitters.studio.shelter": "Proteger de la lluvia",
-  "screen.fieldemitters.studio.shelterHint": "Las cúpulas y los rieles horizontales activos bloquean la lluvia debajo. Afecta a la partida.",
+  "screen.fieldemitters.studio.shelterHint": "Una vez formadas, las cúpulas, las esferas y los campos de rieles horizontales bloquean la lluvia y evitan que se acumule nieve debajo.",
   "screen.fieldemitters.studio.empty": "Espacio vacío",
   "screen.fieldemitters.studio.name": "Nombre del estilo",
   "screen.fieldemitters.studio.load": "Cargar",
