@@ -31,6 +31,10 @@ public final class FieldShelter {
     }
   }
 
+  public static boolean covers(Level level, BlockPos pos) {
+    return surface(level, pos.getX(), pos.getZ(), pos.getY()) > pos.getY();
+  }
+
   public static int surface(Level level, int x, int z, int ground) {
     for (var entry:active) {
       var e=entry.get();

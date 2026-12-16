@@ -15,6 +15,7 @@
     "HardwareExplosionMixin",
     "HardwareMobMixin",
     "PhasingCollisionMixin",
-    "FieldRainMixin"
+    "FieldRainMixin",
+    "FieldSnowMixin"
   ]
 }
