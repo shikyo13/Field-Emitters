@@ -13,12 +13,18 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.*;
 
-public final class FieldBlock extends BaseEntityBlock implements LiquidBlockContainer {
+public class FieldBlock extends BaseEntityBlock implements LiquidBlockContainer {
   /** Player mode in which listed players and badge holders are the ones allowed through. */
   private static final int PASSES_WHEN_LISTED = 2;
 
   public static final BooleanProperty LIT = BooleanProperty.create("lit");
   public static final BooleanProperty X_AXIS = BooleanProperty.create("x_axis");
+
+  static FieldBlock create(Properties properties) {
+    if (net.neoforged.fml.ModList.get().isLoaded("northstar"))
+      return NorthstarFields.create(properties);
+    return new FieldBlock(properties);
+  }
 
   public FieldBlock(Properties p) {
     super(p);
@@ -26,7 +32,7 @@ public final class FieldBlock extends BaseEntityBlock implements LiquidBlockCont
   }
 
   protected MapCodec<? extends BaseEntityBlock> codec() {
-    return simpleCodec(FieldBlock::new);
+    return simpleCodec(FieldBlock::create);
   }
 
   protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
@@ -155,6 +161,19 @@ public final class FieldBlock extends BaseEntityBlock implements LiquidBlockCont
         || FieldCheckpoint.blocks(e, settings, entity, movement, inward);
   }
 
+  static boolean formedAt(EmitterEntity e, EmitterEntity.Link link, BlockPos p) {
+    BlockPos origin = e.getBlockPos();
+    int index =
+        (p.getX() - origin.getX()) * link.dx()
+            + (p.getZ() - origin.getZ()) * link.dz()
+            + (p.getY() - origin.getY()) * link.dy();
+    if (index < (link.rail() ? 0 : 1)
+        || index > (link.rail() ? link.length() : link.length() - 1)
+        || !link.containsCell(origin, p, index)) return false;
+    return e.getLevel().getGameTime() - e.transition
+        >= e.formationTicks(link, index, net.minecraft.world.phys.Vec3.atCenterOf(p));
+  }
+
   public static VoxelShape collision(EmitterEntity e, Entity entity, BlockPos p) {
     return entity == null ? Shapes.empty() : collision(e, entity, p, entity.getBoundingBox().getCenter());
   }
@@ -165,14 +184,7 @@ public final class FieldBlock extends BaseEntityBlock implements LiquidBlockCont
     VoxelShape result = Shapes.empty();
     for (var link : e.links) {
       var settings = e.settings(link);
-      int index =
-          (p.getX() - e.getBlockPos().getX()) * link.dx()
-              + (p.getZ() - e.getBlockPos().getZ()) * link.dz()
-              + (p.getY() - e.getBlockPos().getY()) * link.dy();
-      if (index < (link.rail() ? 0 : 1)
-          || index > (link.rail() ? link.length() : link.length() - 1)) continue;
-      if (!link.containsCell(e.getBlockPos(), p, index)) continue;
-      if (e.getLevel().getGameTime() - e.transition < e.formationTicks(link, index, net.minecraft.world.phys.Vec3.atCenterOf(p))) continue;
+      if (!formedAt(e, link, p)) continue;
       var movement = FieldContact.movement(e, link, entity, center);
       if (!blocked(e, settings, entity, movement, link.inward())) continue;
       result = Shapes.or(result, switch (link.normal()) {

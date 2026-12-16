@@ -82,6 +82,8 @@ With default settings a running field consumes 2 FE per projected block each tic
 
 Install Field Emitters on both the server and clients. **ZeroMods Core is bundled.** Supply power from another mod and keep the field in loaded chunks. Use the matching Minecraft and loader file. Fabric requires Fabric API and Forge Config API Port; Team Reborn Energy is bundled.
 
+With [Northstar Redux](https://modrinth.com/mod/northstar-redux) on Forge 1.20.1 or NeoForge 1.21.1, a powered field can [seal an oxygenated room](docs/wiki/Getting-started.md#seal-a-room-in-northstar-redux) while players walk through.
+
 ## Field distances
 
 The server setting `fields.maxConnectionDistance` controls the maximum spacing between linked posts and opposing rails. It defaults to 20 blocks and accepts 2–128. Longer fields use more energy because energy cost is calculated per projected block. Fields require loaded chunks; increasing this setting does not keep chunks loaded.

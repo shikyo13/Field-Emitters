@@ -44,7 +44,7 @@ public final class FieldEmitters {
       BLOCKS.register(
           "forcefield",
           () ->
-              new FieldBlock(
+              FieldBlock.create(
                   BlockBehaviour.Properties.of()
                       .strength(-1, 3600000)
                       .noLootTable()

@@ -105,6 +105,7 @@ dependencies { compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.
 // Optional scripting adapter; neither dependency is bundled with Field Emitters.
 repositories { maven { url = 'https://api.modrinth.com/maven' } }
 dependencies {
+    compileOnly('maven.modrinth:northstar-redux:2xMVbJcV') { transitive = false }
     compileOnly('maven.modrinth:kubejs:THIGFPwf') { transitive = false }
     compileOnly('maven.modrinth:rhino:SqkDvOLG') { transitive = false }
 }
