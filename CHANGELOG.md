@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.11
+
+- Fixed a startup crash with Immersive Vehicles. Vehicle roofs and powered fields can both provide weather cover.
+- **Keep rain out** now stops new snow from accumulating under a fully formed dome, sphere or horizontal rail field. Snow already on the ground stays in place.
+- Updated the mod icon and bundled ZeroMods Core 0.1.5, with changes to network updates, filter settings and tutorial playback.
+
 ## 1.6.10 beta
 
 - Powered fields stay attached to Sable airships as the deck moves and tilts. On a slope, a player who touches the field head first now sees and hears the impact.

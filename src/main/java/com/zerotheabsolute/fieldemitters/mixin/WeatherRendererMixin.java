@@ -9,18 +9,33 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(LevelRenderer.class)
 public abstract class WeatherRendererMixin {
+  @Shadow private ClientLevel level;
   @Unique private boolean fieldemitters$onField;
+  @Unique private BlockPos.MutableBlockPos fieldemitters$column;
 
-  @Redirect(method="renderSnowAndRain",require=0,at=@At(value="INVOKE",
-      target="Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"))
-  private int fieldemitters$surface(Level level, Heightmap.Types type, int x, int z) {
-    return FieldShelter.surface(level,x,z,level.getHeight(type,x,z));
+  // Vanilla reuses one cursor for the biome and height samples of each precipitation column.
+  @ModifyVariable(method = "renderSnowAndRain", at = @At("STORE"), ordinal = 0, require = 0)
+  private BlockPos.MutableBlockPos fieldemitters$trackColumn(BlockPos.MutableBlockPos column) {
+    fieldemitters$column = column;
+    return column;
+  }
+
+  // Adjust the stored surface after other renderers (including vehicle roofs) have supplied it.
+  // The eight earlier ints are camera XYZ, range, precipitation type, loop ZX and the wind index.
+  @ModifyVariable(method = "renderSnowAndRain", ordinal = 8, require = 0,
+      at = @At(value = "INVOKE_ASSIGN",
+          target = "Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"))
+  private int fieldemitters$surface(int height) {
+    var column = fieldemitters$column;
+    return column == null ? height : FieldShelter.surface(level, column.getX(), column.getZ(), height);
   }
 
   @Redirect(method="tickRain",require=0,at=@At(value="INVOKE",

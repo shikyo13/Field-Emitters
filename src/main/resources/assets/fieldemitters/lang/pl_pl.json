@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Światło przy zbliżeniu",
   "screen.fieldemitters.studio.footsteps": "Kroki i lądowania",
   "screen.fieldemitters.studio.shelter": "Osłona przed deszczem",
-  "screen.fieldemitters.studio.shelterHint": "Gotowe kopuły i poziome szyny chronią przed deszczem. Wpływa to na grę.",
+  "screen.fieldemitters.studio.shelterHint": "Po uformowaniu kopuły, sfery i poziome pola między szynami chronią przed deszczem i zapobiegają gromadzeniu się pod nimi śniegu.",
   "screen.fieldemitters.studio.empty": "Wolne miejsce",
   "screen.fieldemitters.studio.name": "Nazwa stylu",
   "screen.fieldemitters.studio.load": "Wczytaj",

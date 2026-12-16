@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Light up on approach",
   "screen.fieldemitters.studio.footsteps": "Footsteps and landings",
   "screen.fieldemitters.studio.shelter": "Keep rain out",
-  "screen.fieldemitters.studio.shelterHint": "Formed shells and horizontal rails shelter the area below from rain. This affects gameplay.",
+  "screen.fieldemitters.studio.shelterHint": "Once formed, domes, spheres and horizontal rail fields block rain and prevent new snow from piling up below.",
   "screen.fieldemitters.studio.empty": "Empty slot",
   "screen.fieldemitters.studio.name": "Preset name",
   "screen.fieldemitters.studio.load": "Load",

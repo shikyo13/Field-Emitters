@@ -5,7 +5,8 @@
   "mixins": [
     "SableCollisionMixin",
     "PhasingCollisionMixin",
-    "FieldRainMixin"
+    "FieldRainMixin",
+    "FieldSnowMixin"
   ],
   "injectors": {
     "defaultRequire": 1
