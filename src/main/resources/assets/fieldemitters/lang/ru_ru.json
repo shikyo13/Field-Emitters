@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Подсветка при приближении",
   "screen.fieldemitters.studio.footsteps": "Шаги и приземления",
   "screen.fieldemitters.studio.shelter": "Защита от дождя",
-  "screen.fieldemitters.studio.shelterHint": "Готовые купола и горизонтальные рельсы защищают от дождя. Это влияет на игровой процесс.",
+  "screen.fieldemitters.studio.shelterHint": "После формирования купола, сферы и горизонтальные поля между рельсами защищают от дождя и не дают снегу накапливаться под ними.",
   "screen.fieldemitters.studio.empty": "Свободная ячейка",
   "screen.fieldemitters.studio.name": "Название стиля",
   "screen.fieldemitters.studio.load": "Загрузить",

@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "接近時に点灯",
   "screen.fieldemitters.studio.footsteps": "足跡と着地",
   "screen.fieldemitters.studio.shelter": "雨よけ",
-  "screen.fieldemitters.studio.shelterHint": "形成された外殻と水平レールの下で雨を防ぎます。ゲームプレイに影響します。",
+  "screen.fieldemitters.studio.shelterHint": "形成が完了したドーム、球体、水平レールのフィールドは、下に雨が降ったり雪が積もったりするのを防ぎます。",
   "screen.fieldemitters.studio.empty": "空きスロット",
   "screen.fieldemitters.studio.name": "プリセット名",
   "screen.fieldemitters.studio.load": "読み込む",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.11
+
+- Fixed a startup crash with Immersive Vehicles. Vehicle roofs and powered fields can both provide weather cover.
+- **Keep rain out** now stops new snow from accumulating under a fully formed dome, sphere or horizontal rail field. Snow already on the ground stays in place.
+- Updated the mod icon and bundled ZeroMods Core 0.1.5, with changes to network updates, filter settings and tutorial playback.
+
 ## 1.6.10 beta
 
 - Impacts on domes and spheres light up individual pixels, hexagons, circuit paths, threads, runes and fireflies. Plasma strands bend around the point of contact.
