@@ -856,7 +856,7 @@
   "screen.fieldemitters.studio.approach": "Illumina quando ti avvicini",
   "screen.fieldemitters.studio.footsteps": "Passi e atterraggi",
   "screen.fieldemitters.studio.shelter": "Riparo dalla pioggia",
-  "screen.fieldemitters.studio.shelterHint": "Le cupole e le rotaie orizzontali attive riparano dalla pioggia. Influisce sul gioco.",
+  "screen.fieldemitters.studio.shelterHint": "Una volta formati, cupole, sfere e campi orizzontali tra rotaie bloccano la pioggia e impediscono alla neve di accumularsi al di sotto.",
   "screen.fieldemitters.studio.empty": "Spazio libero",
   "screen.fieldemitters.studio.name": "Nome dello stile",
   "screen.fieldemitters.studio.load": "Carica",

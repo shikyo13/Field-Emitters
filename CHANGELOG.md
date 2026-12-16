@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.11
+
+- Rain and snow now use the higher of the field roof and the surface supplied by other renderers. A field with **Keep rain out** turned off leaves the other renderer’s weather cover in place.
+- **Keep rain out** now stops new snow from accumulating under a fully formed dome, sphere or horizontal rail field. Snow already on the ground stays in place.
+- Updated the mod icon and bundled ZeroMods Core 0.1.5, with changes to network updates, filter settings and tutorial playback.
+
 ## 1.6.10 beta
 
 - Powered fields stay attached to Sable airships as the deck moves and tilts. On a slope, a player who touches the field head first now sees and hears the impact.
