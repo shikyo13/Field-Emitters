@@ -81,6 +81,13 @@ tasks.named('jar', Jar).configure {
 
 // Remap the movement hook for Forge's production runtime.
 dependencies { annotationProcessor 'org.spongepowered:mixin:0.8.5:processor' }
+repositories { mavenCentral() }
+dependencies {
+    compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.5'))
+    implementation(jarJar('io.github.llamalad7:mixinextras-forge:0.5.5')) {
+        version { strictly '[0.5.5,)'; prefer '0.5.5' }
+    }
+}
 mixin {
     add sourceSets.main, 'fieldemitters.refmap.json'
     config 'fieldemitters.mixins.json'

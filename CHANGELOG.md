@@ -2,6 +2,7 @@
 
 ## 1.6.11
 
+- Fixed a startup crash with G3Project Doors Reborn. Closed ramps and fields with **Keep rain out** enabled both stop rain splashes.
 - Fixed a startup crash with Immersive Vehicles. Vehicle roofs and powered fields can both provide weather cover.
 - **Keep rain out** now stops new snow from accumulating under a fully formed dome, sphere or horizontal rail field. Snow already on the ground stays in place.
 - Powered fields can seal rooms for Northstar Redux oxygen sealers. In **Blocking**, clear **Players** to let people walk through the field without venting the room.
