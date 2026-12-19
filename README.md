@@ -2,7 +2,11 @@
 
 Terrain-following forcefields for Minecraft. Place Field Emitter posts around an area and they link up into a five-block-high perimeter that follows the ground between them. Mount Field Rails on walls, floors and ceilings to seal doorways, pits and shafts. Every field decides what passes through it, reports what crossed it, and runs on energy supplied by other mods.
 
-[Download](https://www.curseforge.com/minecraft/mc-mods/field-emitters) · [Wiki](https://github.com/shikyo13/Field-Emitters/tree/main/docs/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
+[Download](https://www.curseforge.com/minecraft/mc-mods/field-emitters) · [Wiki](https://github.com/shikyo13/Field-Emitters/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
+
+**[Field Emitters 1.6.11](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.11)** is the stable update for players coming from 1.4.0 or the 1.6 betas. Back up your world and configuration, then replace the old Field Emitters JAR on the server and every client. Existing networks and settings convert automatically. To roll back, restore the backup with the previous mod files.
+
+On a fully formed dome, sphere or horizontal rail field, **Field → Keep rain out** also prevents new snow layers. On NeoForge and Fabric 1.21.1, fields can move with Sable airships. On Forge 1.20.1 and NeoForge 1.21.1, powered fields can [seal a room in Northstar Redux](https://github.com/shikyo13/Field-Emitters/wiki/Domes-and-spheres#seal-a-room-in-northstar-redux) while players walk through.
 
 [![Field Emitters: terrain-following forcefields](docs/images/showcase-thumbnail.png)](https://youtu.be/HvTZJLOWlAM)
 

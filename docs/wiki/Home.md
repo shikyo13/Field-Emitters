@@ -1,6 +1,6 @@
 # Field Emitters
 
-Terrain-following forcefields for Minecraft 1.21.1 on NeoForge. Field Emitter posts link into a perimeter that follows the ground, Field Rails seal doorways and shafts, and every field chooses what passes through it and reports what crossed it.
+Field Emitter posts project walls that follow the ground. Field Rails cover doorways and shafts, and a Dome Emitter projects a dome or a full sphere. Use the Field Tuner to decide who can cross and which crossings trigger redstone.
 
 ![Two Field Emitters, an energy cube and the field between them](https://raw.githubusercontent.com/shikyo13/Field-Emitters/main/docs/images/emitters.png)
 
