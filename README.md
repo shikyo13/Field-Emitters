@@ -8,7 +8,9 @@ Build a force field that follows the terrain, a bridge across a ravine or a dome
 
 [Modrinth](https://modrinth.com/mod/field-emitters/versions) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/field-emitters/files/all) · [Wiki](https://github.com/shikyo13/Field-Emitters/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
 
-**[1.6.10 beta](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.10)** adds moving airship support on NeoForge and Fabric 1.21.1. On every loader, impacts now follow the pattern on a dome or sphere. Back up your world before installing the beta. Network settings convert automatically. To go back, restore the backup and the previous mod files.
+**[Field Emitters 1.6.11](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.11)** is the stable update for players coming from 1.4.0 or the 1.6 betas. Back up your world and configuration, then replace the old Field Emitters JAR on the server and every client. Existing networks and settings convert automatically. To roll back, restore the backup with the previous mod files.
+
+On a fully formed dome, sphere or horizontal rail field, **Field → Keep rain out** also prevents new snow layers. On NeoForge and Fabric 1.21.1, fields can move with Sable airships. On Forge 1.20.1 and NeoForge 1.21.1, powered fields can [seal a room in Northstar Redux](https://github.com/shikyo13/Field-Emitters/wiki/Domes-and-spheres#seal-a-room-in-northstar-redux) while players walk through.
 
 [![Watch the Field Emitters showcase](docs/gallery/field-emitters.jpg)](https://youtu.be/rJPRQZLvgbA)
 
