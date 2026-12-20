@@ -83,12 +83,12 @@ repositories {
  maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 dependencies {
- implementation 'com.zeromods:zeromods-core-forge-1.21.1:0.1.5'
+ implementation 'com.zeromods:zeromods-core-forge-1.21.1:0.1.6'
 }
 
 dependencies {
-    jarJar('com.zeromods:zeromods-core-forge-1.21.1:[0.1.5,0.2.0)') {
-        jarJar.pin(it, '0.1.5')
+    jarJar('com.zeromods:zeromods-core-forge-1.21.1:[0.1.6,0.2.0)') {
+        jarJar.pin(it, '0.1.6')
         transitive = false
     }
 }
