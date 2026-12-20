@@ -3,12 +3,12 @@ package com.zerotheabsolute.fieldemitters.client;
 import com.zeromods.core.client.FittedScreen;
 import com.zerotheabsolute.fieldemitters.*;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 
 final class CheckpointScreen extends FittedScreen {
-  private final Screen parent;
+  private final ControlScreen parent;
+  private String hint = "";
   private final net.minecraft.core.BlockPos pos;
   private final CheckpointSettings s;
   private final Runnable apply;
@@ -24,7 +24,7 @@ final class CheckpointScreen extends FittedScreen {
   private Page page = Page.MAIN;
 
   CheckpointScreen(
-      Screen parent, net.minecraft.core.BlockPos pos, CheckpointSettings s, Runnable apply) {
+      ControlScreen parent, net.minecraft.core.BlockPos pos, CheckpointSettings s, Runnable apply) {
     super(Component.literal(UiText.text("screen.fieldemitters.checkpoint.inventory_checkpoint")));
     this.parent = parent;
     this.pos = pos;
@@ -273,8 +273,13 @@ final class CheckpointScreen extends FittedScreen {
             "checkpoint_storage_help");
       }
     }
+    boolean changed = !s.save().equals(parent.revision.base.getCompound("Controls").getCompound("Checkpoint"));
+    hint = !changed ? "" : parent.permitted()
+        ? UiText.text("screen.fieldemitters.cards.apply_hint", SetupScreen.text("applyNetwork"))
+        : parent.status();
     button(
-        UiText.text("screen.fieldemitters.access.back"),
+        UiText.text(changed && page == Page.MAIN
+            ? "screen.fieldemitters.cards.return_tuner" : "screen.fieldemitters.access.back"),
         280,
         () -> {
           if (page == Page.MAIN) onClose();
@@ -312,6 +317,8 @@ final class CheckpointScreen extends FittedScreen {
         top + 12,
         0xFFE0F3FF,
         false);
+    if (!hint.isEmpty())
+      drawLabel(g, hint, left + 12, top + 266, ScreenMetrics.CONTENT_WIDTH, 0xFF8BE4DD);
     super.render(g, fitMouse(x), fitMouse(y), p);
     g.pose().popPose();
   }
