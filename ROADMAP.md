@@ -20,4 +20,4 @@ Version 1.0.1 adds the four ports supported by Flux Pylons: Forge and Fabric for
 - Balance changes supported by experience in real packs.
 - Additional field shapes and larger spans once performance in big farms is measured.
 
-Report problems and suggestions through [GitHub issues](https://github.com/shikyo13/Field-Emitters/issues) or [Discord](https://discord.gg/NrdXnbWzGC).
+Report problems and suggestions through [GitHub issues](https://github.com/shikyo13/Field-Emitters/issues) or [Discord](https://discord.gg/P82Rt5xS6e).

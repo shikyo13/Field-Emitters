@@ -1,6 +1,6 @@
 # Contributing to Field Emitters
 
-Bug reports, translations, visual improvements and code contributions are welcome. Discuss larger changes in an [issue](https://github.com/shikyo13/Field-Emitters/issues) or on [Discord](https://discord.gg/NrdXnbWzGC) before starting.
+Bug reports, translations, visual improvements and code contributions are welcome. Discuss larger changes in an [issue](https://github.com/shikyo13/Field-Emitters/issues) or on [Discord](https://discord.gg/P82Rt5xS6e) before starting.
 
 For a bug, include the Minecraft version, NeoForge version, Field Emitters version, the modpack or power source involved, reproduction steps and the expected result. Remove private information from logs before sharing them.
 

@@ -8,4 +8,4 @@
 - [Energy and configuration](Configuration.md)
 - [Troubleshooting](Troubleshooting.md)
 
-[Download](https://www.curseforge.com/minecraft/mc-mods/field-emitters) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
+[Download](https://www.curseforge.com/minecraft/mc-mods/field-emitters) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/WtDxupYsdZ)

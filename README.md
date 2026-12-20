@@ -6,7 +6,7 @@
 
 Build a force field that follows the terrain, a bridge across a ravine or a dome that keeps out the rain. Put a field across a doorway and use the Field Tuner to choose who can pass and from which side. A separate filter controls which crossings send a redstone signal.
 
-[Modrinth](https://modrinth.com/mod/field-emitters/versions) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/field-emitters/files/all) · [Wiki](https://github.com/shikyo13/Field-Emitters/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC)
+[Modrinth](https://modrinth.com/mod/field-emitters/versions) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/field-emitters/files/all) · [Wiki](https://github.com/shikyo13/Field-Emitters/wiki) · [Issues](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/P82Rt5xS6e)
 
 **[Field Emitters 1.6.11](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.11)** is the stable update for players coming from 1.4.0 or the 1.6 betas. Back up your world and configuration, then replace the old Field Emitters JAR on the server and every client. Existing networks and settings convert automatically. To roll back, restore the backup with the previous mod files.
 

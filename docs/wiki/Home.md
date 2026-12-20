@@ -18,7 +18,7 @@ Download the mod from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/
 
 ## Help and feedback
 
-[Report a bug](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/NrdXnbWzGC) · [Source code](https://github.com/shikyo13/Field-Emitters)
+[Report a bug](https://github.com/shikyo13/Field-Emitters/issues) · [Discord](https://discord.gg/WtDxupYsdZ) · [Source code](https://github.com/shikyo13/Field-Emitters)
 
 Include your Minecraft version, NeoForge version, Field Emitters version and the energy mod involved when reporting a problem. A screenshot of the emitter's Overview tab often helps.
 

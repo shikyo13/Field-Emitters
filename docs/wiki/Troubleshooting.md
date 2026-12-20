@@ -45,3 +45,7 @@ Connect your circuit to **Output side**. For connected rails, use the rail at th
 ## The field looks dark or invisible
 
 In **Appearance**, check **Show forcefield**, **Animate field pattern** and **Light nearby blocks**. Hiding the field or disabling its light does not turn off its blocking, detection or damage.
+
+## Getting help
+
+For help with a build, ask in [ZeroNexus Discord](https://discord.gg/WtDxupYsdZ). A screenshot showing both ends of the field and the Field Tuner settings helps identify the problem.
