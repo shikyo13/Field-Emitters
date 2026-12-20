@@ -12,7 +12,7 @@ This protects configuration, not the surrounding land. Emitters remain mineable 
 
 Open **Access → Access cards**, turn on **Allow card holders through**, and add a group to **Allowed card groups**. Only cards issued by the field owner count.
 
-To issue one, hold a blank Access Card in either hand, click **Issue card**, enter its group, and choose who may use it. **Anyone carrying it** makes it transferable. Choosing a player binds it to that player. **Allow this group through** adds the group to this field when you issue the card.
+To issue one, hold a blank Access Card in either hand, click **Issue card**, enter its group, and choose who may use it. **Anyone carrying it** makes it transferable. Choosing a player binds it to that player. **Allow this group through** adds the group to the pending network settings. Issuing the card writes it immediately. Choose **Return to tuner**, review the changes, then **Apply to network** to save the new permission. Discarding the changes leaves the card in your hand and keeps the previous permissions.
 
 Cards let players bypass blocking. Damage and inventory checks still apply. A player specifically named in a blocking blacklist is still stopped, including while riding a vehicle.
 
@@ -37,6 +37,10 @@ Structures exported before version 1.4.0 do not contain the card records. Export
 ## Inventory checkpoints
 
 Open **Access → Inventory checkpoint**. The checkpoint has its own player/card selection and directional overrides. Its contraband item list supports IDs and tags, with listed-items or all-except-listed-items modes.
+
+To stop players carrying TNT, enable the checkpoint, list `minecraft:tnt`, turn on **Deny passage while carrying contraband** and leave **Confiscate** off. Set **Skip owner** to **No** to test it yourself. Return to the tuner and choose **Apply to network**. Try crossing with the TNT, then with only bread.
+
+To collect TNT instead, switch off **Deny passage while carrying contraband** and set **Confiscate** to **Send to adjacent storage**. Place a chest against the post marked **Field to** under **Connections** and choose the side touching the chest. Apply the changes. With room in the chest, three TNT blocks move there and the bread stays with the player.
 
 The available actions can be combined:
 

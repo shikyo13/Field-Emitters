@@ -76,7 +76,9 @@ public final class FieldTutorial {
         new GuideLink(Component.literal("Discord"), java.net.URI.create("https://discord.gg/AmJ3WgEqv5"))));
   }
 
-  private record Segment(int step, boolean controls, Component caption, double start, double duration) {}
+  private record Segment(int step, String preview, Component caption, double start, double duration) {
+    boolean controls() { return preview != null; }
+  }
 
   private static final class Chapter implements TutorialScene<GuiGraphics, Component> {
     private final String name;
@@ -89,20 +91,29 @@ public final class FieldTutorial {
       this.renderer = renderer;
       var sequence = new ArrayList<Segment>();
       double start = 0;
-      for (int step = 0; step < STEP_COUNT; step++) {
+      int steps = name.equals("checkpoint") ? 5 : STEP_COUNT;
+      for (int step = 0; step < steps; step++) {
         if (step == controlsBeforeStep(name)) {
-          Component caption = text("walkthrough." + name);
-          double seconds = readingSeconds(caption, com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview.minimumSeconds(name));
-          sequence.add(new Segment(step, true, caption, start, seconds));
-          start += seconds;
+          start = addPreview(sequence, step, name, text("walkthrough." + name), start);
+        }
+        if (name.equals("cards") && step == 2 || name.equals("checkpoint") && step == 0) {
+          start = addPreview(sequence, step, name + "-apply", text("walkthrough.apply"), start);
         }
         Component caption = text(name + ".step" + (step + 1));
         double seconds = readingSeconds(caption, FieldTutorialScenes.minimumSeconds(name, step));
-        sequence.add(new Segment(step, false, caption, start, seconds));
+        sequence.add(new Segment(step, null, caption, start, seconds));
         start += seconds;
       }
       segments = List.copyOf(sequence);
       duration = start;
+    }
+
+    private static double addPreview(List<Segment> sequence, int step, String preview,
+        Component caption, double start) {
+      double seconds = readingSeconds(caption,
+          com.zerotheabsolute.fieldemitters.client.TutorialTunerPreview.minimumSeconds(preview));
+      sequence.add(new Segment(step, preview, caption, start, seconds));
+      return start + seconds;
     }
 
     private Segment segment(double seconds) {
@@ -118,7 +129,8 @@ public final class FieldTutorial {
     public List<Component> captions() { return segments.stream().map(Segment::caption).toList(); }
     public void render(GuiGraphics graphics, double seconds) {
       var current = segment(seconds);
-      renderer.render(graphics, name, current.step(), Math.max(0, seconds - current.start()), current.controls());
+      renderer.render(graphics, current.controls() ? current.preview() : name, current.step(),
+          Math.max(0, seconds - current.start()), current.controls());
       if (current.controls() || name.equals("sounds")) return;
       graphics.pose().pushPose();
       try {

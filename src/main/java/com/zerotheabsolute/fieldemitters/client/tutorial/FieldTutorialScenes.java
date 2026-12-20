@@ -52,6 +52,9 @@ final class FieldTutorialScenes {
   private final com.zerotheabsolute.fieldemitters.client.MaterialLesson materials =
       new com.zerotheabsolute.fieldemitters.client.MaterialLesson();
   private ClientLevel sceneLevel;
+  private final ItemStack threeTnt = new ItemStack(Items.TNT, 3);
+  private final ItemStack sixBread = new ItemStack(Items.BREAD, 6);
+  private final ItemStack cobblestone = new ItemStack(Items.COBBLESTONE, 64);
   private LivingEntity zombie, secondZombie, sheep, visitor, baby;
 
   FieldTutorialScenes() {}
@@ -143,7 +146,8 @@ final class FieldTutorialScenes {
     try {
       // All three axes use the same world scale, including the depth axis inherited from the GUI.
       boolean closeUp = corner && step < 2;
-      pose.translate(WIDTH / 2.0, corner ? 94 : dome ? (step == 3 ? 89 : 88) : perimeter ? 128 : bridge ? 90 : 124, 250);
+      boolean access = chapter.equals("checkpoint") || chapter.equals("cards");
+      pose.translate(access ? 151 : WIDTH / 2.0, corner ? 94 : dome ? (step == 3 ? 89 : 88) : perimeter ? 128 : bridge ? 90 : 124, 250);
       float scale = corner ? (closeUp ? 54 : 22)
           : dome ? (step == 0 ? 15 : DOME_SCALE) : perimeter ? 24 : chapter.equals("terrain") ? 20 : WALL_SCALE;
       pose.scale(scale, -scale, scale);
@@ -354,31 +358,103 @@ final class FieldTutorialScenes {
       actor(g, visitor, 3, 0, 2, 150, 0);
       return;
     }
-    boolean player = chapter.equals("cards") || chapter.equals("checkpoint") || chapter.equals("directions") || chapter.equals("damage") && step == 2;
+    if (chapter.equals("cards") || chapter.equals("checkpoint")) {
+      accessScene(g, chapter, step, local, field);
+      return;
+    }
+    boolean player = chapter.equals("directions") || chapter.equals("damage") && step == 2;
     LivingEntity actor = player ? visitor : step == 1 ? sheep : zombie;
     boolean blocked = chapter.equals("blocking") && step != 1
-        || chapter.equals("directions") && step % 2 == 0 || chapter.equals("damage") && step != 2
-        || chapter.equals("cards") && step != 2 || chapter.equals("checkpoint") && step == 3;
+        || chapter.equals("directions") && step % 2 == 0 || chapter.equals("damage") && step != 2;
     boolean reverse = chapter.equals("directions") && step % 2 == 1;
     double z = reverse ? -2.6 + progress * 5.2 : 2.6 - progress * (blocked ? 1.65 : 5.2);
-    visitor.setItemSlot(EquipmentSlot.MAINHAND, (chapter.equals("cards") && step > 0 || chapter.equals("damage") && step == 2)
+    visitor.setItemSlot(EquipmentSlot.MAINHAND, chapter.equals("damage") && step == 2
         ? new ItemStack(FieldEmitters.BADGE.get()) : ItemStack.EMPTY);
-    if (chapter.equals("checkpoint") && (local < 2.3 || step == 3))
-      visitor.setItemSlot(EquipmentSlot.MAINHAND, Items.TNT.getDefaultInstance());
     actor.hurtTime = chapter.equals("damage")
         && (step == 2 ? local >= 2.3 && local < 2.8 : progress >= 1 && local < DAMAGE_END_SECONDS) ? 5 : 0;
     actor(g, actor, SPAN / 2.0, 0, z, reverse ? 0 : 180, progressWalking(local));
     if (blocked && progress > .9) impact(field, local);
-    if (chapter.equals("checkpoint")) {
-      block(g, Blocks.CHEST.defaultBlockState(), SPAN + 1, 0, 0);
-      // Storage is beside the emitter; the carried item appears only during confiscation.
-      float transfer = Math.max(0, Math.min(1, (local - 2.3f) / 1.2f));
-      boolean drop = step == 2;
-      if (local >= 2.3 && (drop || transfer < 1) && step != 3)
-        item(g, Items.TNT.getDefaultInstance(), drop ? SPAN / 2.0 : curve(4, 8, 9.5, transfer),
-            1 - (drop ? .88 : .4) * transfer, drop ? 1.2 : curve(1.2, 3, .5, transfer));
+  }
 
+  // Positions, item counts and feedback are derived from the same instant, even after a seek.
+  private record AccessFrame(boolean stopped, boolean contact, boolean carrying,
+                             boolean storage, boolean full, boolean collected, boolean dropped) {
+    static AccessFrame at(boolean cards, int step, float local, float arrival) {
+      boolean contact = local >= arrival;
+      boolean stopped = cards ? step != 2 : step == 0 || step == 3;
+      boolean collected = !cards && step == 2 && contact;
+      boolean dropped = !cards && step == 4 && contact;
+      boolean carrying = cards ? step > 0 : step != 1 && !collected && !dropped;
+      return new AccessFrame(stopped, contact, carrying, !cards && step >= 2,
+          !cards && step >= 3, collected, dropped);
     }
+  }
+
+  private float arrival() {
+    return WALK_START_SECONDS + (2.1f - visitor.getBbWidth() / 2 - .1f) / 5.2f * WALK_DURATION_SECONDS;
+  }
+
+  private void accessScene(GuiGraphics g, String chapter, int step, float local, EmitterEntity field) {
+    boolean cards = chapter.equals("cards");
+    float contact = arrival();
+    AccessFrame frame = AccessFrame.at(cards, step, local, contact);
+    if (frame.carrying()) visitor.setItemSlot(EquipmentSlot.MAINHAND,
+        cards ? new ItemStack(FieldEmitters.BADGE.get()) : threeTnt);
+    if (frame.storage()) block(g, Blocks.CHEST.defaultBlockState(), -1, 0, 0);
+    approach(g, visitor, SPAN / 2, local, frame.stopped());
+    if (frame.stopped() && frame.contact()) {
+      field.impactWaves.add(new FieldImpacts.Wave(new Vec3(SPAN / 2.0, 1, .5),
+          Math.round(contact * TICKS_PER_SECOND)));
+    }
+    if (frame.dropped()) {
+      float fall = Math.min(1, (local - contact) / .35f);
+      item(g, threeTnt, 4, 1 - .88 * fall * fall, 1.25);
+    }
+  }
+
+  private void accessFeedback(GuiGraphics g, boolean cards, int step, float local) {
+    AccessFrame frame = AccessFrame.at(cards, step, local, arrival());
+    var font = Minecraft.getInstance().font;
+    g.pose().pushPose();
+    try {
+      g.pose().translate(0, 0, 510);
+      if (!cards) {
+        String key = "screen.fieldemitters.checkpoint.";
+        String setting = frame.full() ? "storage_overflow" : frame.storage() ? "confiscate"
+            : "deny_passage_while_carrying_contraband";
+        String value = frame.full() ? key + (step == 4 ? "drop_on_entry_side" : "hold_player_keep_remaining_items")
+            : frame.storage() ? key + "send_to_adjacent_storage" : "screen.fieldemitters.control.yes";
+        var option = net.minecraft.network.chat.Component.translatable(value);
+        String label = net.minecraft.network.chat.Component.translatable(key + setting, option).getString();
+        badge(g, label, 6, 5, 0xFF87E9EB, false);
+      }
+      int top = frame.storage() ? 23 : 62;
+      g.fill(291, top, 473, top + (frame.storage() ? 131 : 49), 0xF2102B3B);
+      g.drawString(font, net.minecraft.network.chat.Component.translatable("container.inventory"),
+          300, top + 7, 0xFFCDE5EE, false);
+      slot(g, 301, top + 22, visitor.getMainHandItem());
+      if (!cards) slot(g, 319, top + 22, sixBread);
+      if (frame.storage()) {
+        g.drawString(font, net.minecraft.network.chat.Component.translatable("container.chest"),
+            300, top + 52, 0xFFCDE5EE, false);
+        for (int index = 0; index < 27; index++) {
+          ItemStack stack = frame.full() ? cobblestone
+              : index == 0 && frame.collected() ? threeTnt : ItemStack.EMPTY;
+          slot(g, 301 + index % 9 * 18, top + 68 + index / 9 * 18, stack);
+        }
+      }
+      g.flush();
+      if (frame.stopped() ? frame.contact() : local >= cleared(visitor))
+        result(g, frame.stopped(), false);
+    } finally { g.pose().popPose(); }
+  }
+
+  private void slot(GuiGraphics g, int x, int y, ItemStack stack) {
+    g.fill(x - 1, y - 1, x + 16, y + 16, 0xFF365365);
+    g.fill(x, y, x + 16, y + 16, 0xFF061523);
+    if (stack.isEmpty()) return;
+    g.renderItem(stack, x, y);
+    g.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
   }
 
   private void approach(GuiGraphics g, LivingEntity mob, int lane, float local, boolean stop) {
@@ -413,6 +489,10 @@ final class FieldTutorialScenes {
   }
 
   private void feedback(GuiGraphics g, String chapter, int step, float local) {
+    if (chapter.equals("cards") || chapter.equals("checkpoint")) {
+      accessFeedback(g, chapter.equals("cards"), step, local);
+      return;
+    }
     boolean ages = chapter.equals("age");
     boolean sensor = chapter.equals("sensor");
     if (!ages && !sensor && !chapter.equals("blocking") && !chapter.equals("directions")
@@ -472,11 +552,6 @@ final class FieldTutorialScenes {
     g.fill(x, y, x + width, y + 14, 0xF2102B3B);
     g.fill(x, y, x + 2, y + 14, color);
     g.drawString(font, label, x + 7, y + 3, color, false);
-  }
-
-  private double curve(double start, double control, double end, float progress) {
-    double remaining = 1 - progress;
-    return remaining * remaining * start + 2 * remaining * progress * control + progress * progress * end;
   }
 
   private void lamp(GuiGraphics g, boolean lit) {

@@ -100,8 +100,24 @@ public final class ControlScreen extends FittedScreen
       default -> { }
     }
     startDraft();
+    // Use the real pending-change controls on the preview's private copy only.
+    if (lesson.equals("cards-apply") || lesson.equals("checkpoint-apply")) {
+      revision.change(() -> {
+        if (lesson.equals("cards-apply")) {
+          draft.cards.enabled = true;
+          draft.cards.groups.add("builders");
+        } else {
+          draft.checkpoint.enabled = true;
+          draft.checkpoint.players.exemptOwner = false;
+          draft.checkpoint.items.itemList.add("minecraft:tnt");
+          draft.checkpoint.deny = true;
+        }
+      });
+    }
     rebuildWidgets();
   }
+
+  AbstractWidget tutorialApply() { return frame.applyButton(); }
 
   AbstractWidget tutorialItemAdd() {
     int x = targetPanel.columnX(false), right = x + targetPanel.columnWidth();

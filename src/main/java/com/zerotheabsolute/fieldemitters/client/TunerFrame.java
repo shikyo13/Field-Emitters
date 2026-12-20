@@ -55,6 +55,8 @@ final class TunerFrame {
     return b;
   }
 
+  FieldButton applyButton() { return apply; }
+
   void sync() {
     var draft=parent.revision;
     boolean ready=!parent.sending();

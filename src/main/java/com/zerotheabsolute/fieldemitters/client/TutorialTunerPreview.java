@@ -51,14 +51,15 @@ public final class TutorialTunerPreview {
     int phase = seconds < TAB_CLICK_SECONDS ? 0 : seconds < (submenu(lesson) ? SUBMENU_SECONDS : EXAMPLE_SECONDS) ? 1 : 2;
     screen.tutorialExample(lesson, phase);
     var page = page(lesson);
-    boolean opened = seconds >= TAB_CLICK_SECONDS;
+    boolean applying = lesson.equals("cards-apply") || lesson.equals("checkpoint-apply");
+    boolean opened = applying || seconds >= TAB_CLICK_SECONDS;
     screen.tutorialTab(opened ? page : ControlTab.OVERVIEW);
     if(phase!=previousPhase) {
       panel=screen.lessonPanel(lesson,phase);
       if(panel!=screen)panel.init(minecraft,width,height);
       previousPhase=phase;
     }
-    AbstractWidget target = !opened ? null :
+    AbstractWidget target = applying ? screen.tutorialApply() : !opened ? null :
         panel instanceof SetupScreen rules ? rules.focus(lesson,phase) :
         panel instanceof AppearanceScreen appearance ? appearance.focus(lesson) :
         lesson.equals("items") ? screen.tutorialItemAdd() : screen.tutorialControl(control(lesson));
@@ -118,7 +119,7 @@ public final class TutorialTunerPreview {
       case "blocking", "directions", "age", "items" -> ControlTab.BLOCKING;
       case "sensor" -> ControlTab.SENSOR;
       case "damage" -> ControlTab.DAMAGE;
-      case "cards", "checkpoint" -> ControlTab.ACCESS;
+      case "cards", "checkpoint", "cards-apply", "checkpoint-apply" -> ControlTab.ACCESS;
       case "studio", "appearance", "formations" -> ControlTab.APPEARANCE;
       default -> ControlTab.OVERVIEW;
     };
