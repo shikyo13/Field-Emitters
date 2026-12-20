@@ -1,5 +1,6 @@
 package com.zerotheabsolute.fieldemitters.client.tutorial;
 
+import com.zeromods.core.client.GuideLink;
 import com.zeromods.core.client.TutorialScreen;
 import com.zeromods.core.tutorial.TutorialLesson;
 import com.zeromods.core.tutorial.TutorialScene;
@@ -71,7 +72,8 @@ public final class FieldTutorial {
     var renderer = new FieldTutorialScenes();
     for (String chapter : CHAPTERS) scenes.add(new Chapter(chapter, renderer));
     Minecraft.getInstance().setScreen(new TutorialScreen(parent, text("title"), text("keys"),
-        new TutorialLesson<>("fieldemitters:guide", 1, scenes), THEME, chapterIndex));
+        new TutorialLesson<>("fieldemitters:guide", 1, scenes), THEME, chapterIndex,
+        new GuideLink(Component.literal("Discord"), java.net.URI.create("https://discord.gg/AmJ3WgEqv5"))));
   }
 
   private record Segment(int step, boolean controls, Component caption, double start, double duration) {}
