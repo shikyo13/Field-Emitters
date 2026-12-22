@@ -8,9 +8,11 @@ import com.zeromods.core.ui.UiTheme;
 import com.zerotheabsolute.fieldemitters.*;
 import java.util.Locale;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 
 /** Field Emitters' wording, colors and card groups for the shared exception lists. */
@@ -67,8 +69,20 @@ final class FilterListPanel implements ExceptionListStyle {
     String name = StandardTargets.name(target);
     if (name == null) return target.id();
     if (target.kind().equals(FilterTarget.INDIVIDUAL))
-      return text("individual_name", name, target.id().substring(0, Math.min(8, target.id().length())));
+      return text("individual_name", nearbyName(target.id(), name),
+          target.id().substring(0, Math.min(8, target.id().length())));
     return name;
+  }
+
+  /** The name tag or player name of a loaded individual. Settings only store its type. */
+  static String nearbyName(String uuid, String fallback) {
+    var level = Minecraft.getInstance().level;
+    if (level != null)
+      for (var entity : level.entitiesForRendering())
+        if (entity.getStringUUID().equals(uuid))
+          return entity.hasCustomName() || entity instanceof Player
+              ? entity.getName().getString() : fallback;
+    return fallback;
   }
 
   static FilterTarget fromStack(ItemStack stack) {
