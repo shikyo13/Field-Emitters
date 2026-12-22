@@ -47,6 +47,7 @@ public final class FieldCheckpoint {
       ServerLevel level,
       EmitterEntity e,
       ControlSettings settings,
+      EmitterEntity.Link link,
       Player player,
       Direction movement,
       Vec3 entry,
@@ -61,21 +62,22 @@ public final class FieldCheckpoint {
     boolean fresh = old == null || now - old.time() > CONTACT_GAP_TICKS;
     output.passages.put(key, new EmitterEntity.Passage(0, entry, now));
     if (fresh && s.detect) {
-      output.crossings++;
       FieldAutomation.emit("contraband", output, player, movement, 1);
-      FieldSensor.pulse(output, now);
-      output.lastDetection =
+      var detection =
           net.minecraft.network.chat.Component.translatable(
               "message.fieldemitters.detection.contraband", player.getName());
-      output.sync();
+      FieldSensor.record(output, 1, detection, true, now);
+      var receiver = link == null ? null : FieldSensor.receiver(level, e, link);
+      if (receiver != null) FieldSensor.record(receiver, 1, detection, true, now);
     }
     if (s.confiscate == 0) return;
     IItemHandler storage = null;
-    var storagePos = e.getBlockPos().relative(s.storageFace);
-    if (s.confiscate == 2 && level.hasChunkAt(storagePos))
-      storage =
-          level.getCapability(
-              Capabilities.ItemHandler.BLOCK, storagePos, s.storageFace.getOpposite());
+    if (s.confiscate == 2) {
+      storage = storage(level, e.getBlockPos(), s.storageFace);
+      // Players see one gate with two posts, so storage beside either post works.
+      if (storage == null && link != null && !link.rail())
+        storage = storage(level, link.target(), s.storageFace);
+    }
     boolean changed = false;
     for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
       var stack = player.getInventory().getItem(i);
@@ -102,6 +104,13 @@ public final class FieldCheckpoint {
       player.getInventory().setChanged();
       player.containerMenu.broadcastChanges();
     }
+  }
+
+  private static IItemHandler storage(ServerLevel level, BlockPos post, Direction face) {
+    var position = post.relative(face);
+    return level.hasChunkAt(position)
+        ? level.getCapability(Capabilities.ItemHandler.BLOCK, position, face.getOpposite())
+        : null;
   }
 
   public static void tick(ServerLevel level, EmitterEntity e, long now) {
@@ -145,7 +154,7 @@ public final class FieldCheckpoint {
             link.movement((Math.abs(previousSide) > .001 ? previousSide : side) < 0);
         var away = Vec3.atLowerCornerOf(movement.getOpposite().getNormal());
         var entry = space.world(space.local(player.position()).add(away.scale(reach + .5)));
-        process(level, e, settings, player, movement, entry, now);
+        process(level, e, settings, link, player, movement, entry, now);
       }
     }
     e.passages
