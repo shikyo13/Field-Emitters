@@ -545,8 +545,8 @@ public final class FieldNetwork {
                 + Math.abs(p.getZ() - e.getBlockPos().getZ())
                 + (e.isRail() ? Math.abs(p.getY() - e.getBlockPos().getY()) : 0);
         int formation = e.isTower() ? SphereField.FORMATION_TICKS : e.controls.linkFormationTicks(distance);
-        if (e.isRail()) {
-          formation = Integer.MAX_VALUE;
+        if (!e.isTower()) {
+          if (e.isRail()) formation = Integer.MAX_VALUE;
           for (var link : e.links) {
             int along = (p.getX()-e.getBlockPos().getX())*link.dx()
                 + (p.getY()-e.getBlockPos().getY())*link.dy()
@@ -652,7 +652,7 @@ public final class FieldNetwork {
             (feet.x - p.getX() - .5) * link.dx()
                 + (feet.z - p.getZ() - .5) * link.dz();
         int i = (int) Math.floor(u + .5);
-        if (i <= 0 || i >= link.length() || now - e.transition < e.controls.linkFormationTicks(i)) continue;
+        if (i <= 0 || i >= link.length() || now - e.transition < e.formationTicks(link, i, feet)) continue;
         double normal =
             link.dx() != 0
                 ? Math.abs(feet.z - p.getZ() - .5)

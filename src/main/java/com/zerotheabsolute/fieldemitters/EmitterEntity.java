@@ -28,11 +28,14 @@ public final class EmitterEntity extends BlockEntity {
 
   public int formationTicks(Link link, int along, int across) {
     if (link.rail()) return RailActivation.arrivalTicks(this, link, along, across);
-    return controls.linkFormationTicks(along);
+    int full = controls.linkFormationTicks(along);
+    return com.zeromods.core.animation.PlanarProjection.selected(controls.formation)
+        ? (int) Math.ceil(ProjectionArrival.at(controls.formation, link, along, across) * full) : full;
   }
 
   public int formationTicks(Link link, int along, net.minecraft.world.phys.Vec3 point) {
-    return formationTicks(link, along, link.rail() ? link.crossIndex(worldPosition, point) : 0);
+    return formationTicks(link, along, link.rail() ? link.crossIndex(worldPosition, point)
+        : (int) Math.floor(point.y) - link.ground()[net.minecraft.util.Mth.clamp(along, 0, link.length())]);
   }
 
   /**

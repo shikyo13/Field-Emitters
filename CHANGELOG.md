@@ -10,6 +10,7 @@
 - Repeated impacts and damage vary slightly in pitch.
 - Access cards and badge holders have new icons that show their front in the inventory.
 - Filter lists show a sampled mob's name tag while it is nearby, so you can tell named mobs of the same type apart.
+- Fields with a projected or fading formation become solid as the picture reaches each block, so you can run onto a new bridge without falling through.
 - Help boxes stay out of the way after you click a button, and long headings in the tuner are no longer cut off.
 
 ## 1.6.11

@@ -58,7 +58,7 @@ public final class RailActivation {
   }
 
   public static int arrivalTicks(EmitterEntity e, EmitterEntity.Link link, int along, int across) {
-    float arrival = e.controls.formation != 0 ? 1
+    float arrival = e.controls.formation != 0 ? ProjectionArrival.at(e.controls.formation, link, along, across)
         : RailFormation.symmetric(e, link) ? RailFormation.arrival(link.length(), link.width(), along, across)
         : net.minecraft.util.Mth.clamp((along - RailFormation.START) / (RailFormation.end(link.length()) - RailFormation.START), 0, 1);
     float duration = e.railFormationTicks > 0 ? e.railFormationTicks : duration(e);
