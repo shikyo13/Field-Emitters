@@ -15,6 +15,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class ControlScreen extends FittedScreen
     implements com.zeromods.core.client.browser.StackDropScreen {
   private final EmitterEntity emitter;
+  /** The emitter the player opened. Fields are numbered and located from here, whichever end stores them. */
+  private EmitterEntity opened;
   private final net.minecraft.world.item.ItemStack device;
   final net.minecraft.world.item.ItemStack tuner = FieldEmitters.TUNER.get().getDefaultInstance();
   private boolean tutorialPreview;
@@ -170,7 +172,7 @@ public final class ControlScreen extends FittedScreen
                 "screen.fieldemitters.control.field_emitter",
                 e.getBlockPos().toShortString(),
                 FieldEmitters.version())));
-    emitter = e;
+    emitter = opened = e;
     device = e.getBlockState().getBlock().asItem().getDefaultInstance();
     draft = ControlSettings.load(e.controls.save());
     color = e.color;
@@ -367,11 +369,19 @@ public final class ControlScreen extends FittedScreen
         selectedTarget.equals(emitter.links.get(selectedLink).target());
   }
 
-  int linkNumber() {return selectedLink+1;}
+  int linkNumber() {
+    var connections=FieldConnection.of(opened);
+    for(int i=0;i<connections.size();i++)
+      if(connections.get(i).stores(emitter,selectedTarget))return i+1;
+    return selectedLink+1;
+  }
+
+  /** The far end of the selected field, seen from the emitter the player opened. */
+  private net.minecraft.core.BlockPos linkEnd() {return opened==emitter?selectedTarget:emitter.getBlockPos();}
 
   String scopeName() {
     String target=selectedLink<0?SetupScreen.text("network")+"   /   "+emitter.getBlockPos().toShortString():
-        SetupScreen.text("link")+" "+(selectedLink+1)+"   /   "+selectedTarget.toShortString();
+        SetupScreen.text("link")+" "+linkNumber()+"   /   "+linkEnd().toShortString();
     return target+"    ·    "+Component.translatable(tab.translationKey()).getString();
   }
 
@@ -427,10 +437,10 @@ public final class ControlScreen extends FittedScreen
   private void map() {
     applyPending();
     edits.cancelPoll();
-    if(connected())minecraft.setScreen(new LinkMap(this,emitter,selectedLink));
+    if(connected())minecraft.setScreen(new LinkMap(this,opened,selectedLink<0?0:linkNumber()-1));
   }
 
-  private boolean connected() {return !FieldConnection.of(emitter).isEmpty();}
+  private boolean connected() {return !FieldConnection.of(opened).isEmpty();}
 
   /** Opens one field's settings on the emitter that stores them. */
   void inspect(FieldConnection connection) {
@@ -442,8 +452,19 @@ public final class ControlScreen extends FittedScreen
     }
     leave(()->{
       var owner=new ControlScreen(connection.owner());
+      owner.opened=opened;
       minecraft.setScreen(owner);
       owner.inspectLink(connection.link().target());
+    });
+  }
+
+  /** Returns to the rules every field of the opened emitter shares. */
+  void inspectNetwork() {
+    if(opened==emitter){inspectLink(null);return;}
+    leave(()->{
+      var home=new ControlScreen(opened);
+      minecraft.setScreen(home);
+      home.open(ControlTab.BLOCKING);
     });
   }
 
@@ -881,14 +902,14 @@ public final class ControlScreen extends FittedScreen
 
   private void connectionsControls() {
     labels.add(new Label(selectedLink<0?SetupScreen.text("network"):SetupScreen.text("link")+"   ·   "+
-        selectedTarget.toShortString()+"   /   "+SetupScreen.common(emitter.overrides.containsKey(selectedTarget)?"custom":"shared"),
+        linkEnd().toShortString()+"   /   "+SetupScreen.common(emitter.overrides.containsKey(selectedTarget)?"custom":"shared"),
         left+12,row));
     row+=20;
     addRenderableWidget(new FieldButton(left+12,row,380,22,Component.literal(SetupScreen.text("map")),
         b->map(),true)).active=connected();
     row+=26;
     if(selectedLink>=0) {
-      button(Control.EDITING,SetupScreen.common("default_rules_for_this_emitter"),()->inspectLink(null));
+      button(Control.EDITING,SetupScreen.common("default_rules_for_this_emitter"),this::inspectNetwork);
       if(emitter.overrides.containsKey(selectedTarget))
         button(Control.USE_GROUP_RULES,SetupScreen.common("use_group_rules"),()->{
           applyPending();
@@ -1499,7 +1520,7 @@ public final class ControlScreen extends FittedScreen
             false);
         y += 14;
       }
-      for (var connection : FieldConnection.of(emitter)) {
+      for (var connection : FieldConnection.of(opened)) {
         g.drawString(
             font,
             UiText.text(
