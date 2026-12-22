@@ -159,13 +159,18 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
     if (!e.controls.visible) return;
     float progress = FieldPattern.progress(e, age);
     if (progress <= 0) return;
-    for (var link : e.links) {
+    boolean glowing = FieldVisuals.detail(e) > 0 && e.controls.pattern != FieldVisuals.STEALTH;
+    float glow = progress * FieldVisuals.intensity(e.controls);
+    for (int n = 0; n < e.links.size(); n++) {
+      var link = e.links.get(n);
       if (progress>=1) FieldWeather.plane(e,link,v,m,partial,1);
       float extent = e.controls.formation != 0 ? link.length()
           : e.powered ? Math.min(link.length(), age / 2) : link.length() * FieldShutdown.remaining(age);
       if (extent <= .5f) continue;
-      var waves = FieldPattern.waves(e, link, link.dx() != 0 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1),
-          new Vec3(0, 1, 0), partial);
+      var uAxis = link.dx() != 0 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1);
+      var vAxis = new Vec3(0, 1, 0);
+      var detail = DetailFocus.of(e, link, uAxis, vAxis);
+      var waves = FieldPattern.waves(e, link, uAxis, vAxis, partial);
       float originU = (link.dx() != 0 ? e.getBlockPos().getX() - e.root.getX()
           : e.getBlockPos().getZ() - e.root.getZ()) + .5f;
       float direction = link.dx() != 0 ? link.dx() : link.dz();
@@ -201,7 +206,7 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
               });
           FieldPattern.guides(e, frame, progress, stroke);
         } else if (frame != null) {
-          FieldPattern.project(left, right, floor + originY, top + originY, time, waves,
+          FieldPattern.project(left, right, floor + originY, top + originY, time, detail, waves,
               color, e.controls, progress, frame, (x, y, X, Y, tint, a, b, d, f) -> {
                 projectionVertex(v, m, link, (x - originU) * direction, y - originY, tint, a);
                 projectionVertex(v, m, link, (X - originU) * direction, y - originY, tint, b);
@@ -209,8 +214,15 @@ public final class FieldRenderer implements BlockEntityRenderer<EmitterEntity> {
                 projectionVertex(v, m, link, (x - originU) * direction, Y - originY, tint, f);
               }, stroke);
         } else {
-          FieldPattern.render(left, right, floor + originY, top + originY, time, waves,
+          FieldPattern.render(left, right, floor + originY, top + originY, time, detail, waves,
               color, e.controls, progress, stroke);
+        }
+        if (glowing) {
+          FieldGlow.ground(e, n, from, to, time, originU, direction, floor + originY, waves,
+              color, glow, v, m);
+          if (first == 0) FieldGlow.post(v, m, link, false, floor, top, color, glow);
+          if (i > link.length() && extent >= link.length())
+            FieldGlow.post(v, m, link, true, floor, top, color, glow);
         }
         if (projected) continue;
         fieldEdge(v, m, link, from, to, top, -1, color, progress);
