@@ -8,6 +8,7 @@
 - Fields cast colored light on the ground beside them and glow where they leave a post.
 - With shader packs enabled, sparks travel along the edges of **Hex lattice** and its corners light up as the charge passes.
 - Access cards and badge holders have new icons that show their front in the inventory.
+- Filter lists show a sampled mob's name tag while it is nearby, so you can tell named mobs of the same type apart.
 - Help boxes stay out of the way after you click a button, and long headings in the tuner are no longer cut off.
 
 ## 1.6.11
