@@ -43,6 +43,8 @@ public final class EmitterEntity extends BlockEntity {
 
   public long crossings = 0;
   public int outputSignal = 0;
+  /** Last tick a field ending at this post reported contact. */
+  long receivedContact = Long.MIN_VALUE / 2;
   public long pulseUntil = 0;
   public String presetId = "";
   public boolean presetLocked;

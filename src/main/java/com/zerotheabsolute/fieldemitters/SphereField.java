@@ -218,11 +218,9 @@ public final class SphereField {
             && old.side() != sign
             && now - old.time() <= 2
             && e.controls.detects(entity, e.owner, direction)) {
-          e.crossings++;
-          FieldAutomation.emit("crossing", e, entity, direction, 1);
-          if (e.controls.sensorMode == 1)
-            FieldSensor.pulse(e, now);
-          e.lastDetection =
+          int count = FieldSensor.count(e, entity);
+          FieldAutomation.emit("crossing", e, entity, direction, count);
+          var detection =
               net.minecraft.network.chat.Component.translatable(
                   "message.fieldemitters.detection.crossing",
                   entity.getName(),
@@ -230,7 +228,7 @@ public final class SphereField {
                       sign < 0
                           ? "direction.fieldemitters.inside"
                           : "direction.fieldemitters.outside"));
-          e.sync();
+          FieldSensor.record(e, count, detection, e.controls.sensorMode == 1, now);
         }
         e.spherePassages.put(entity.getUUID(), new EmitterEntity.Passage(sign, point, now));
       } else {
@@ -253,7 +251,7 @@ public final class SphereField {
                   space
                       .local(player.position())
                       .add(outward.scale((side >= 0 ? 1 : -1) * (margin + .5))));
-          FieldCheckpoint.process(level, e, e.controls, player, direction, entry, now);
+          FieldCheckpoint.process(level, e, e.controls, null, player, direction, entry, now);
         }
       }
     }
