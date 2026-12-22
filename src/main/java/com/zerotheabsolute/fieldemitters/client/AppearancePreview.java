@@ -28,7 +28,12 @@ public final class AppearancePreview {
   boolean night=true, hardware, compact;
 
   public AppearancePreview(EmitterEntity source, ControlSettings draft) {
-    this(source,draft,source.links.isEmpty()?draft.railNormal==1:source.links.get(0).normal()==Direction.Axis.Y);
+    this(source,draft,horizontal(source,draft));
+  }
+
+  private static boolean horizontal(EmitterEntity source, ControlSettings draft) {
+    var connections=FieldConnection.of(source);
+    return connections.isEmpty()?draft.railNormal==1:connections.get(0).link().normal()==Direction.Axis.Y;
   }
 
   AppearancePreview(EmitterEntity source, ControlSettings draft, boolean horizontal) {
