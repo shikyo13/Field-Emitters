@@ -6,14 +6,50 @@ import net.minecraft.world.entity.item.ItemEntity;
 
 /** A passage completes only after the entire entity clears the far side of the plane. */
 public final class FieldSensor {
+  /** Posts tick in no fixed order, so contact reported by the owning post stays valid this long. */
+  private static final int RECEIVED_CONTACT_TICKS = 1;
+
   /** New detections refresh the active pulse without scheduling later output. */
   public static void pulse(EmitterEntity emitter, long now) {
     emitter.pulseUntil = now + emitter.controls.pulseTicks;
   }
 
+  /**
+   * The far post of a field when it owns no field of its own. One end owns each field, so without
+   * this the other end would never count, light its lamp or show what crossed.
+   */
+  static EmitterEntity receiver(ServerLevel level, EmitterEntity owner, EmitterEntity.Link link) {
+    return !link.rail()
+            && level.hasChunkAt(link.target())
+            && level.getBlockEntity(link.target()) instanceof EmitterEntity far
+            && far.links.isEmpty()
+        ? far
+        : null;
+  }
+
+  static int count(EmitterEntity emitter, net.minecraft.world.entity.Entity entity) {
+    return emitter.controls.countItems && entity instanceof ItemEntity item
+        ? item.getItem().getCount()
+        : 1;
+  }
+
+  static void record(
+      EmitterEntity emitter,
+      int count,
+      net.minecraft.network.chat.Component detection,
+      boolean pulse,
+      long now) {
+    emitter.crossings += count;
+    emitter.lastDetection = detection;
+    if (pulse) pulse(emitter, now);
+    emitter.sync();
+  }
+
   public static void tick(ServerLevel level, EmitterEntity e, long now) {
     int mode = e.controls.sensorMode;
-    boolean present = e.isTower() && e.spherePresent;
+    boolean present =
+        e.isTower() && e.spherePresent
+            || e.links.isEmpty() && now - e.receivedContact <= RECEIVED_CONTACT_TICKS;
     boolean monitoring = !e.isRail() || e.root.equals(e.getBlockPos());
     var detected = new java.util.HashSet<String>();
     if (e.powered && monitoring && mode != 0) {
@@ -23,7 +59,8 @@ public final class FieldSensor {
         var space = FieldSpace.at(origin);
         for (var link : origin.links) {
           var settings = origin.settings(link);
-          var t = link.target();
+          var receiver = receiver(level, origin, link);
+          boolean contact = false;
           var area = link.box(p).inflate(3);
           for (var entity :
               level.getEntities(
@@ -64,7 +101,7 @@ public final class FieldSensor {
 
             String key = link.target().asLong() + ":" + entity.getUUID();
             var old = e.passages.get(key);
-            present |=
+            contact |=
                 side == 0
                     && (old != null
                         ? settings.detects(entity, e.owner, link.movement(old.side() < 0), link.inward())
@@ -102,24 +139,22 @@ public final class FieldSensor {
                           + link.normalCoordinate(link.origin(p))
                           + ":"
                           + direction)) {
-                int count =
-                    e.controls.countItems && entity instanceof ItemEntity item
-                        ? item.getItem().getCount()
-                        : 1;
-                e.crossings += count;
+                int count = count(e, entity);
                 FieldAutomation.emit("crossing", e, entity, direction, count);
-                if (mode == 1) pulse(e, now);
-                e.lastDetection =
+                var detection =
                     net.minecraft.network.chat.Component.translatable(
                         "message.fieldemitters.detection.crossing",
                         entity.getName(),
                         net.minecraft.network.chat.Component.translatable(
                             "direction.fieldemitters." + direction.getName()));
-                e.sync();
+                record(e, count, detection, mode == 1, now);
+                if (receiver != null) record(receiver, count, detection, mode == 1, now);
               }
             }
             e.passages.put(key, new EmitterEntity.Passage(side, position, now));
           }
+          present |= contact;
+          if (contact && receiver != null) receiver.receivedContact = now;
         }
       }
       e.passages
