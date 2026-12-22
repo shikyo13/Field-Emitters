@@ -35,7 +35,7 @@ Field Rails cover doorways, pits and shafts. See [Rails](Rails.md).
 
 On Forge 1.20.1 and NeoForge 1.21.1, a powered field holds oxygen in once it finishes forming.
 
-1. Build a room with solid walls, a floor and a ceiling. Place a post on each side of the opening and power both posts. Check that the field fills the entire opening.
+1. Build a room with solid walls, a floor and a ceiling. Place a post on each side of the opening and power either post. Check that the field fills the entire opening.
 2. Supply a Northstar Redux Oxygen Sealer inside the room with oxygen and rotational power. Its speed determines how large a space it can seal.
 3. To let people walk through, open **Blocking** and clear **Players**. The oxygen seal works independently of **Keep rain out**.
 4. Point an Oxygen Detector at the air inside the room. It should stay on as you walk through. If it turns off, check the field’s power, the sealer and any gaps.
