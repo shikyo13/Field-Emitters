@@ -34,6 +34,11 @@ final class FieldButton extends Button {
     return this;
   }
   private Tooltip hoverTooltip, clippedTooltip;
+  /**
+   * Where the pointer was at the last click. Help stays hidden until it moves, so it never covers
+   * the row or message the click just changed. Shared because a click often rebuilds the page.
+   */
+  private static int clickedX = Integer.MIN_VALUE, clickedY = Integer.MIN_VALUE;
   private String clippedText;
 
   FieldButton(int x, int y, int w, int h, Component title, OnPress action, boolean selected) {
@@ -67,12 +72,24 @@ final class FieldButton extends Button {
   @Override
   public void setTooltip(Tooltip tooltip) {
     hoverTooltip = tooltip;
-    super.setTooltip(isHovered() ? tooltip : null);
+    super.setTooltip(null);
+  }
+
+  @Override
+  public void onClick(double mx, double my) {
+    clickedX = (int) mx;
+    clickedY = (int) my;
+    super.onClick(mx, my);
   }
 
   @Override
   protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
-    super.setTooltip(isHovered() ? hoverTooltip != null ? hoverTooltip : clippedTooltip() : null);
+    boolean clickedHere = mx == clickedX && my == clickedY;
+    if (!clickedHere && isHovered()) clickedX = clickedY = Integer.MIN_VALUE;
+    super.setTooltip(
+        isHovered() && !clickedHere
+            ? hoverTooltip != null ? hoverTooltip : clippedTooltip()
+            : null);
     var font = net.minecraft.client.Minecraft.getInstance().font;
     if (navigation != null) {
       int x = getX(), y = getY();

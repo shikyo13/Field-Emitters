@@ -54,6 +54,8 @@ final class SetupScreen extends FittedScreen {
     return null;
   }
   private static final int W=TunerFrame.BODY,R=296,P=282;
+  /** Where the reset button starts on the preset pages, beside the heading. */
+  private static final int RESET_ALL=143;
   private static final ControlTab[] SECTIONS={ControlTab.BLOCKING,ControlTab.SENSOR,ControlTab.DAMAGE,
       ControlTab.SOUNDS,ControlTab.APPEARANCE};
   static final String[] GROUPS={"hostile","passive","players","drops","nonliving","projectiles"};
@@ -88,6 +90,8 @@ final class SetupScreen extends FittedScreen {
   private int numeric=-1;
   private int pulseTicks;
 
+  /** Every field at this emitter is crossed along one axis, so a test only has two directions. */
+  private final boolean oneAxis;
 
   SetupScreen(ControlScreen parent,EmitterEntity emitter,int link,
       int page,boolean floorAvailable) {
@@ -100,7 +104,9 @@ final class SetupScreen extends FittedScreen {
     draft=parent.revision;
     s=draft.s;
     probe=new RuleProbe(emitter,s);
-    var span=emitter.links.isEmpty()?null:emitter.links.get(Math.max(0,link));
+    var connections=FieldConnection.of(emitter);
+    oneAxis=FieldConnection.shareAxis(connections);
+    var span=connections.isEmpty()?null:connections.get(Math.max(0,link)).link();
     inward=span==null?null:span.inward();
     move=inward!=null?inward:span==null?Direction.SOUTH:span.movement(span.normal()!=Direction.Axis.Y);
     if(parent.guardDirection==null) {
@@ -125,7 +131,7 @@ final class SetupScreen extends FittedScreen {
   }
 
   private Direction next(Direction side) {
-    if(draft.link||inward!=null||emitter.links.size()==1&&!emitter.isTower())return side.getOpposite();
+    if(draft.link||inward!=null||oneAxis&&!emitter.isTower())return side.getOpposite();
     return switch(side) {
       case NORTH -> Direction.EAST; case EAST -> Direction.SOUTH; case SOUTH -> Direction.WEST;
       case WEST -> Direction.DOWN; case DOWN -> Direction.UP; case UP -> Direction.NORTH;
@@ -288,7 +294,7 @@ final class SetupScreen extends FittedScreen {
       });
     }
     if(page>=PRESETS) {
-      button(R+143,9,139,21,text("resetAll"),false,()->ask(text(draft.link?"resetLink":"resetHelp"),
+      button(R+RESET_ALL,9,P-RESET_ALL,21,text("resetAll"),false,()->ask(text(draft.link?"resetLink":"resetHelp"),
           ()->change(()->draft.reset(-1))));
       String[] names={text("builtin"),text("mine"),text("looks"),text("recent")};
       for(int i=0;i<4;i++) {
@@ -664,7 +670,7 @@ final class SetupScreen extends FittedScreen {
       if(!compact)label(g,page>=PRESETS?Component.translatable(ControlTab.PRESETS.translationKey()).getString():
           title(page)+"   /   "+(page==BLOCK?groupLabel(effective()):page==SENSOR?
               common(MODES[(draft.link?emitter.controls:s).sensorMode]):page==DAMAGE?
-              (s.damageEnabled?hp(s.damageAmount):common("off")):common(STYLES[s.soundStyle])),R,16,P-143,0xFFB6F2FA);
+              (s.damageEnabled?hp(s.damageAmount):common("off")):common(STYLES[s.soundStyle])),R,16,page>=PRESETS?P-RESET_ALL:P,0xFFB6F2FA);
       if(page<SOUND) {
         paragraph(g,!shared&&effective()==draft.filter(page)?common("this_direction_uses_the_shared_filter_choose_rule"):
             text("scopeHelp"),R,75,P,page==DAMAGE?2:4,0xFFA8C9DA);

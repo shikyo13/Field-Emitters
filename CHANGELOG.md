@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.12
+
+- Both posts of a field now count crossings, light their lamp and show what crossed last. A checkpoint can use a chest beside either post.
+- The link map, **Connections** and the setup examples work from either post. Opening a field from its second post goes straight to that field's settings.
+- **Count each item** works on domes and spheres.
+- Fields cast colored light on the ground beside them and glow where they leave a post.
+- With shader packs enabled, sparks travel along the edges of **Hex lattice** and its corners light up as the charge passes.
+- Access cards and badge holders have new icons that show their front in the inventory.
+- Help boxes stay out of the way after you click a button, and long headings in the tuner are no longer cut off.
+
 ## 1.6.11
 
 - Fields with **Keep rain out** enabled now stop rain splashes even when another mod also filters them.
