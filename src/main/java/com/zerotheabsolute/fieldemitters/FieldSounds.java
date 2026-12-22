@@ -9,6 +9,8 @@ import net.minecraft.world.phys.Vec3;
 /** Short vanilla sound palettes, no looping hum. Every field sound passes the master switch. */
 public final class FieldSounds {
   public static final int PALETTES = 4;
+  /** How far impacts and damage drift from their pitch, so repeated hits do not sound identical. */
+  private static final float PITCH_DRIFT = .06f;
 
   private FieldSounds() {}
 
@@ -32,7 +34,11 @@ public final class FieldSounds {
     var voice = voice(c.soundStyle, event);
     if (event != 3) pos = FieldSpace.at(e).world(pos);
     level.playSound(null, pos.x, pos.y, pos.z, voice.sound(), SoundSource.BLOCKS,
-        voice.volume(), voice.pitch());
+        voice.volume(), event < 2 ? voice.pitch() : varied(level, voice.pitch()));
+  }
+
+  private static float varied(ServerLevel level, float pitch) {
+    return pitch * (1 + PITCH_DRIFT * (level.random.nextFloat() * 2 - 1));
   }
 
   /**
