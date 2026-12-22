@@ -134,6 +134,7 @@ public final class RailRenderer {
                   high);
       var frame = FieldPattern.projected(e) && progress < 1
           ? projectionFrame(e, l, across, uAxis, vAxis, origin) : null;
+      var detail = DetailFocus.of(e, l, uAxis, vAxis);
       var impacts = waves(e, l, surface, partial, u0, v0, au, av, bu, bv);
       if (material != null) {
         material.sheet(left, right, bottom, top, progress, e, impacts, frame, surface.twisted(),
@@ -150,6 +151,7 @@ public final class RailRenderer {
             bottom,
             top,
             time,
+            detail,
             impacts,
             e.color,
             e.controls,
@@ -169,6 +171,7 @@ public final class RailRenderer {
             bottom,
             top,
             time,
+            detail,
             impacts,
             e.color,
             e.controls,

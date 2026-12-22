@@ -56,6 +56,7 @@ final class FieldPattern {
       float bottom,
       float top,
       float time,
+      DetailFocus detail,
       ImpactWaves waves,
       int color,
       ControlSettings settings,
@@ -86,7 +87,7 @@ final class FieldPattern {
                   bd * PlanarProjection.coverage(style, frame, b, d, reveal) * opacity,
                   ad * PlanarProjection.coverage(style, frame, a, d, reveal) * opacity));
     if (settings.pattern == 0) {
-      FieldLattice.draw(left, right, bottom, top, time, waves, color, settings.accentColor(color),
+      FieldLattice.draw(left, right, bottom, top, time, detail, waves, color, settings.accentColor(color),
           (x1,y1,x2,y2,w,c,a) -> {
             float mask = PlanarProjection.coverage(style, frame, (x1+x2)*.5f, (y1+y2)*.5f, reveal);
             if (mask > 0) stroke.draw(x1,y1,x2,y2,w,c,a*mask*opacity);
@@ -118,6 +119,7 @@ final class FieldPattern {
       float bottom,
       float top,
       float time,
+      DetailFocus detail,
       ImpactWaves waves,
       int color,
       ControlSettings settings,
@@ -126,7 +128,7 @@ final class FieldPattern {
     if (settings.pattern == 0 && (settings.formation != 1 || progress >= 1)) {
       stroke.draw(left, (bottom + top) * .5f, right, (bottom + top) * .5f,
           (top - bottom) * .5f, color, .105f * progress);
-      FieldLattice.draw(left, right, bottom, top, time, waves, color, settings.accentColor(color),
+      FieldLattice.draw(left, right, bottom, top, time, detail, waves, color, settings.accentColor(color),
           (x1,y1,x2,y2,w,c,a) -> stroke.draw(x1,y1,x2,y2,w,c,a*progress));
       return;
     }
