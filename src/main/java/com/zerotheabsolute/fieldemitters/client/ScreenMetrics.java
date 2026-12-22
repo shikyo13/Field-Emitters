@@ -18,6 +18,8 @@ final class ScreenMetrics {
   static final int DIRECTION_BUTTON_WIDTH = 61;
   static final int MENU_HEIGHT = 30;
   static final int MENU_STEP = MENU_HEIGHT + COLUMN_GAP;
+  /** Room the Overview page needs below its settings when the redstone side row is shown. */
+  static final int REDSTONE_ROW_CLEARANCE = 6;
   static final int THIRD_CONTENT_WIDTH = (CONTENT_WIDTH - 2 * COLUMN_GAP) / 3;
   static final int THIRD_COLUMN_STEP = THIRD_CONTENT_WIDTH + COLUMN_GAP;
   static final int BACK_WIDTH = 70;
