@@ -1,6 +1,7 @@
 package com.zerotheabsolute.fieldemitters.client;
 
 import com.zerotheabsolute.fieldemitters.EmitterEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -11,7 +12,7 @@ record DetailFocus(int level, float u, float v, float off) {
   static DetailFocus of(EmitterEntity e, EmitterEntity.Link link, Vec3 uAxis, Vec3 vAxis) {
     int level = FieldVisuals.detail(e);
     if (FieldRenderClock.preview(e)) return new DetailFocus(level, Float.NaN, 0, 0);
-    var camera = FieldRenderTracking.camera(e);
+    var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     var local = camera.subtract(Vec3.atLowerCornerOf(e.root));
     double plane = link.normalCoordinate(link.origin(e.getBlockPos()));
     return new DetailFocus(level, (float) local.dot(uAxis), (float) local.dot(vAxis),

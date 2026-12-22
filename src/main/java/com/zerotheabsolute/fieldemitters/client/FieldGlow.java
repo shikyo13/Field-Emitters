@@ -127,11 +127,12 @@ final class FieldGlow {
     boolean alongX = link.dx() != 0;
     float x = .5f + along * link.dx() + (alongX ? 0 : across);
     float z = .5f + along * link.dz() + (alongX ? across : 0);
-    v.addVertex(m, x, y, z)
-        .setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha)
-        .setUv(.5f, .5f)
-        .setOverlay(OverlayTexture.NO_OVERLAY)
-        .setLight(0xF000F0)
-        .setNormal(0, 1, 0);
+    v.vertex(m, x, y, z)
+        .color((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha)
+        .uv(.5f, .5f)
+        .overlayCoords(OverlayTexture.NO_OVERLAY)
+        .uv2(0xF000F0)
+        .normal(0, 1, 0)
+        .endVertex();
   }
 }
