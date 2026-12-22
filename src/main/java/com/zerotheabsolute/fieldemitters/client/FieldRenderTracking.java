@@ -43,6 +43,12 @@ public final class FieldRenderTracking {
     DRAWN.add(emitter);
   }
 
+  /** Loaded emitters in this level, in a stable order. */
+  static List<EmitterEntity> nearby(net.minecraft.world.level.Level level) {
+    return TRACKED.stream().filter(e -> level != null && e.getLevel() == level && current(e))
+        .sorted(java.util.Comparator.comparing(EmitterEntity::getBlockPos)).toList();
+  }
+
   static boolean current(EmitterEntity emitter) {
     var level = Minecraft.getInstance().level;
     return level != null && !emitter.isRemoved() && emitter.getLevel() == level

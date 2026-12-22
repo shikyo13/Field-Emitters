@@ -255,8 +255,13 @@ public final class ControlScreen extends FittedScreen
     return UiText.text("screen.fieldemitters.control.pattern", UiText.text("screen.fieldemitters.control." + key));
   }
 
+  /** The redstone side row is taller than the space above the shortcuts, so they move down. */
+  private int overviewTop() {
+    return top + (draft.inputMode == 0 ? 0 : ScreenMetrics.REDSTONE_ROW_CLEARANCE);
+  }
+
   private void drawDevice(GuiGraphics g) {
-    int x = left + 12, y = top + 174;
+    int x = left + 12, y = overviewTop() + 174;
     int accent = 0xFF000000 | FieldVisuals.tint(draft,color);
     g.fill(x, y, x + 380, y + 115, 0xFF182B3C);
     g.fill(x, y, x + 115, y + 115, 0xFF203547);
@@ -422,17 +427,34 @@ public final class ControlScreen extends FittedScreen
   private void map() {
     applyPending();
     edits.cancelPoll();
-    if(!emitter.links.isEmpty())minecraft.setScreen(new LinkMap(this,emitter,selectedLink));
+    if(connected())minecraft.setScreen(new LinkMap(this,emitter,selectedLink));
+  }
+
+  private boolean connected() {return !FieldConnection.of(emitter).isEmpty();}
+
+  /** Opens one field's settings on the emitter that stores them. */
+  void inspect(FieldConnection connection) {
+    if(connection.owner()==emitter){inspectLink(connection.link().target());return;}
+    if(!FieldControls.editable(connection.owner(),minecraft.player)){
+      notice=UiText.text("screen.fieldemitters.fieldclient.this_field_is_private_ask_its_owner_for");
+      returnTo(ControlTab.CONNECTIONS);
+      return;
+    }
+    leave(()->{
+      var owner=new ControlScreen(connection.owner());
+      minecraft.setScreen(owner);
+      owner.inspectLink(connection.link().target());
+    });
   }
 
   private void overviewShortcuts() {
-    int y = top + 149;
+    int y = overviewTop() + 149;
     addRenderableWidget(new FieldButton(left+12,y,132,21,Component.literal(SetupScreen.text("title")),
         b -> open(ControlTab.PRESETS),true)).withTooltip(SetupScreen.text("presetHelp"));
     addRenderableWidget(new FieldButton(left+148,y,114,21,Component.literal(SetupScreen.common("fields")),
         b -> leave(RemoteScreen::openManager),false));
     addRenderableWidget(new FieldButton(left+266,y,126,21,Component.literal(SetupScreen.text("map")),
-        b -> map(),false)).active=!emitter.links.isEmpty();
+        b -> map(),false)).active=connected();
   }
 
   void inspectLink(net.minecraft.core.BlockPos target) {
@@ -863,7 +885,7 @@ public final class ControlScreen extends FittedScreen
         left+12,row));
     row+=20;
     addRenderableWidget(new FieldButton(left+12,row,380,22,Component.literal(SetupScreen.text("map")),
-        b->map(),true)).active=!emitter.links.isEmpty();
+        b->map(),true)).active=connected();
     row+=26;
     if(selectedLink>=0) {
       button(Control.EDITING,SetupScreen.common("default_rules_for_this_emitter"),()->inspectLink(null));
@@ -1451,7 +1473,7 @@ public final class ControlScreen extends FittedScreen
               (emitter.isRail() ? UiText.text("screen.fieldemitters.control.rail_chain") : ""),
               detector.crossings),
           left + 12,
-          top + 297,
+          overviewTop() + 297,
           0xCAD6E5,
           false);
       g.drawString(
@@ -1460,7 +1482,7 @@ public final class ControlScreen extends FittedScreen
               UiText.text("screen.fieldemitters.control.last_detected", detector.lastDetection),
               ScreenMetrics.CONTENT_WIDTH),
           left + 12,
-          top + 311,
+          overviewTop() + 311,
           0xCAD6E5,
           false);
     }
@@ -1477,13 +1499,13 @@ public final class ControlScreen extends FittedScreen
             false);
         y += 14;
       }
-      for (var link : emitter.links) {
+      for (var connection : FieldConnection.of(emitter)) {
         g.drawString(
             font,
             UiText.text(
                 "screen.fieldemitters.control.field_to_blocks",
-                link.target().toShortString(),
-                link.length()),
+                connection.endpoint().toShortString(),
+                connection.link().length()),
             left + 12,
             y,
             0xCAD6E5,
