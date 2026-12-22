@@ -47,7 +47,7 @@ final class LinkMap extends FittedScreen {
       button(381,231,119,20,"▶",false,()->{first=first+6<links.size()?first+6:0;selected=first;clearWidgets();init();});
     }
     button(12,267,79,24,AppearanceScreen.text("cancel"),false,this::onClose);
-    button(95,267,157,24,SetupScreen.common("default_rules_for_this_emitter"),false,()->parent.inspectLink(null));
+    button(95,267,157,24,SetupScreen.common("default_rules_for_this_emitter"),false,parent::inspectNetwork);
     button(258,267,242,24,SetupScreen.text("testLink")+" "+(selected+1),true,()->parent.inspect(links.get(selected)));
   }
 
@@ -81,7 +81,9 @@ final class LinkMap extends FittedScreen {
         g.fill(x-1,y-1,x+1,y+1,ink);
       }
       g.fill(cx+dx-8,cy+dz-8,cx+dx+9,cy+dz+9,ink);
-      g.drawCenteredString(font,Integer.toString(id+1),cx+dx,cy+dz-4,0xFF132A36);
+      String number=Integer.toString(id+1);
+      // Dark digits on a bright marker smear with a shadow behind them.
+      g.drawString(font,number,cx+dx+1-font.width(number)/2,cy+dz-3,0xFF132A36,false);
     }
     g.fill(cx-5,cy-5,cx+6,cy+6,0xFFFFFFFF);
     super.render(g,fitMouse(mx),fitMouse(my),partial);
