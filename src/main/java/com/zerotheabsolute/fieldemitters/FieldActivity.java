@@ -75,7 +75,7 @@ public final class FieldActivity {
           int cross = link.rail() ? link.crossIndex(pos, center) : 0;
           if (cross < 0 || cross >= link.width() ||
               !link.rail() && (center.y < link.ground()[i] || center.y > link.ground()[i]+5)) continue;
-          if (now - e.transition < e.formationTicks(link, i, cross)) continue;
+          if (now - e.transition < e.formationTicks(link, i, center)) continue;
           var movement = FieldContact.movement(e, link, player, center);
           boolean stops = blocked(e, e.settings(link), player, movement, link.inward());
           if (!stops && e.controls.passage) {
