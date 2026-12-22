@@ -28,5 +28,10 @@ record FieldConnection(EmitterEntity owner, EmitterEntity.Link link, BlockPos en
     return connections.stream().map(connection -> connection.link.normal()).distinct().count() == 1;
   }
 
+  /** True when this field is the one stored at an emitter under a target. */
+  boolean stores(EmitterEntity emitter, BlockPos target) {
+    return owner.getBlockPos().equals(emitter.getBlockPos()) && link.target().equals(target);
+  }
+
   boolean custom() {return owner.overrides.containsKey(link.target());}
 }
