@@ -269,7 +269,9 @@ final class FieldMaterial {
     if (pack != null && !strokes && pattern != FieldVisuals.STEALTH)
       density = Math.max(density, area>500 ? 1 : 2+detail);
     if (nearEye != null && area <= 512) density = Math.max(density, 2);
-    fill(left, right, bottom, top, progress, opacity, waves, style, frame, dissolving, density, out);
+    fill(left, right, bottom, top, progress, opacity, waves,
+        pattern == FieldVisuals.RUNES ? PlanarDetails.RUNE_SURFACE_WAVE : HexFieldPattern.Style.FIELD,
+        style, frame, dissolving, density, out);
     if (!strokes) return;
 
     float phase = phase();
@@ -292,7 +294,7 @@ final class FieldMaterial {
   }
 
   private static void fill(float left, float right, float bottom, float top, float progress, float opacity,
-      ImpactWaves waves, SphereFormation style, PlanarProjection.Frame frame, boolean dissolving,
+      ImpactWaves waves, HexFieldPattern.Style band, SphereFormation style, PlanarProjection.Frame frame, boolean dissolving,
       int density, Plane out) {
     boolean impacts = waves != ImpactWaves.NONE;
     if (density == 0) {
@@ -304,7 +306,6 @@ final class FieldMaterial {
     }
     int x0 = (int) Math.floor(left * density), y0 = (int) Math.floor(bottom * density);
     int x1 = (int) Math.ceil(right * density), y1 = (int) Math.ceil(top * density);
-    var band = HexFieldPattern.Style.FIELD;
     // Reuse adjacent samples across both axes, including narrow cells at a terrain step.
     int rows = y1 - y0 + 1;
     float[] prev = new float[rows * 2], next = new float[rows * 2];
