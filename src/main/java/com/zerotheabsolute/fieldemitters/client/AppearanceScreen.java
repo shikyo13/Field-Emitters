@@ -134,7 +134,7 @@ final class AppearanceScreen extends FittedScreen {
       case 1 -> {s.finish=0;defaultFinish=0;}
       case 2 -> {
         s.weather=s.environment=s.approach=false;
-        s.passage=s.footsteps=true;
+        s.impactEffects=s.passage=s.footsteps=true;
       }
       case 4 -> {quality=2;detail=3;budget=240;glass=parts=true;quiet=false;}
     }
@@ -225,9 +225,10 @@ final class AppearanceScreen extends FittedScreen {
   private void response() {
     toggle(0,"weather",s.weather,v->s.weather=v);
     toggle(1,"environment",s.environment,v->s.environment=v);
-    toggle(2,"passage",s.passage,v->s.passage=v);
-    toggle(3,"approach",s.approach,v->s.approach=v);
-    if(emitter.isRail()) toggle(4,"footsteps",s.footsteps,v->s.footsteps=v);
+    toggle(2,"impactEffect",s.impactEffects,v->s.impactEffects=v);
+    toggle(3,"passage",s.passage,v->s.passage=v);
+    toggle(4,"approach",s.approach,v->s.approach=v);
+    if(emitter.isRail()) toggle(5,"footsteps",s.footsteps,v->s.footsteps=v);
   }
 
   private int renderingDetail() { return quality==4?detail:quality; }

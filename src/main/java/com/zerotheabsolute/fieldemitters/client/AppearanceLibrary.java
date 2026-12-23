@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 final class AppearanceLibrary {
   private static final String[] NUMBERS={"Pattern","Palette","Intensity","Finish","Formation","ParticleColor"};
   private static final String[] FLAGS={"CustomAccent","Weather","Environment","Passage","Footsteps","Approach",
-      "Animation"};
+      "Animation","ImpactEffects"};
   private final Path folder=Minecraft.getInstance().gameDirectory.toPath().resolve("config/fieldemitters/styles");
   private final JsonObject[] slots=new JsonObject[6];
 
@@ -21,6 +21,8 @@ final class AppearanceLibrary {
       try {
         if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS) || Files.size(p)>8192) continue;
         JsonObject object=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+        // Looks saved before this switch existed always showed impacts.
+        if (!object.has("ImpactEffects")) object.addProperty("ImpactEffects",true);
         if (object.has("name") && object.get("name").getAsString().length()<=32) {
           restore(object,new ControlSettings());
           slots[i]=object;
