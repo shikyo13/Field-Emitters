@@ -130,8 +130,8 @@ final class CheckpointScreen extends FittedScreen {
           UiText.text(
               "screen.fieldemitters.control.rules_for",
               (direction == null
-                  ? UiText.text("screen.fieldemitters.control.all_directions")
-                  : UiText.direction(direction))),
+                  ? SetupScreen.text("baseRule")
+                  : ControlScreen.travelName(direction))),
           52,
           () ->
               direction =
@@ -142,24 +142,15 @@ final class CheckpointScreen extends FittedScreen {
                           : Direction.values()[direction.ordinal() + 1],
           "checkpoint_rule_help");
       var f = direction == null ? s.players : s.directions.resolve(direction, s.players);
-      button(
-                  UiText.text(
-                      "screen.fieldemitters.control.rule_source",
-                      (direction == null
-                          ? UiText.text("screen.fieldemitters.control.shared")
-                          : s.directions.has(direction)
-                              ? UiText.text("screen.fieldemitters.control.custom")
-                              : UiText.text("screen.fieldemitters.control.shared"))),
-                  74,
-                  () -> {
-                    if (direction != null) {
-                      if (s.directions.has(direction)) s.directions.inherit(direction);
-                      else s.directions.set(direction, EntityFilter.load(s.players.save()));
-                    }
-                  },
-                  "checkpoint_rule_help")
-              .active =
-          direction != null;
+      if (direction != null) button(
+          SetupScreen.text(s.directions.has(direction) ? "inheritFilter" : "createFilter"),
+          74,
+          () -> {
+            if (s.directions.has(direction)) s.directions.inherit(direction);
+            else s.directions.set(direction, EntityFilter.load(s.players.save()));
+          },
+          "checkpoint_rule_help");
+      if (direction != null) {
       var inspect =
           addRenderableWidget(
               new FieldButton(
@@ -182,12 +173,13 @@ final class CheckpointScreen extends FittedScreen {
                   false));
       inspect.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
           Component.literal(text("checkpoint_inspect_help"))));
-      inspect.active = direction != null && s.directions.has(direction);
+      inspect.active = s.directions.has(direction);
+      }
       addRenderableWidget(
                   new FieldButton(
-                      left + 205,
-                      top + 96,
-                      187,
+                      left + (direction == null ? 12 : 205),
+                      top + (direction == null ? 74 : 96),
+                      direction == null ? ScreenMetrics.CONTENT_WIDTH : 187,
                       18,
                       Component.literal(
                           UiText.text(

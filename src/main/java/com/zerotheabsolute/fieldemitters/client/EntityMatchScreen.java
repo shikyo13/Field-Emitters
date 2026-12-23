@@ -91,7 +91,7 @@ final class EntityMatchScreen extends FittedScreen {
     Component error = FieldControls.validate(filter);
     if (error == null) {
       apply.run();
-      status = UiText.text("screen.fieldemitters.control.changes_applied");
+      status = UiText.text("screen.fieldemitters.playerlist.changes_apply_immediately");
     } else status = error.getString();
   }
 

@@ -130,10 +130,12 @@ public final class RemoteScreen extends FittedScreen {
       String detail =
           selected == null
               ? UiText.text(
-                  "screen.fieldemitters.remote.emitters_running",
-                  e.getList("Members", 10).size(),
-                  e.getInt("Running"),
-                  BlockPos.of(e.getLong(e.contains("Origin") ? "Origin" : "Pos")).toShortString())
+                      "screen.fieldemitters.remote.emitters_running",
+                      e.getList("Members", 10).size(),
+                      e.getInt("Running"))
+                  // Without a name, the title above already gives the position.
+                  + (e.getString("Name").isBlank() ? "" : " | " + BlockPos.of(
+                      e.getLong(e.contains("Origin") ? "Origin" : "Pos")).toShortString())
               : e.getBoolean("Powered")
                   ? UiText.text("screen.fieldemitters.control.field_running")
                   : UiText.text("screen.fieldemitters.remote.idle_open_to_view_power_and_settings");

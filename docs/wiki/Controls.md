@@ -4,9 +4,9 @@ Right-click an emitter with an empty hand or the Field Tuner. The header shows t
 
 ## Try a crossing
 
-1. Open **Presets** from the sidebar or choose **Quick setup** on Overview. Select **One-way guard**. A hostile mob approaches the field. Look below the example for the blocking, sensor and damage results. A contact signal can light a lamp even if the creature cannot cross.
-2. Change **Test from**. The same mob can pass from the other side. **Test as** changes the visitor. Shift-click to step back. **You** uses your own inventory and cards. A simulated visitor carries the item in your off hand.
-3. Use **Guarded direction** to turn the guard around. This changes the preset itself. To tune just one rule, open **Blocking**, **Sensor** or **Damage** and choose **Travel**.
+1. Open **Presets** from the sidebar or **Choose a preset** on Overview. Select **One-way guard**. A hostile mob approaches the field. Look below the example for the blocking, sensor and damage results. A contact signal can light a lamp even if the creature cannot cross.
+2. Change **Direction**. The same mob can pass from the other side. **Test with** changes the visitor. Shift-click to step back. **You** uses your own inventory and cards. A simulated visitor carries the item in your off hand.
+3. Use **Guarded direction** to turn the guard around. This changes the preset itself. To tune just one rule, open **Blocking**, **Sensor** or **Damage** and choose **Active directions**.
 4. The example assumes the field is fully formed and powered. Try **Replay** or **Pause**. **Preview sound** plays sounds in the example. **Hide example** switches to a compact menu.
 5. Check the pending sections in the footer and apply. Use **Open field** in Presets to clear the default blocking categories and turn off damage and detection. Check any explicit exceptions and link overrides separately.
 
@@ -27,15 +27,15 @@ Local files survive discarding a field draft. Access, named exceptions, individu
 | **Overview** | Enable the network, see energy and operating status, and set the redstone input. |
 | **Field** | Set tower shape and radius or rail orientation. Turn on **Keep rain out** to block rain and prevent snow buildup below a fully formed dome, sphere or horizontal rail field. Existing snow stays in place. |
 | **Blocking** | Choose which categories the field stops. |
-| **Sensor** | Set detection, output side, stack counting and pulse length. A pulse requires a complete crossing. Queue a counter reset in **Advanced**. |
+| **Sensor** | Set **Redstone signal**, **Signal side**, stack counting and pulse length. A pulse requires a complete crossing. Queue a counter reset in **Exceptions & age**. |
 | **Damage** | Choose targets, enable contact damage, and set the amount and interval. The HP shortcuts change only the amount. Two HP equal one heart. |
 | **Sounds** | Choose a sound set, enable events and audition individual sounds. Passage sound requires the passage effect in **Appearance → Response**. |
-| **Connections** | Open the link map and choose a single connection or the network defaults. |
+| **Connections** | Open the link map and choose a single connection to give it its own rules. |
 | **Access** | Open Field management, Access cards or Inventory checkpoint. Management actions and issuing or revoking cards take effect separately from the draft. |
 
 ## Filter details
 
-Blocking, Sensor and Damage have independent filters. Select a direction at the top of the rule and switch to a custom filter to give that direction its own targets. **Travel** selects the directions the rule covers. **Advanced** opens age, matching criteria and exception lists. Choose **+** to add an entry, including a sampled mob or player. See [Blocking filters](Filters.md).
+Blocking, Sensor and Damage have independent filters. They start with one set of rules for all directions. Click **Rules for** to pick one direction, then **Set own rules** to change only that direction. **Active directions** selects the directions the rules cover. **Exceptions & age** opens the exception lists, the age setting and **One entity or label**. Choose **+** to add an entry, including a sampled mob or player. See [Blocking filters](Filters.md).
 
 Click a numeric value to enter an exact amount, hit interval or pulse length. Hold Shift while stepping to change it faster. Pulse length is available in pulse mode.
 
@@ -46,7 +46,7 @@ Drag the example to rotate it. Click the field to test an impact or choose **Rep
 | Page | Controls |
 |---|---|
 | **Patterns** | Choose a pattern, color, intensity and formation animation. Aurora also offers palettes. |
-| **Hardware** | Change the finish and compare folded and deployed hardware. **My default** applies locally to items and hardware using **Default finish**. |
+| **Hardware** | Change the finish and compare folded and deployed hardware. **My default finish** applies locally to items and hardware using **Default finish**. |
 | **Response** | Choose weather, biome, impact, approach and passage effects. Turn off **Impact effect** to hide the light and ripples where something hits the field; blocking, damage and sounds keep working. Rails also react to footsteps and landings. Rain effects alone leave the weather unchanged. |
 | **Graphics** | Set local quality. **Custom** exposes rendering detail, weather effects per frame, refraction and moving hardware. |
 | **Advanced** | Enter hex colors, set a separate effect color and control lighting, visibility and direction guides. |
@@ -61,7 +61,7 @@ Connected emitters share settings. A newly linked emitter inherits the network's
 
 Use **Overview → Link map** to select a numbered endpoint, then choose **Edit link**. The map shows links from this emitter. Coordinates include height.
 
-In **Connections**, select **Network defaults** to edit the whole network. Select a particular connection to give it different Blocking, Sensor or Damage filters. **Use network defaults** removes that connection's custom filters. Appearance, power and redstone settings apply to the network.
+In **Connections**, open the **Link map** and pick a connection to give it its own Blocking, Sensor and Damage rules. **Use network rules** removes them again. **Edit whole network** goes back to the settings every connection shares. Appearance, power and redstone settings apply to the network.
 
 Settings survive world reloads. If two networks reconnect, the most recently edited settings are used. Connection-specific filters remain attached to their connections.
 

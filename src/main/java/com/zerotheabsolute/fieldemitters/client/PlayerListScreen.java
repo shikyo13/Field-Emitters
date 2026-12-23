@@ -40,7 +40,9 @@ final class PlayerListScreen extends FittedScreen {
 
   private String mode() {
     if (filter.playerMode == 0)
-      return UiText.text("screen.fieldemitters.playerlist.players_use_the_general_filter");
+      return UiText.text(purpose == FilterPurpose.CHECKPOINT
+          ? "screen.fieldemitters.playerlist.mode.inspect_everyone"
+          : "screen.fieldemitters.playerlist.players_use_the_general_filter");
     String key =
         switch (purpose) {
           case BLOCKING -> filter.playerMode == 1 ? "block_listed" : "allow_listed";
@@ -69,7 +71,7 @@ final class PlayerListScreen extends FittedScreen {
     button(
         UiText.text("screen.fieldemitters.playerlist.access_groups_badges"),
         12,
-        80,
+        76,
         ScreenMetrics.CONTENT_WIDTH,
         () -> minecraft.setScreen(new AccessScreen(this, pos, filter, apply)))
         .withTooltip(UiText.text("screen.fieldemitters.playerlist.access_groups_help"));
@@ -257,7 +259,7 @@ final class PlayerListScreen extends FittedScreen {
     drawLabel(g, UiText.text("screen.fieldemitters.playerlist.player_list", purpose.title()), left + 12, top + 12, ScreenMetrics.CONTENT_WIDTH, 0xFFE0F3FF);
     drawParagraph(g, Component.literal(
             UiText.text(
-                "screen.fieldemitters.playerlist.list_modes_replace_the_general_filter_for_players")), left + 12, top + 58, ScreenMetrics.CONTENT_WIDTH, 36, 0xFFADBED0);
+                "screen.fieldemitters.playerlist.list_modes_replace_the_general_filter_for_players")), left + 12, top + 54, ScreenMetrics.CONTENT_WIDTH, 22, 0xFFADBED0);
     drawLabel(g, UiText.text("screen.fieldemitters.management.minecraft_account_name_or_uuid"), left + 12, top + 98, ScreenMetrics.CONTENT_WIDTH, 0xFFADBED0);
     drawLabel(g, UiText.text("screen.fieldemitters.playerlist.saved_players"), left + 12, top + 133, ScreenMetrics.CONTENT_WIDTH, 0xFFADBED0);
     if (filter.playerList.isEmpty())

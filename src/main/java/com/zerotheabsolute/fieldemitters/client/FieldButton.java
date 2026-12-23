@@ -33,6 +33,8 @@ final class FieldButton extends Button {
     setting = true;
     return this;
   }
+  /** Free space left and right of a centered label, together. A longer label is cut short. */
+  private static final int LABEL_MARGIN = 4;
   private Tooltip hoverTooltip, clippedTooltip;
   /**
    * Where the pointer was at the last click. Help stays hidden until it moves, so it never covers
@@ -130,7 +132,7 @@ final class FieldButton extends Button {
           getY() + height - 2,
           0xFF000000 | swatch);
     int textColor = !active ? 0xFF92A9BB : selected ? 0xFFA0F5FF : 0xFFD8E6F3;
-    int padding = subtitle == null ? 8 : 16;
+    int padding = subtitle == null ? LABEL_MARGIN : 16;
     String fullText = getMessage().getString();
     if (setting && font.width(fullText) <= width - 30) {
       int split = fullText.indexOf(':');
@@ -173,7 +175,7 @@ final class FieldButton extends Button {
   private Tooltip clippedTooltip() {
     var font = net.minecraft.client.Minecraft.getInstance().font;
     String title = getMessage().getString();
-    boolean clipped = font.width(title) > width - (navigation != null ? 30 : subtitle == null ? 8 : 16)
+    boolean clipped = font.width(title) > width - (navigation != null ? 30 : subtitle == null ? LABEL_MARGIN : 16)
         || subtitle != null && font.width(subtitle) > width - 16;
     if (!clipped) return null;
     String text = subtitle == null ? title : title + "\n" + subtitle;
