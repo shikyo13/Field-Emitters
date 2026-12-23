@@ -1052,7 +1052,7 @@
   "screen.fieldemitters.setup.sharedRules": "These rules apply to every direction. Click above to pick one direction and give it its own rules.",
   "screen.fieldemitters.setup.followsRules": "This direction follows the rules for all directions. Choose Set own rules to change it.",
   "screen.fieldemitters.setup.ownRules": "These rules apply only to %s.",
-  "screen.fieldemitters.setup.closedRules": "This field encloses an area, so one set of rules covers entering and leaving. Active directions can change that.",
+  "screen.fieldemitters.setup.closedRules": "One set of rules covers going in and coming out. Active directions can limit it to one way.",
   "screen.fieldemitters.setup.targets.block": "Block these. Everything else passes.",
   "screen.fieldemitters.setup.targets.block.inverted": "Let only these through.",
   "screen.fieldemitters.setup.targets.detect": "Detect these.",

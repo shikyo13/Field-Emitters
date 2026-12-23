@@ -55,6 +55,8 @@ final class SetupScreen extends FittedScreen {
   }
   private static final int W=TunerFrame.BODY,R=296,P=282;
   /** Rows of the Blocking, Sensor and Damage pages, measured from the top of the page. */
+  /** Room for the first line of the example's result. */
+  private static final int RESULT_WIDTH=249;
   private static final int MAIN_SWITCH=43,TARGET_HEADING=121,PULSE_ROW=256,DAMAGE_ROW=256,NOTE_ROW=246;
   /** Where the reset button starts on the preset pages, beside the heading. */
   private static final int RESET_ALL=143;
@@ -673,15 +675,16 @@ final class SetupScreen extends FittedScreen {
         preview.crossing(g,left+12,top+42,268,169,draft.color,scene,t,contact);
       } finally {g.disableScissor();}
       g.fill(left+12,top+270,left+280,top+350,0xFF172D40);
-      label(g,text("result")+"   ·   "+probe.actor(actor).name()+"   ·   "+travel,21,275,249,0xFF9BE3F0);
+      String tested=probe.actor(actor).name()+"   ·   "+travel,heading=text("result")+"   ·   "+tested;
+      label(g,font.width(heading)>RESULT_WIDTH?tested:heading,21,274,RESULT_WIDTH,0xFF9BE3F0);
       int tone=result.blocked()?0xFFFFBC85:0xFF77E8B8;
       g.fill(left+12,top+270,left+15,top+350,tone);
       for(int i=0;i<3;i++) {
         int x=21+85*i;
-        label(g,columnLabels[i],x,288,82,0xFF9BB6C8);
-        label(g,outcomes[i],x,299,82,i==0?tone:0xFFE3F7FE);
+        label(g,columnLabels[i],x,285,82,0xFF9BB6C8);
+        label(g,outcomes[i],x,295,82,i==0?tone:0xFFE3F7FE);
       }
-      paragraph(g,explanation,21,313,251,3,0xFFCBDEEB);
+      paragraph(g,explanation,21,307,251,4,0xFFCBDEEB);
     }
     if(numeric>=0)paragraph(g,limits(),R,116,P,3,0xFFCBF6FF);
     else if(confirmed!=null)paragraph(g,confirm,R,116,P,8,0xFFFFD6A0);

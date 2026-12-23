@@ -19,6 +19,7 @@
 - The Field Tuner uses plainer wording and one name for each thing. Presets say what they do, the example names the mob it tests with, and every switch on the Blocking, Sensor and Damage pages explains itself when you point at it.
 - Help boxes for presets no longer show a stray \n between lines.
 - **Sensor** and **Damage** have their on/off switch at the top of the page. **Rules for** and **Set own rules** give one direction its own rules, and exceptions moved from **Advanced** to **Exceptions & age**.
+- The 11 translations match the new wording. Many older lines that described the wrong thing are corrected, and long labels are shortened to fit their buttons.
 
 ## 1.6.11
 
