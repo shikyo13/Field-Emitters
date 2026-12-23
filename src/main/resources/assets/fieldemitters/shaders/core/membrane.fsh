@@ -125,7 +125,8 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
     vec3 base=tint.rgb;
     vec3 core=mix(base,vec3(1.),.68);
     float charge=clamp(hit+.78*pressure+front+.63*opening,0.,1.);
-    float wave=shell ? hit : 0.;
+    // Runes light up under the ring on flat fields too.
+    float wave=shell || id==13 ? hit : 0.;
     float t=phase;
     float x=shell?atan(n.x,n.z+.000001):p.x*.41;
     float a=shell?asin(clamp(n.y,-1.,1.)):p.y*.34;
@@ -215,7 +216,7 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
                 +filament(q,vec2(-.18,.14),vec2(.13,-.13),width,aa);
             if(seed>.33)rune+=filament(q,vec2(.17,-.06),vec2(-.09,.19),width,aa);
             light+=mix(base,accent,seed)*(.1+.57*pow(.5+.5*sin(t*5.+seed*6.28),3.)+.55*charge)
-                 *(.62*ring+rune)+core*wave*(.57*ring+.67*rune);
+                 *(.62*ring+rune)+core*wave*(shell ? .57*ring+.67*rune : .75*ring+1.15*rune);
         }
     } else if(id==11) {
         float lens=pow(rim,3.);

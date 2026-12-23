@@ -61,7 +61,7 @@ final class PackSurface {
         rgb = EnergyColors.mix(0x6861DA, color, .39f);
         detail = .05f;
       }
-      hit *= shell ? .16f : .46f;
+      hit *= shell ? .16f : id == FieldVisuals.RUNES ? .22f : .46f;
     } else {
       float a = shell ? (float)Math.asin(Mth.clamp(v,-1,1)) : v*.34f;
       float x = shell ? (float)Math.atan2(u,w) : u*.41f;
