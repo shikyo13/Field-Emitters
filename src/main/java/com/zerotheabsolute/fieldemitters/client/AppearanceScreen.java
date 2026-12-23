@@ -85,8 +85,8 @@ final class AppearanceScreen extends FittedScreen {
 
   static String text(String key) { return UiText.text("screen.fieldemitters.studio."+key); }
   private static String common(String key) { return UiText.text("screen.fieldemitters.control."+key); }
-  private static String choice(String key,boolean value) { return text(key)+"   "+common(value?"on":"off"); }
-  private static String pair(String key,String value) { return text(key)+"   /   "+value; }
+  private static String choice(String key,boolean value) { return text(key)+": "+common(value?"on":"off"); }
+  private static String pair(String key,String value) { return text(key)+": "+value; }
   private String pattern() { return common(ControlSettings.PATTERNS.get(s.pattern)); }
   private final RuleDraft revision;
 
@@ -149,7 +149,7 @@ final class AppearanceScreen extends FittedScreen {
     return button(R,69+row*25,PANEL,21,label,selected,()->{ action.run();refresh(); });
   }
   private FieldButton toggle(int row,String key,boolean value,Consumer<Boolean> action) {
-    return setting(row,choice(key,value),value,()->action.accept(!value));
+    return setting(row,choice(key,value),value,()->action.accept(!value)).setting().withTooltip(text(key+"Hint"));
   }
   @Override protected void init() {
     fit(TunerFrame.NAV+TunerFrame.BODY,TunerFrame.HEIGHT);
@@ -158,7 +158,7 @@ final class AppearanceScreen extends FittedScreen {
     top=y+35;
     frame=new TunerFrame(parent,x,y,TunerFrame.BODY,ControlTab.APPEARANCE,
         b->addRenderableWidget(b),this::history);
-    button(225,8,129,20,parent.testAudio?SetupScreen.text("testAudio")+"  ·  "+common("on"):SetupScreen.text("muted"),
+    button(225,8,129,20,SetupScreen.text("testAudio",common(parent.testAudio?"on":"off")),
         parent.testAudio,()->{parent.testAudio=!parent.testAudio;stopSample();refresh();}).quiet()
         .withTooltip(SetupScreen.text("testHelp"));
     button(361,8,96,20,SetupScreen.text("resetSection"),false,this::resetSection);
@@ -177,7 +177,7 @@ final class AppearanceScreen extends FittedScreen {
         stopSample();preview.compact=!preview.compact;
         refresh();
       });
-    } else button(77,256,65,20,text("impact"),false,()->strike(.66,.43)).quiet();
+    } else button(77,256,65,20,text("hit"),false,()->strike(.66,.43)).quiet();
     button(145,256,58,20,text(preview.night?"day":"night"),false,()->{preview.night=!preview.night;refresh();}).withTooltip(text("light"));
     button(206,256,72,20,text("reset"),false,()->preview.yaw=-24);
     for (int i=0;i<8;i++) {
@@ -218,17 +218,19 @@ final class AppearanceScreen extends FittedScreen {
       int id=i;
       setting(i,text("finish"+i),s.finish==i,()->s.finish=id);
     }
-    setting(8,pair("inventory",text("finish"+defaultFinish)),false,()->defaultFinish=(defaultFinish+1)%7)
+    setting(8,pair("inventory",text("finish"+defaultFinish)),false,()->defaultFinish=(defaultFinish+1)%7).setting()
         .withTooltip(text("inventoryHint"));
   }
 
   private void response() {
-    toggle(0,"weather",s.weather,v->s.weather=v);
-    toggle(1,"environment",s.environment,v->s.environment=v);
-    toggle(2,"impactEffect",s.impactEffects,v->s.impactEffects=v);
-    toggle(3,"passage",s.passage,v->s.passage=v);
-    toggle(4,"approach",s.approach,v->s.approach=v);
-    if(emitter.isRail()) toggle(5,"footsteps",s.footsteps,v->s.footsteps=v);
+    int row=0;
+    toggle(row++,"impactEffect",s.impactEffects,v->s.impactEffects=v);
+    toggle(row++,"passage",s.passage,v->s.passage=v);
+    toggle(row++,"approach",s.approach,v->s.approach=v);
+    if(emitter.isRail()) toggle(row++,"footsteps",s.footsteps,v->s.footsteps=v);
+    toggle(row++,"weather",s.weather,v->s.weather=v);
+    // Only domes and spheres draw biome and dimension effects.
+    if(emitter.isTower()) toggle(row,"environment",s.environment,v->s.environment=v);
   }
 
   private int renderingDetail() { return quality==4?detail:quality; }
@@ -240,10 +242,10 @@ final class AppearanceScreen extends FittedScreen {
       setting(i,text("quality"+i),quality==i,()->quality=id);
     }
     setting(5,pair("detail",text("quality"+renderingDetail())),false,()->detail=(detail+1)%4)
-        .withTooltip(text("detailHint")).active=quality==4;
+        .setting().withTooltip(text("detailHint")).active=quality==4;
     setting(6,pair("drops",Integer.toString(weatherLimit())),false,()->{
       budget=budget>=1000?0:Math.min(1000,budget<60?60:budget*2);
-    }).withTooltip(text("dropsHint")).active=quality==4;
+    }).setting().withTooltip(text("dropsHint")).active=quality==4;
     toggle(7,"refraction",quality==4?glass:quality==3,v->glass=v).active=quality==4;
     toggle(8,"motion",quality==4?parts:quality>=1,v->parts=v).active=quality==4;
     toggle(9,"quiet",quiet,v->quiet=v);

@@ -35,8 +35,7 @@ final class LinkMap extends FittedScreen {
     for(int i=first;i<Math.min(links.size(),first+6);i++) {
       int id=i;
       var endpoint=links.get(i).endpoint();
-      String detail=links.get(i).custom()?SetupScreen.common("custom"):
-          SetupScreen.common("default_rules_for_this_emitter");
+      String detail=SetupScreen.text(links.get(i).custom()?"linkOwn":"linkSame");
       addRenderableWidget(new FieldButton(left+258,top+37+32*(i-first),242,29,
           Component.literal((i+1)+"   /   "+endpoint.toShortString()),b->{
             selected=id;clearWidgets();init();
@@ -47,7 +46,7 @@ final class LinkMap extends FittedScreen {
       button(381,231,119,20,"▶",false,()->{first=first+6<links.size()?first+6:0;selected=first;clearWidgets();init();});
     }
     button(12,267,79,24,AppearanceScreen.text("cancel"),false,this::onClose);
-    button(95,267,157,24,SetupScreen.common("default_rules_for_this_emitter"),false,parent::inspectNetwork);
+    button(95,267,157,24,SetupScreen.text("editNetwork"),false,parent::inspectNetwork);
     button(258,267,242,24,SetupScreen.text("testLink")+" "+(selected+1),true,()->parent.inspect(links.get(selected)));
   }
 

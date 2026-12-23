@@ -44,7 +44,7 @@ final class SetupScreen extends FittedScreen {
       case "sound-power" -> 144;
       case "sound-impact" -> 168;
       case "directions" -> 43;
-      case "damage", "sensor" -> 232;
+      case "damage", "sensor" -> MAIN_SWITCH;
       case "items", "age" -> 316;
       default -> 135;
     };
@@ -54,6 +54,10 @@ final class SetupScreen extends FittedScreen {
     return null;
   }
   private static final int W=TunerFrame.BODY,R=296,P=282;
+  /** Rows of the Blocking, Sensor and Damage pages, measured from the top of the page. */
+  /** Room for the first line of the example's result. */
+  private static final int RESULT_WIDTH=249;
+  private static final int MAIN_SWITCH=43,TARGET_HEADING=121,PULSE_ROW=256,DAMAGE_ROW=256,NOTE_ROW=246;
   /** Where the reset button starts on the preset pages, beside the heading. */
   private static final int RESET_ALL=143;
   private static final ControlTab[] SECTIONS={ControlTab.BLOCKING,ControlTab.SENSOR,ControlTab.DAMAGE,
@@ -227,10 +231,12 @@ final class SetupScreen extends FittedScreen {
     return button(R,y,P,20,label,active,()->change(action)).setting();
   }
 
-  private String groupLabel(EntityFilter filter) {
+  /** What a filter covers, in a word or two. */
+  static String groupLabel(EntityFilter filter) {
     if(filter.inverted||!filter.included.isEmpty()||!filter.excluded.isEmpty())return common("custom");
-    if(Integer.bitCount(filter.groups)==1)return common(GROUPS[Integer.numberOfTrailingZeros(filter.groups)]);
-    return filter.groups==0&&filter.included.isEmpty()?common("off"):common("custom");
+    int count=Integer.bitCount(filter.groups);
+    return count==0?common("off"):count==1?common(GROUPS[Integer.numberOfTrailingZeros(filter.groups)]):
+        count==GROUPS.length?text("everything"):text("categoryCount",count);
   }
 
   private void readout() {
@@ -278,14 +284,14 @@ final class SetupScreen extends FittedScreen {
     if(compact)button(R,9,137,21,text("show"),false,()->{parent.compact=compact=false;replay();refresh();});
     else {
       button(12,9,126,22,text("hide"),false,()->{parent.compact=compact=true;scene=null;refresh();});
-      button(142,9,138,22,parent.testAudio?text("testAudio")+"  ·  "+on(true):text("muted"),parent.testAudio,()->{
+      button(142,9,138,22,text("testAudio",on(parent.testAudio)),parent.testAudio,()->{
         parent.testAudio=!parent.testAudio;stopSample();paused=false;replay();playContact=parent.testAudio;refresh();
       }).quiet().withTooltip(text("testHelp"));
       button(12,217,178,21,text("as",probe.actor(actor).name()),false,()->{
         actor=Math.floorMod(actor+(Screen.hasShiftDown()?-1:1),probe.size());rememberTest();replay();playContact=true;refresh();
       }).withTooltip(text("ashelp"));
       button(194,217,86,21,studio("replay"),false,()->{paused=false;replay();playContact=true;refresh();}).quiet();
-      button(12,242,178,21,text("test")+"   "+travel,false,()->{
+      button(12,242,178,21,text("test")+": "+travel,false,()->{
         move=next(move);rememberTest();replay();playContact=true;refresh();
       }).withTooltip(text("directionHelp"));
       button(194,242,86,21,text(paused?"resume":"pause"),paused,()->{
@@ -311,7 +317,7 @@ final class SetupScreen extends FittedScreen {
       if(page<SOUND&&draft.hasDetails())ask(text("resetHelpRule"),()->change(()->draft.reset(page)));
       else change(()->draft.reset(page));
     });
-    if(page<SOUND)button(R+143,316,139,21,text("advanced"),false,()->{
+    if(page<SOUND)button(R+143,316,139,21,text("exceptions"),false,()->{
       parent.advanced(SECTIONS[page],effective()==draft.filter(page)?null:ruleSide,false);
     }).withTooltip(text("advancedHelp")).active=shared||effective()!=draft.filter(page);
   }
@@ -329,31 +335,22 @@ final class SetupScreen extends FittedScreen {
     presetBottom=79+((ids.size()+1)/2)*30;
     for(int i=0;i<ids.size();i++) {
       var id=ids.get(i);
-      String detail=switch(id) {
-        case "alarm" -> common("on_while_touching");
-        case "counter","items" -> common("pulse_on_crossing");
-        case "gate" -> direction(parent.guardDirection)+" · 2 HP";
-        case "shelter" -> studio("shelter");
-        case "bridge" -> direction(Direction.DOWN);
-        case "pets","contain" -> UiText.crossing(CrossingSense.OUTWARD)+" · "+text("blocked");
-        case "entry","exit" -> UiText.crossing(id.equals("entry")?CrossingSense.INWARD:CrossingSense.OUTWARD);
-        case "open" -> text("passes");
-        default -> common(id.equals("guard")?"hostile":"players")+" · "+text("blocked");
-      };
+      String detail=id.equals("gate")?text("about.gate",direction(parent.guardDirection)):text("about."+id);
       String effect=switch(id) {
         case "bridge" -> text("bridgeHelp");
         case "shelter" -> studio("shelterHint");
-        default -> title(BLOCK)+"  /  "+title(SENSOR)+"  /  "+title(DAMAGE);
+        case "alarm","counter","items","gate","private","entry","exit" -> text("effect."+id);
+        default -> text("effect");
       };
       button(R+143*(i%2),77+30*(i/2),139,28,text(id),selectedPreset.equals(id),
-          ()->selectPreset(id)).detail(detail).withTooltip(text(id)+" · "+detail+"\\n"+effect+"\\n"+text("presetHelp"));
+          ()->selectPreset(id)).detail(detail).withTooltip(text(id)+" · "+detail+"\n"+effect+"\n"+text("presetHelp"));
     }
     if(ids.contains("gate")) {
-      button(R,presetBottom,P,20,text("guardSide")+"   "+direction(parent.guardDirection),false,()->{
+      button(R,presetBottom,P,20,text("guardSide")+": "+direction(parent.guardDirection),false,()->{
         parent.guardDirection=next(parent.guardDirection);
         if(selectedPreset.equals("gate"))selectPreset("gate");
         else refresh();
-      }).withTooltip(text("guardHelp"));
+      }).setting().withTooltip(text("guardHelp"));
       presetBottom+=25;
     }
     summary=ids.isEmpty()?text("noneRecent"):selectedPreset.equals("bridge")?text("bridgeHelp"):
@@ -392,25 +389,26 @@ final class SetupScreen extends FittedScreen {
     var baseFilter=draft.filter(page);
     var dirs=draft.directions(page);
     boolean custom=f!=baseFilter;
-    button(R,43,this.shared?P:139,23,this.shared?text("baseRule")+"    ▸":worldDirection(ruleSide),!this.shared,()->{
+    if(page==SENSOR) {
+      var network=draft.link?emitter.controls:s;
+      set(MAIN_SWITCH,common("signal",common(MODES[network.sensorMode])),network.sensorMode>0,
+          ()->s.sensorMode=(s.sensorMode+1)%3).withTooltip(help(Control.SIGNAL)).active=!draft.link;
+    }
+    if(page==DAMAGE)set(MAIN_SWITCH,common("damage",on(s.damageEnabled)),s.damageEnabled,
+        ()->s.damageEnabled=!s.damageEnabled).withTooltip(help(Control.DAMAGE));
+    int side=directionRow();
+    button(R,side,this.shared?P:139,23,this.shared?common("rules_for",text("baseRule"))+"    ▸":worldDirection(ruleSide),!this.shared,()->{
       if(this.shared){this.shared=false;ruleSide=Direction.DOWN;}
       else if(ruleSide==Direction.EAST)this.shared=true;
       else ruleSide=Direction.values()[ruleSide.ordinal()+1];
       parent.editSides[page]=this.shared?null:ruleSide;
       refresh();
     }).withTooltip(text("scopeHelp")).active=!baseFilter.relative(inward);
-    if(!this.shared)button(R+143,43,139,23,text(custom?"inheritFilter":"createFilter"),custom,()->{
+    if(!this.shared)button(R+143,side,139,23,text(custom?"inheritFilter":"createFilter"),custom,()->{
       if(custom)ask(text("inheritSide"),()->change(()->dirs.inherit(ruleSide)));
       else change(()->dirs.set(ruleSide,EntityFilter.load(baseFilter.save())));
     }).withTooltip(text("scopeHelp")).active=!this.shared&&!baseFilter.relative(inward);
     boolean editable=this.shared||custom;
-    if(page==DAMAGE) {
-      for(int i=0;i<3;i++) {
-        int amount=1<<i;
-        button(R+95*i,108,92,20,hp(amount),s.damageAmount==amount,
-            ()->change(()->s.damageAmount=amount)).withTooltip(text("amountHelp"));
-      }
-    }
     for(int i=0;i<6;i++) {
       int bit=1<<i;
       button(R+95*(i%3),135+23*(i/3),92,20,common(GROUPS[i]),(f.groups&bit)!=0,
@@ -420,38 +418,62 @@ final class SetupScreen extends FittedScreen {
     String dir=custom?worldDirection(ruleSide)+" · "+on(f.direction(ruleSide)):f.relative(inward)?
         f.crossings==3?text("both"):f.crossings==0?common("off"):direction(f.crossings==1?inward:inward.getOpposite()):
         f.directions==63?text("both"):f.directions==0?common("off"):Integer.bitCount(f.directions)>1?
-        common("custom"):worldDirection(Direction.values()[Integer.numberOfTrailingZeros(f.directions)]);
-    button(R,184,P,20,text("travel")+"    "+dir,custom,
-        ()->parent.advanced(SECTIONS[page],custom?ruleSide:null,true)).withTooltip(text("travelHelp")).active=editable;
+        text("directionCount",Integer.bitCount(f.directions),Direction.values().length):worldDirection(Direction.values()[Integer.numberOfTrailingZeros(f.directions)]);
+    button(R,184,P,20,text("travel")+": "+dir,custom,
+        ()->parent.advanced(SECTIONS[page],custom?ruleSide:null,true)).setting().withTooltip(text("travelHelp")).active=editable;
     set(208,common("skip_owner",common(f.exemptOwner?"yes":"no")),f.exemptOwner,
-        ()->f.exemptOwner=!f.exemptOwner).active=editable;
+        ()->f.exemptOwner=!f.exemptOwner).withTooltip(ownerHelp()).active=editable;
     if(page==SENSOR) {
       var network=draft.link?emitter.controls:s;
-      set(232,common("signal",common(MODES[network.sensorMode])),network.sensorMode>0,
-          ()->s.sensorMode=(s.sensorMode+1)%3).active=!draft.link;
-      button(R,256,139,20,common("output_side",UiText.direction(network.outputFace)),false,
+      button(R,232,139,20,common("output_side",UiText.direction(network.outputFace)),false,
           ()->change(()->{
             do {s.outputFace=Direction.values()[(s.outputFace.ordinal()+1)%6];}while(s.outputFace==s.inputFace);
-          })).active=!draft.link;
-      button(R+143,256,139,20,common(network.countItems?"count_each_item":"count_each_stack"),network.countItems,
-          ()->change(()->s.countItems=!s.countItems)).active=!draft.link;
-      if(network.sensorMode==1&&!draft.link)step(280,common("pulse_length",UiText.seconds(s.pulseTicks)),
+          })).withTooltip(help(Control.OUTPUT_SIDE)).active=!draft.link;
+      button(R+143,232,139,20,common(network.countItems?"count_each_item":"count_each_stack"),network.countItems,
+          ()->change(()->s.countItems=!s.countItems)).withTooltip(help(Control.ITEMS)).active=!draft.link;
+      if(network.sensorMode==1&&!draft.link)step(PULSE_ROW,common("pulse_length",UiText.seconds(s.pulseTicks)),
           delta->s.pulseTicks=Math.max(2,Math.min(40,s.pulseTicks+delta)));
     }
     if(page==DAMAGE) {
-      set(232,common("damage",on(s.damageEnabled)),s.damageEnabled,()->s.damageEnabled=!s.damageEnabled);
-      step(256,hp(s.damageAmount)+"   /   "+hearts(s.damageAmount),
+      for(int i=0;i<3;i++) {
+        int amount=1<<i;
+        button(R+95*i,232,92,20,hp(amount),s.damageAmount==amount,
+            ()->change(()->s.damageAmount=amount)).withTooltip(text("amountHelp"));
+      }
+      step(DAMAGE_ROW,hp(s.damageAmount)+"   /   "+hearts(s.damageAmount),
           delta->s.damageAmount=Math.max(0,Math.min(ControlSettings.MAX_DAMAGE,s.damageAmount+delta)));
       step(280,common("hit_interval",UiText.seconds(s.damageInterval)),delta->s.damageInterval=
           Math.max(ControlSettings.MIN_DAMAGE_INTERVAL,Math.min(ControlSettings.MAX_DAMAGE_INTERVAL,s.damageInterval+delta)));
     }
   }
 
+  /** Sensor and Damage put their on/off switch above everything it controls. */
+  private int directionRow() { return page==BLOCK?MAIN_SWITCH:MAIN_SWITCH+24; }
+
+  private String help(Control control) { return ControlHelp.button(control,"",SECTIONS[page]); }
+
+  private String ownerHelp() {
+    return page==SENSOR?help(Control.SKIP_OWNER):FilterListPanel.text("skip_owner."+(page==BLOCK?"blocking":"damage"));
+  }
+
+  /** Whose rules the page is showing, and how to change that. */
+  private String scopeNote() {
+    var base=draft.filter(page);
+    if(base.relative(inward))return text("closedRules");
+    if(shared)return text("sharedRules");
+    return effective()==base?text("followsRules"):text("ownRules",worldDirection(ruleSide));
+  }
+
+  private String targetHeading() {
+    String key=page==BLOCK?"block":page==SENSOR?"detect":"damage";
+    return text("targets."+key+(effective().inverted?".inverted":""));
+  }
+
   private void step(int y,String label,java.util.function.IntConsumer step) {
     for(int sign:new int[]{-1,1})button(R+(sign==1?250:0),y,32,20,sign>0?"+":"−",false,
         ()->change(()->step.accept(sign*(Screen.hasShiftDown()?10:1)))).withTooltip(text("step"));
     button(R+35,y,212,20,label,false,()->{
-      numeric=page==SENSOR?0:y==256?1:2;
+      numeric=page==SENSOR?0:y==DAMAGE_ROW?1:2;
       value=numeric==0?Integer.toString(s.pulseTicks):numeric==1?Float.toString(s.damageAmount):Integer.toString(s.damageInterval);
       refresh();
     }).withTooltip(text("exact"));
@@ -509,12 +531,11 @@ final class SetupScreen extends FittedScreen {
     set(144,common("power_on_off_sounds",on(s.powerSounds)),s.powerSounds,()->s.powerSounds=!s.powerSounds).active=s.sounds;
     set(168,common("impact_sounds",on(s.impactSounds)),s.impactSounds,()->s.impactSounds=!s.impactSounds).active=s.sounds;
     set(192,common("damage_sounds",on(s.damageSounds)),s.damageSounds,()->s.damageSounds=!s.damageSounds).active=s.sounds;
-    set(216,studio("passageSound")+"  ·  "+on(s.passageSound),s.passageSound,()->s.passageSound=!s.passageSound)
+    set(216,studio("passageSound")+": "+on(s.passageSound),s.passageSound,()->s.passageSound=!s.passageSound)
         .withTooltip(text("passageHelp")).active=s.sounds&&s.passage;
     for(int i=0;i<4;i++) {
       int id=i;
-      String label=switch(i){case 0 -> common("on");case 1 -> common("off");case 2 -> studio("impact");default -> title(DAMAGE);};
-      button(R+143*(i%2),248+25*(i/2),139,22,text("play")+" "+label,false,()->listen(id,true))
+      button(R+143*(i%2),248+25*(i/2),139,22,text("hear"+i),false,()->listen(id,true))
           .playing(()->playing==id&&sample!=null&&(System.nanoTime()<playingUntil||minecraft.getSoundManager().isActive(sample)))
           .withTooltip(text("listen")).active=s.sounds&&(i<2?s.powerSounds:i==2?s.impactSounds:s.damageSounds);
     }
@@ -654,15 +675,16 @@ final class SetupScreen extends FittedScreen {
         preview.crossing(g,left+12,top+42,268,169,draft.color,scene,t,contact);
       } finally {g.disableScissor();}
       g.fill(left+12,top+270,left+280,top+350,0xFF172D40);
-      label(g,text("result")+"   ·   "+travel,21,275,249,0xFF9BE3F0);
+      String tested=probe.actor(actor).name()+"   ·   "+travel,heading=text("result")+"   ·   "+tested;
+      label(g,font.width(heading)>RESULT_WIDTH?tested:heading,21,274,RESULT_WIDTH,0xFF9BE3F0);
       int tone=result.blocked()?0xFFFFBC85:0xFF77E8B8;
       g.fill(left+12,top+270,left+15,top+350,tone);
       for(int i=0;i<3;i++) {
         int x=21+85*i;
-        label(g,columnLabels[i],x,288,82,0xFF9BB6C8);
-        label(g,outcomes[i],x,299,82,i==0?tone:0xFFE3F7FE);
+        label(g,columnLabels[i],x,285,82,0xFF9BB6C8);
+        label(g,outcomes[i],x,295,82,i==0?tone:0xFFE3F7FE);
       }
-      paragraph(g,explanation,21,313,251,3,0xFFCBDEEB);
+      paragraph(g,explanation,21,307,251,4,0xFFCBDEEB);
     }
     if(numeric>=0)paragraph(g,limits(),R,116,P,3,0xFFCBF6FF);
     else if(confirmed!=null)paragraph(g,confirm,R,116,P,8,0xFFFFD6A0);
@@ -672,10 +694,10 @@ final class SetupScreen extends FittedScreen {
               common(MODES[(draft.link?emitter.controls:s).sensorMode]):page==DAMAGE?
               (s.damageEnabled?hp(s.damageAmount):common("off")):common(STYLES[s.soundStyle])),R,16,page>=PRESETS?P-RESET_ALL:P,0xFFB6F2FA);
       if(page<SOUND) {
-        paragraph(g,!shared&&effective()==draft.filter(page)?common("this_direction_uses_the_shared_filter_choose_rule"):
-            text("scopeHelp"),R,75,P,page==DAMAGE?2:4,0xFFA8C9DA);
+        paragraph(g,scopeNote(),R,directionRow()+28,P,page==BLOCK?4:2,0xFFA8C9DA);
+        label(g,targetHeading(),R,TARGET_HEADING,P,0xFFB6F2FA);
       }
-      if(page==BLOCK)paragraph(g,text("advancedHelp"),R,246,P,5,0xFFB3CCDC);
+      if(page==BLOCK)paragraph(g,text("advancedHelp"),R,NOTE_ROW,P,5,0xFFB3CCDC);
       if(page==PRESETS||page==RECENT)paragraph(g,summary,R,presetBottom,P,(347-presetBottom)/11,0xFFB3CCDC);
       if(page==LIBRARY||page==LOOKS)paragraph(g,page==LOOKS?studio("libraryHint"):text("libraryHelp"),R,281,P,5,0xFFB3CCDC);
       if(page==SENSOR&&draft.link)paragraph(g,common("this_setting_belongs_to_the_emitter_in_connections"),R,281,P,3,0xFFB3CCDC);
