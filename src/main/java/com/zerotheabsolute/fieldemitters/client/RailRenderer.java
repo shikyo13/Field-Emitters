@@ -10,9 +10,20 @@ import org.joml.Matrix4f;
 
 public final class RailRenderer {
   private static final float FIELD_START = RailBeamGeometry.START;
+  /** Half width and strength of the thin outline around a field. */
+  private static final float EDGE_WIDTH = .012f, EDGE_ALPHA = .75f;
+  /** Half width and strength of the bright front that leads a field as it sweeps open. */
+  private static final float FRONT_WIDTH = .025f, FRONT_ALPHA = .9f;
+  /** Blocks before the far rail over which the front fades into the outline. */
+  private static final float FRONT_FADE = 1 / 3f;
 
   private static float fieldEnd(EmitterEntity.Link link) {
     return RailBeamGeometry.end(link);
+  }
+
+  /** Strength of the moving front: 1 while it travels, 0 once it has reached the far rail. */
+  private static float front(EmitterEntity.Link link, float end) {
+    return Math.max(0, Math.min(1, (fieldEnd(link) - end) / FRONT_FADE));
   }
 
   public static void render(
@@ -41,8 +52,7 @@ public final class RailRenderer {
       if (reveal >= 1) FieldWeather.plane(e, link, v, m, partial, 1);
       if (sweep && !symmetric && reveal < 1) {
         float trail = Math.min(.15f, (end - FIELD_START) * .5f);
-        float glow = Math.min(1, (fieldEnd(l) - end) * 3);
-        line(v, m, surface, end - trail, -.5f, end - trail, .5f, trail, e.color, .24f * glow);
+        line(v, m, surface, end - trail, -.5f, end - trail, .5f, trail, e.color, .24f * front(l, end));
       }
       if (symmetric && reveal < 1) {
         float x = (fieldEnd(l) - FIELD_START) * reveal / 2;
@@ -72,10 +82,12 @@ public final class RailRenderer {
                   .getNormal());
       var across = normal.cross(along).scale(l.acrossSign());
       var joinedAcross = worldAcross(e, l);
-      if (symmetric) {
-        float alpha = .75f;
-        if (start == FIELD_START) line(v,m,surface,start,low,start,high,.012f,e.color,alpha);
-        if (end == fieldEnd(l)) line(v,m,surface,end,low,end,high,.012f,e.color,alpha);
+      float leading = symmetric ? 0 : front(l, end);
+      if (!FieldPattern.projected(e)) {
+        float alpha = EDGE_ALPHA * progress;
+        if (start == FIELD_START) line(v,m,surface,start,low,start,high,EDGE_WIDTH,e.color,alpha);
+        if (!symmetric || end == fieldEnd(l))
+          line(v,m,surface,end,low,end,high,EDGE_WIDTH,e.color,alpha * (1 - leading));
       }
 
       if (!FieldPattern.projected(e) && low == -.5f && (l.width() > 1 || !joined(e, l, joinedAcross.scale(-1))))
@@ -87,9 +99,9 @@ public final class RailRenderer {
             low + .01f,
             end,
             low + .01f,
-            .012f,
+            EDGE_WIDTH,
             e.color,
-            .75f * progress);
+            EDGE_ALPHA * progress);
       if (!FieldPattern.projected(e) && high == l.width() - .5f && (l.width() > 1 || !joined(e, l, joinedAcross)))
         line(
             v,
@@ -99,9 +111,9 @@ public final class RailRenderer {
             high - .01f,
             end,
             high - .01f,
-            .012f,
+            EDGE_WIDTH,
             e.color,
-            .75f * progress);
+            EDGE_ALPHA * progress);
       // The same world-space lattice and clock are used by every coplanar strip.
       float time = e.controls.animation ? FieldRenderClock.phase(e, partial) : 0;
       var origin = materialOrigin(e, l, surface);
@@ -177,7 +189,7 @@ public final class RailRenderer {
             e.controls,
             progress,
             stroke);
-      if (!FieldPattern.projected(e) && !symmetric)
+      if (!FieldPattern.projected(e) && leading > 0)
         line(
             v,
             m,
@@ -186,9 +198,9 @@ public final class RailRenderer {
             low,
             end,
             high,
-            .025f,
+            FRONT_WIDTH,
             e.color,
-            .9f * progress);
+            FRONT_ALPHA * leading * progress);
   }
 
   private static com.zeromods.core.animation.PlanarProjection.Frame projectionFrame(
