@@ -621,7 +621,6 @@ public final class FieldNetwork {
       }
       if (positions.isEmpty()) continue;
       FieldImpacts.add(level, part, positions, now);
-      part.activityChanged = true;
     }
     FieldSounds.contact(level, emitter, hits.get(0).value().position(), hits);
   }
@@ -673,7 +672,6 @@ public final class FieldNetwork {
     var hits = selection.finish();
     if (hits.isEmpty()) return;
     FieldImpacts.add(l, e, hits, now);
-    e.activityChanged = true;
     FieldSounds.contact(l, e, e.impact, hits);
   }
 
