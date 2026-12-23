@@ -259,7 +259,6 @@ public final class SphereField {
       var hits = impacts.finish();
       if (!hits.isEmpty()) {
         FieldImpacts.add(level, e, hits, now);
-        e.activityChanged = true;
         FieldSounds.contact(level, e, e.impact, hits);
       }
     }

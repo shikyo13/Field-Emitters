@@ -48,6 +48,8 @@ public final class ControlSettings {
   public boolean environment = false;
   public boolean passage = true;
   public boolean footsteps = true;
+  /** Light and ripples where something is stopped by the field. Sounds have their own switch. */
+  public boolean impactEffects = true;
   public boolean approach = false;
   public boolean shelter = false;
   public boolean passageSound = false;
@@ -211,6 +213,7 @@ public final class ControlSettings {
     t.putBoolean("Environment", environment);
     t.putBoolean("Passage", passage);
     t.putBoolean("Footsteps", footsteps);
+    t.putBoolean("ImpactEffects", impactEffects);
     t.putBoolean("Approach", approach);
     t.putBoolean("Shelter", shelter);
     t.putBoolean("PassageSound", passageSound);
@@ -268,6 +271,7 @@ public final class ControlSettings {
     environment = source.environment;
     passage = source.passage;
     footsteps = source.footsteps;
+    impactEffects = source.impactEffects;
     approach = source.approach;
     shelter = source.shelter;
     passageSound = source.passageSound;
@@ -345,6 +349,7 @@ public final class ControlSettings {
     if (t.contains("Environment")) s.environment = t.getBoolean("Environment");
     if (t.contains("Passage")) s.passage = t.getBoolean("Passage");
     if (t.contains("Footsteps")) s.footsteps = t.getBoolean("Footsteps");
+    if (t.contains("ImpactEffects")) s.impactEffects = t.getBoolean("ImpactEffects");
     if (t.contains("Approach")) s.approach = t.getBoolean("Approach");
     if (t.contains("Shelter")) s.shelter = t.getBoolean("Shelter");
     if (t.contains("PassageSound")) s.passageSound = t.getBoolean("PassageSound");

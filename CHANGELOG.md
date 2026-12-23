@@ -10,6 +10,7 @@
 - On flat fields with the **Runic** pattern, the symbols light up clearly as the ring from a hit passes them.
 - **Field Rail** fields now have the same thin edge on both sides. A bright line from the opening animation used to stay on one side.
 - The **Copper** finish is now copper; it looked the same as the default finish. **Brushed steel** is lighter and shows its brushing.
+- Turn off **Impact effect** in **Appearance → Response** to hide the light and ripples where something hits a field. Blocking, damage and sounds keep working.
 - Repeated impacts and damage vary slightly in pitch.
 - Access cards and badge holders have new icons that show their front in the inventory.
 - Filter lists show a sampled mob's name tag while it is nearby, so you can tell named mobs of the same type apart.
