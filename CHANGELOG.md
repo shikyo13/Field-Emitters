@@ -7,6 +7,7 @@
 - **Count each item** works on domes and spheres.
 - Fields cast colored light on the ground beside them and glow where they leave a post.
 - With shader packs enabled, sparks travel along the edges of **Hex lattice** and its corners light up as the charge passes.
+- On flat fields with the **Runic** pattern, the symbols light up clearly as the ring from a hit passes them.
 - The **Copper** finish is now copper; it looked the same as the default finish. **Brushed steel** is lighter and shows its brushing.
 - Repeated impacts and damage vary slightly in pitch.
 - Access cards and badge holders have new icons that show their front in the inventory.
