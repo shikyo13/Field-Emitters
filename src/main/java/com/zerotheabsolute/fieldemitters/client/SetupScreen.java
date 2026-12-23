@@ -314,12 +314,12 @@ final class SetupScreen extends FittedScreen {
     if(page==SOUND)sounds();
     else rules();
     button(R,316,page==SOUND?P:137,21,text("resetSection"),false,()->{
-      if(page<SOUND&&draft.hasDetails())ask(text("resetHelpRule"),()->change(()->draft.reset(page)));
+      if(page<SOUND&&draft.hasDetails())ask(text("resetHelpRule",title(page)),()->change(()->draft.reset(page)));
       else change(()->draft.reset(page));
     });
     if(page<SOUND)button(R+143,316,139,21,text("exceptions"),false,()->{
       parent.advanced(SECTIONS[page],effective()==draft.filter(page)?null:ruleSide,false);
-    }).withTooltip(text("advancedHelp")).active=shared||effective()!=draft.filter(page);
+    }).withTooltip(pageText("advancedHelp")).active=shared||effective()!=draft.filter(page);
   }
 
   private void presets() {
@@ -403,11 +403,11 @@ final class SetupScreen extends FittedScreen {
       else ruleSide=Direction.values()[ruleSide.ordinal()+1];
       parent.editSides[page]=this.shared?null:ruleSide;
       refresh();
-    }).withTooltip(text("scopeHelp")).active=!baseFilter.relative(inward);
+    }).withTooltip(pageText("scopeHelp")).active=!baseFilter.relative(inward);
     if(!this.shared)button(R+143,side,139,23,text(custom?"inheritFilter":"createFilter"),custom,()->{
-      if(custom)ask(text("inheritSide"),()->change(()->dirs.inherit(ruleSide)));
+      if(custom)ask(pageText("inheritSide"),()->change(()->dirs.inherit(ruleSide)));
       else change(()->dirs.set(ruleSide,EntityFilter.load(baseFilter.save())));
-    }).withTooltip(text("scopeHelp")).active=!this.shared&&!baseFilter.relative(inward);
+    }).withTooltip(pageText("scopeHelp")).active=!this.shared&&!baseFilter.relative(inward);
     boolean editable=this.shared||custom;
     for(int i=0;i<6;i++) {
       int bit=1<<i;
@@ -420,7 +420,7 @@ final class SetupScreen extends FittedScreen {
         f.directions==63?text("both"):f.directions==0?common("off"):Integer.bitCount(f.directions)>1?
         text("directionCount",Integer.bitCount(f.directions),Direction.values().length):worldDirection(Direction.values()[Integer.numberOfTrailingZeros(f.directions)]);
     button(R,184,P,20,text("travel")+": "+dir,custom,
-        ()->parent.advanced(SECTIONS[page],custom?ruleSide:null,true)).setting().withTooltip(text("travelHelp")).active=editable;
+        ()->parent.advanced(SECTIONS[page],custom?ruleSide:null,true)).setting().withTooltip(pageText("travelHelp")).active=editable;
     set(208,common("skip_owner",common(f.exemptOwner?"yes":"no")),f.exemptOwner,
         ()->f.exemptOwner=!f.exemptOwner).withTooltip(ownerHelp()).active=editable;
     if(page==SENSOR) {
@@ -456,12 +456,17 @@ final class SetupScreen extends FittedScreen {
     return page==SENSOR?help(Control.SKIP_OWNER):FilterListPanel.text("skip_owner."+(page==BLOCK?"blocking":"damage"));
   }
 
-  /** Whose rules the page is showing, and how to change that. */
+  /** The Blocking, Sensor or Damage wording of a line that all three pages show. */
+  private String pageText(String key,Object... args) {
+    return text(SECTIONS[page].wordingKey(key),args);
+  }
+
+  /** What the page sets for the direction it shows, and how to set another. */
   private String scopeNote() {
     var base=draft.filter(page);
-    if(base.relative(inward))return text("closedRules");
-    if(shared)return text("sharedRules");
-    return effective()==base?text("followsRules"):text("ownRules",worldDirection(ruleSide));
+    if(base.relative(inward))return pageText("enclosed");
+    if(shared)return pageText("allDirections");
+    return effective()==base?pageText("sameAsAll"):pageText("oneDirection",worldDirection(ruleSide));
   }
 
   private String targetHeading() {
@@ -697,7 +702,7 @@ final class SetupScreen extends FittedScreen {
         paragraph(g,scopeNote(),R,directionRow()+28,P,page==BLOCK?4:2,0xFFA8C9DA);
         label(g,targetHeading(),R,TARGET_HEADING,P,0xFFB6F2FA);
       }
-      if(page==BLOCK)paragraph(g,text("advancedHelp"),R,NOTE_ROW,P,5,0xFFB3CCDC);
+      if(page==BLOCK)paragraph(g,pageText("advancedHelp"),R,NOTE_ROW,P,5,0xFFB3CCDC);
       if(page==PRESETS||page==RECENT)paragraph(g,summary,R,presetBottom,P,(347-presetBottom)/11,0xFFB3CCDC);
       if(page==LIBRARY||page==LOOKS)paragraph(g,page==LOOKS?studio("libraryHint"):text("libraryHelp"),R,281,P,5,0xFFB3CCDC);
       if(page==SENSOR&&draft.link)paragraph(g,common("this_setting_belongs_to_the_emitter_in_connections"),R,281,P,3,0xFFB3CCDC);

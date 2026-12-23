@@ -571,7 +571,7 @@ public final class ControlScreen extends FittedScreen
     var filter = filterDirection == null ? shared : rules.resolve(filterDirection, shared);
     if (detailPage == DetailPage.DIRECTIONS) {
       detailHeader(pageText("directions"));
-      note(pageText("directions_note"));
+      note(pageText(tab.wordingKey(filterDirection == null ? "directions_note" : "direction_note")));
       directionControls(shared,filter,emitter.enclosed,relative);
       return;
     }
@@ -596,8 +596,7 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void categoryListControls(EntityFilter f) {
-    note(FilterListPanel.text("category_help",
-        FilterListPanel.text(tab.purpose().name().toLowerCase(java.util.Locale.ROOT)+".exclude")));
+    note(FilterListPanel.text(tab.wordingKey("category_help")));
     targetFilter = f;
     targetPanel = FilterListPanel.create(f, tab.purpose(), left+12, row, ScreenMetrics.CONTENT_WIDTH,
         targetPages, exclude -> {
@@ -1338,8 +1337,7 @@ public final class ControlScreen extends FittedScreen
         !fieldOnly && !inherited && !(control == Control.RULE_SOURCE && filterDirection == null);
     String tip =
         inherited
-            ? UiText.text(
-                "screen.fieldemitters.control.this_direction_uses_the_shared_filter_choose_rule")
+            ? SetupScreen.text(tab.wordingKey("sameAsAll"))
             : fieldOnly
                 ? UiText.text(
                     "screen.fieldemitters.control.this_setting_belongs_to_the_emitter_in_connections")

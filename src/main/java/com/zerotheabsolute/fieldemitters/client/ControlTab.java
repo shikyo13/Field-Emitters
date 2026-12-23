@@ -32,6 +32,11 @@ enum ControlTab {
     return this == BLOCKING || this == SENSOR || this == DAMAGE;
   }
 
+  /** The key of this tab's own wording of a line that Blocking, Sensor and Damage share. */
+  String wordingKey(String key) {
+    return key + "." + purpose().name().toLowerCase(java.util.Locale.ROOT);
+  }
+
   FilterPurpose purpose() {
     return switch (this) {
       case BLOCKING -> FilterPurpose.BLOCKING;
