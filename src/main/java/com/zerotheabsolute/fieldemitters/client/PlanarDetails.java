@@ -155,30 +155,43 @@ final class PlanarDetails {
     for (int i = 0; i < ARC.length; i++) ARC[i] = (float)Math.cos(i*Math.PI/8);
   }
 
+  private static final float RUNE_WAVE_SPEED = .20f;   // Blocks per tick
+  /** The ring that lights the runes. It crosses one row of them at a time and leaves nothing lit behind it. */
+  private static final HexFieldPattern.Style RUNE_WAVE = new HexFieldPattern.Style(32, RUNE_WAVE_SPEED, .40f,
+      HexFieldPattern.Style.FIELD.impactColor(), 1);
+  /** The same ring on the surface between the runes. Narrow, so the runes carry the light. */
+  static final HexFieldPattern.Style RUNE_SURFACE_WAVE = new HexFieldPattern.Style(32, RUNE_WAVE_SPEED, .16f,
+      HexFieldPattern.Style.FIELD.impactColor(), 1);
+
   private void runes() {
     final float step = 1.27f;
     for (int i = (int)Math.floor(left/step); i*step < right; i++) {
       for (int j = (int)Math.floor(bottom/step); j*step < top; j++) {
         float x = (i+.5f)*step, y = (j+.5f)*step;
         int s = hash(i,j);
-        float hit = energy(x,y);
+        float hit = waves == ImpactWaves.NONE ? 0 : waves.sample(x*scale, y*scale, RUNE_WAVE);
         float pulse = .5f + .5f*(float)Math.sin(phase*5 + (s & 255));
         float power = .43f + .25f*pulse + .69f*hit;
         int hue = EnergyColors.mix(color, core, .28f + hit);
         float dx = s < 0 ? .20f : -.20f;
-        line(x,y-.29f,x,y+.29f,.021f,hue,power,hit);
-        line(x,y-.24f,x+dx,y-.05f,.019f,hue,power,hit);
-        line(x-dx,y+.16f,x+dx*.72f,y-.14f,.019f,hue,power,hit);
-        if ((s & 2) != 0) line(x,y+.24f,x+dx,y+.08f,.019f,hue,power,hit);
+        glyph(x,y,dx,(s & 2) != 0,.020f + .020f*hit,hue,power,hit);
+        if (hit > .04f && detail > 0) glyph(x,y,dx,(s & 2) != 0,.080f,accent,.34f*hit,hit);
         if (detail == 0) continue;
         for (int k = 0; k < 16; k++) {
           if (((k+s) & 7) < 2) continue;
           float glow = .34f + .14f*(float)Math.sin(phase*6 + k*.785398f + (s & 3));
           line(x+.45f*ARC[k],y+.45f*ARC[k+4],x+.45f*ARC[k+1],y+.45f*ARC[(k+5)%16],
-              .013f + hit*.013f,accent,glow+hit,hit);
+              .013f + hit*.020f,EnergyColors.mix(accent, core, .5f*hit),glow+hit,hit);
         }
       }
     }
+  }
+
+  private void glyph(float x, float y, float dx, boolean tail, float width, int hue, float power, float hit) {
+    line(x,y-.29f,x,y+.29f,width,hue,power,hit);
+    line(x,y-.24f,x+dx,y-.05f,width*.9f,hue,power,hit);
+    line(x-dx,y+.16f,x+dx*.72f,y-.14f,width*.9f,hue,power,hit);
+    if (tail) line(x,y+.24f,x+dx,y+.08f,width*.9f,hue,power,hit);
   }
 
   private float energy(float x, float y) {
