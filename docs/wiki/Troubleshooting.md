@@ -12,7 +12,7 @@
 
 1. Read the status in **Overview** and check the stored energy. The network needs enough energy for one tick of operation.
 2. Make sure the connected cable or generator is supplying energy.
-3. Check **Enabled** and **When to run** in Overview. A network set to redstone ON needs a signal; one set to redstone OFF needs all its inputs off.
+3. Check **Enabled** and **When to turn on** in Overview. A network set to redstone ON needs a signal; one set to redstone OFF needs all its inputs off.
 4. Check **Read redstone from**. The sensor output side cannot also read the control signal.
 
 Switched-off emitters stay connected. You do not need a separate energy or redstone input on every rail.

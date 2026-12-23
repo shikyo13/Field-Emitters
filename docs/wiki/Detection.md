@@ -16,7 +16,7 @@ With the Drops category selected, **Count each stack** adds one to the crossing 
 
 ## Output and input faces
 
-The Sensor tab chooses the **Signal side** and pulse length. In Overview, **When to run** chooses how redstone controls the field, and you can choose the side it reads:
+The Sensor tab chooses the **Signal side** and pulse length. In Overview, **When to turn on** chooses how redstone controls the field, and you can choose the side it reads:
 
 - **Always (while powered):** the field runs whenever it has energy.
 - **Only while redstone is ON:** the group runs while any connected emitter or rail receives a signal.
