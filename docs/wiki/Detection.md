@@ -1,14 +1,14 @@
 # Detection and redstone
 
-Open **Sensor** to choose a signal mode or try **Presets → Player counter**. To count players who can pass through, check their **Blocking** rules too. Choose **Advanced** for lists and counter controls. Like blocking, its directions can be written in world terms or relative to the area the posts enclose; see [Blocking filters](Filters.md). Its filter is independent of the Blocking filter and uses the same categories, details, directions and owner option. The **Always detect** and **Never detect** lists add exceptions; **Never detect** wins when both name an entity.
+Open **Sensor** to choose a signal mode or try **Presets → Player counter**. To count players who can pass through, check their **Blocking** rules too. Choose **Exceptions & age** for lists and counter controls. Like blocking, its directions can be written in world terms or relative to the area the posts enclose; see [Blocking filters](Filters.md). Its filter is independent of the Blocking filter and uses the same categories, details, directions and owner option. The **Always detect** and **Never detect** lists add exceptions; **Never detect** wins when both name an entity.
 
 ## Signal modes
 
-- **Off:** no output.
+- **Off:** no output, and nothing is counted.
 - **Pulse on crossing:** a matching crossing starts a redstone pulse immediately. Another crossing while the output is on refreshes the pulse duration; simultaneous crossings share one pulse. Pulses never queue or replay afterward. The lifetime counter still records each crossing, or each item when item counting is enabled. A dropped stack triggers one detection regardless of stack size.
 - **On while touching:** the output stays on while a matching entity overlaps the field.
 
-A crossing counts only after the whole entity has cleared the far side. Touching the field, bouncing off it or walking along it does not count. Overview shows the crossing counter and most recent detection. Use Reset crossing count now in Sensor to clear them.
+A crossing counts only after the whole entity has cleared the far side. Touching the field, bouncing off it or walking along it does not count. Overview shows the crossing counter and most recent detection. To clear them, choose **Reset counter on Apply** in Sensor → **Exceptions & age**, then apply.
 
 ## Items
 
@@ -16,7 +16,7 @@ With the Drops category selected, **Count each stack** adds one to the crossing 
 
 ## Output and input faces
 
-The Sensor tab chooses the detection output face and pulse length. The Overview tab chooses the redstone input face and mode:
+The Sensor tab chooses the **Signal side** and pulse length. In Overview, **When to run** chooses how redstone controls the field, and you can choose the side it reads:
 
 - **Always (while powered):** the field runs whenever it has energy.
 - **Only while redstone is ON:** the group runs while any connected emitter or rail receives a signal.

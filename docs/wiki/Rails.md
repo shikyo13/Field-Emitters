@@ -33,6 +33,6 @@ Craft two Corner Field Rails from three Field Rails arranged in an L.
 
 ## Connected rails
 
-Connected rails use one set of network settings. One energy input and one redstone control input can run the group. For sensor output, connect your circuit to the rail at the **Redstone output at** coordinates, using the **Output side** selected in Sensor.
+Connected rails use one set of network settings. One energy input and one redstone control input can run the group. For sensor output, connect your circuit to the rail at the **Signal comes out at** coordinates, using the **Signal side** selected in Sensor.
 
 Rails connect to rails. Field Emitter posts connect to other posts.

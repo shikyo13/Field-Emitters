@@ -16,6 +16,9 @@
 - Filter lists show a sampled mob's name tag while it is nearby, so you can tell named mobs of the same type apart.
 - Fields with a projected or fading formation become solid as the picture reaches each block, so you can run onto a new bridge without falling through.
 - Help boxes stay out of the way after you click a button, and long headings in the tuner are no longer cut off.
+- The Field Tuner uses plainer wording and one name for each thing. Presets say what they do, the example names the mob it tests with, and every switch on the Blocking, Sensor and Damage pages explains itself when you point at it.
+- Help boxes for presets no longer show a stray \n between lines.
+- **Sensor** and **Damage** have their on/off switch at the top of the page. **Rules for** and **Set own rules** give one direction its own rules, and exceptions moved from **Advanced** to **Exceptions & age**.
 
 ## 1.6.11
 
