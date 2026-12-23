@@ -88,7 +88,8 @@ final class RuleProbe {
   }
 
   private void add(String name,int group,EntityType<?> type,Item icon) {
-    actors.add(new Actor(SetupScreen.common(name),UUID.randomUUID(),group,type,new ItemStack(icon),false,false,""));
+    String subject=type==EntityType.ITEM?new ItemStack(icon).getHoverName().getString():type.getDescription().getString();
+    actors.add(new Actor(SetupScreen.text("actor",subject,SetupScreen.common(name)),UUID.randomUUID(),group,type,new ItemStack(icon),false,false,""));
   }
 
   int size() { return actors.size(); }

@@ -26,9 +26,7 @@ public final class TypeListScreen extends FittedScreen implements StackDropScree
   private final Runnable apply;
   private int left, top, page;
   private final int browserInset = RecipeBrowsers.bottomInset();
-  private String query = "",
-      status =
-          UiText.text("screen.fieldemitters.typelist.drag_from_your_inventory_jei_or_emi_into");
+  private String query = "", status = "";
   private long legacyChanged;
   private ItemStack dragging = ItemStack.EMPTY;
   private java.util.function.Function<Boolean, String> sample;
@@ -65,7 +63,8 @@ public final class TypeListScreen extends FittedScreen implements StackDropScree
   }
 
   private String modeLabel() {
-    if (mode() == 0) return UiText.text("screen.fieldemitters.typelist.use_general_filter");
+    if (mode() == 0) return UiText.text(purpose == FilterPurpose.CHECKPOINT
+        ? "screen.fieldemitters.typelist.contraband_single" : "screen.fieldemitters.typelist.use_general_filter");
     if (purpose == FilterPurpose.CHECKPOINT)
       return UiText.text(
           mode() == 1
@@ -116,7 +115,7 @@ public final class TypeListScreen extends FittedScreen implements StackDropScree
                 UiText.text("screen.fieldemitters.typelist.general_filter_single_type_or_tag")));
     legacy.setMaxLength(EntityFilter.MAX_TYPE_LENGTH);
     legacy.setValue(items ? filter.itemType : filter.entityType);
-    legacy.active = mode() == 0;
+    legacy.visible = mode() == 0;
     legacy.setTooltip(
         Tooltip.create(
             Component.literal(
@@ -320,7 +319,7 @@ public final class TypeListScreen extends FittedScreen implements StackDropScree
       Component error = FieldControls.validate(filter);
       if (error == null) {
         apply.run();
-        status = UiText.text("screen.fieldemitters.control.changes_applied");
+        status = UiText.text("screen.fieldemitters.playerlist.changes_apply_immediately");
       } else status = error.getString();
     }
   }
@@ -364,7 +363,7 @@ public final class TypeListScreen extends FittedScreen implements StackDropScree
                 : UiText.text(
                     "screen.fieldemitters.typelist.dropped_items_only_players_and_mobs_keep_their"))
             : UiText.text("screen.fieldemitters.typelist.mobs_only_age_uuid_and_label_narrow_the"), left + 12, top + 54, ScreenMetrics.CONTENT_WIDTH, 0xFFADBED0);
-    drawLabel(g, UiText.text("screen.fieldemitters.typelist.general_filter_single_type_or_tag"), left + 12, top + 66, ScreenMetrics.CONTENT_WIDTH, 0xFFADBED0);
+    if (mode() == 0) drawLabel(g, UiText.text("screen.fieldemitters.typelist.general_filter_single_type_or_tag"), left + 12, top + 66, ScreenMetrics.CONTENT_WIDTH, 0xFFADBED0);
     drawLabel(g, UiText.text(
             "screen.fieldemitters.typelist.add_id_or_tag",
             (items

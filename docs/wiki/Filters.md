@@ -1,6 +1,6 @@
 # Blocking filters
 
-Open **Blocking** and check the categories the field should stop. A creature only needs to match one checked category. Choose **Advanced** to add exceptions in **Always block** and **Always allow**. The Sensor and Damage tabs use the same editor with their own lists.
+Open **Blocking** and check the categories the field should stop. A creature only needs to match one checked category. Choose **Exceptions & age** to add exceptions in **Always block** and **Always allow**. The Sensor and Damage tabs use the same editor with their own lists.
 
 ## Directions
 
@@ -8,7 +8,7 @@ A rule can name directions in two ways. **Cardinal** names the way an entity tra
 
 **Relative (inside/outside)** names the crossing instead: Outside → Inside, or Inside → Outside. Each span works out which of its own faces is the inside, so one setting reads correctly on every side at once and stays correct if you move or rotate the perimeter. This is usually what you want for a base perimeter.
 
-Relative is offered only where the posts enclose an area, which means at least three posts each linked to two others. A straight line of posts, a single span and rails have no inside, so they use world directions. Up and down are unambiguous and keep their own boxes in both modes. A relative rule uses the shared filter rather than the per-direction rules, since it already describes every direction.
+Relative is offered only where the posts enclose an area, which means at least three posts each linked to two others. A straight line of posts, a single span and rails have no inside, so they use world directions. Up and down are unambiguous and keep their own boxes in both modes. A relative rule uses the rules for all directions rather than each direction's own rules, since it already describes every direction.
 
 ## Categories
 
@@ -46,9 +46,9 @@ Press **×** beside an entry to remove it. Adding an entry to one list removes i
 ## Details
 
 - **Age:** any age, babies only or adults only. Dropped items, nonliving entities and projectiles need *Any age*.
-- **Details:** limit the checked categories to one entity's UUID, or to entities with a label given by Minecraft's `/tag` command (entered without `#`).
+- **One entity or label:** limit the checked categories to one entity's UUID, or to entities with a label given by Minecraft's `/tag` command (entered without `#`).
 
-Age and Details narrow the checked categories only. List entries keep their own rules.
+Age and this limit narrow the checked categories only. List entries keep their own rules.
 
 **Skip owner: Yes** always lets the player who placed the emitter pass, even if a list names them.
 

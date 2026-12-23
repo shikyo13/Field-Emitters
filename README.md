@@ -18,17 +18,17 @@ On a fully formed dome, sphere or horizontal rail field, **Field → Keep rain o
 
 ## Fields and controls
 
-Dome emitters add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field pattern, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. Choose **Quick setup** to try a preset before applying it. Open **Advanced** for individual exceptions, exact colors and other detailed settings.
+Dome emitters add hollow spheres and domes, and horizontal rails make walkable bridges. Choose the formation animation separately from the field pattern, configure contact damage, issue access cards, invite network managers, or set up an inventory checkpoint that drops or stores contraband. Open **Presets** to try one before applying it. Open **Exceptions & age** for individual exceptions and **Appearance → Advanced** for exact colors.
 
 ## Try a crossing
 
-Choose **Presets → One-way guard**. A hostile mob stops at the field, the lamp lights up and the mob can take 2 HP of damage. Use **Test from** to see it pass from the other side. **Test as** changes the visitor. **Guarded direction** sets which way the preset works.
+Choose **Presets → One-way guard**. A hostile mob stops at the field, the lamp lights up and the mob can take 2 HP of damage. Click **Direction** to see it pass from the other side. **Test with** changes the visitor. **Guarded direction** sets which way the preset works.
 
 Use **Hide example** for a compact editor. **Undo** works across pages. Check the destination at the top, then choose **Apply to network** or **Apply to link**. **Discard** leaves the field alone. Save combinations in **Presets → My presets** to reuse them elsewhere.
 
 ### Try a new look
 
-Open **Appearance → Patterns**, choose **Aurora** and drag the preview to turn it. Click the field for an impact. Select **Preview muted** to turn sound on to hear it. Choose **Hardware** to change the finish or replay assembly.
+Open **Appearance → Patterns**, choose **Aurora** and drag the preview to turn it. Click the field for an impact. Turn on **Preview sound** to hear it. Choose **Hardware** to change the finish or replay assembly.
 
 Save a look on this computer in **Presets → Looks**. In **Appearance → Graphics**, try **Balanced** for a busy base. **Custom → Rendering detail** lets you adjust curves and effects independently of the field pattern.
 
