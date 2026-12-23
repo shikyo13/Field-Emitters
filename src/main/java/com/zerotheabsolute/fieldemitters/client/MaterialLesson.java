@@ -60,7 +60,7 @@ public final class MaterialLesson {
       default -> "field";
     };
     String[] labels=switch(id) {
-      case 0 -> new String[]{"palette0","impact","palette3","apply"};
+      case 0 -> new String[]{"palette0","hit","palette3","apply"};
       case 1 -> new String[]{"folded","finish"+settings.finish,"replay","inventory"};
       case 2 -> new String[]{"name","save","load","apply"};
       case 3 -> new String[]{"quality1","quality2","quality4","detail"};

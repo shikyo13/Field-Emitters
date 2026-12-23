@@ -1,6 +1,6 @@
 # Mob and item lists
 
-These list screens are used by the inventory checkpoint (**Contraband item list** and **Player / card filters**) and by rules kept in the earlier editor, which open **Mob list** or **Item list** from their tab. Rules edited as categories and exception lists use **Always allow** and **Always block** instead; see [Blocking filters](Filters.md). A custom directional rule has its own lists. Shared rules continue to apply in directions without an override.
+These list screens are used by the inventory checkpoint (**Contraband item list** and **Choose players and cards**) and by rules kept in the earlier editor, which open **Mob list** or **Item list** from their tab. Rules edited as categories and exception lists use **Always allow** and **Always block** instead; see [Blocking filters](Filters.md). A custom directional rule has its own lists. Shared rules continue to apply in directions without an override.
 
 Each list holds up to 64 IDs or tags. Entries match with OR: any listed type or tag is enough.
 
@@ -27,4 +27,4 @@ EMI integration requires EMI 1.1.24 or newer for custom-screen support. Neither 
 
 Item entries match item type only, ignoring stack size, damage, enchantments and other components. Players belong in the separate **Player list**.
 
-Apply changes in the tuner. Newly added entries remain inactive in **General filter** mode. Choose whitelist or blacklist to activate them. Existing worlds keep their previous general-filter behavior until a list mode is enabled. The old single-type field remains editable inside the list screen in General filter mode.
+Apply changes in the tuner. Newly added entries do nothing while the button at the top says **List off**. Click it to turn the list on. Existing worlds keep their previous general-filter behavior until a list mode is enabled. The old single-type field remains editable inside the list screen while the list is off.

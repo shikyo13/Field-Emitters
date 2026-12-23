@@ -20,7 +20,7 @@ Cards let players bypass blocking. Damage and inventory checks still apply. A pl
 
 A Card Holder carries 16 cards. In your inventory, right-click the holder with a card on the cursor to insert it, or with an empty cursor to remove one. Carry it in your inventory. Curios equipment slots are not supported on this build.
 
-Player filters also offer **Access groups / cards**. Those groups match cards as part of the player filter; they are separate from the passage setting above. Sensor, Damage and Inventory checkpoint can each use their own player filter.
+Player filters also offer **Card groups**. Those groups match cards as part of the player filter; they are separate from the passage setting above. Sensor, Damage and Inventory checkpoint can each use their own player filter.
 
 ## Tuner keybind
 

@@ -162,6 +162,8 @@ public final class ControlScreen extends FittedScreen
   private boolean inheritPending;
   private int syncTicks;
   private static final int SYNC_INTERVAL_TICKS = 20;
+  /** Room above a text box, so its border clears letters that reach below the line. */
+  private static final int FIELD_LABEL_HEIGHT = 11;
   private static final int CONTENT_WIDTH=TunerFrame.BODY, NAV_WIDTH=TunerFrame.NAV;
   private static final int PANEL_HEIGHT=TunerFrame.HEIGHT;
 
@@ -470,7 +472,7 @@ public final class ControlScreen extends FittedScreen
 
   private void overviewShortcuts() {
     int y = overviewTop() + 149;
-    addRenderableWidget(new FieldButton(left+12,y,132,21,Component.literal(SetupScreen.text("title")),
+    addRenderableWidget(new FieldButton(left+12,y,132,21,Component.literal(SetupScreen.text("choosePreset")),
         b -> open(ControlTab.PRESETS),true)).withTooltip(SetupScreen.text("presetHelp"));
     addRenderableWidget(new FieldButton(left+148,y,114,21,Component.literal(SetupScreen.common("fields")),
         b -> leave(RemoteScreen::openManager),false));
@@ -569,10 +571,11 @@ public final class ControlScreen extends FittedScreen
     var filter = filterDirection == null ? shared : rules.resolve(filterDirection, shared);
     if (detailPage == DetailPage.DIRECTIONS) {
       detailHeader(pageText("directions"));
+      note(pageText("directions_note"));
       directionControls(shared,filter,emitter.enclosed,relative);
       return;
     }
-    detailHeader(ruleSummary());
+    detailHeader(SetupScreen.text("exceptionsFor",ruleSummary()));
     filterTargets(filter);
     if(targetPanel==null)ageControl(filter);
     row+=8;
@@ -593,6 +596,8 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void categoryListControls(EntityFilter f) {
+    note(FilterListPanel.text("category_help",
+        FilterListPanel.text(tab.purpose().name().toLowerCase(java.util.Locale.ROOT)+".exclude")));
     targetFilter = f;
     targetPanel = FilterListPanel.create(f, tab.purpose(), left+12, row, ScreenMetrics.CONTENT_WIDTH,
         targetPages, exclude -> {
@@ -604,7 +609,7 @@ public final class ControlScreen extends FittedScreen
     var age=small(Control.AGE, UiText.text("screen.fieldemitters.control.age",UiText.text("screen.fieldemitters.control."+
         new String[]{"any_age","babies_only","adults_only"}[f.age])),left+12,row,124,()->{f.age=(f.age+1)%3;redraw();});
     age.setTooltip(Tooltip.create(Component.literal(FilterListPanel.text("age_help"))));
-    small(Control.ADVANCED_FILTERS,UiText.text("screen.fieldemitters.pages.entity_details"),left+268,row,124,()-> {
+    small(Control.ADVANCED_FILTERS,UiText.text("screen.fieldemitters.pages.entity_rules"),left+268,row,124,()-> {
       applyPending();minecraft.setScreen(new EntityMatchScreen(this,f,this::applyChanges,null));
     }).setTooltip(Tooltip.create(Component.literal(FilterListPanel.text("details_help"))));
     row += 23;
@@ -713,11 +718,7 @@ public final class ControlScreen extends FittedScreen
   }
 
   private String ruleSummary() {
-    return UiText.text(
-        "screen.fieldemitters.control.rules_for",
-        filterDirection == null
-            ? SetupScreen.text("baseRule")
-            : travelName(filterDirection));
+    return filterDirection == null ? SetupScreen.text("baseRule") : travelName(filterDirection);
   }
 
   private static String pageText(String key, Object... args) {
@@ -748,6 +749,15 @@ public final class ControlScreen extends FittedScreen
     row += ScreenMetrics.DETAIL_HEADER_HEIGHT;
   }
 
+  /** Explains the page above its controls. */
+  private void note(String text) {
+    for (var line : font.getSplitter().splitLines(text, ScreenMetrics.CONTENT_WIDTH, net.minecraft.network.chat.Style.EMPTY)) {
+      labels.add(new Label(line.getString(), left + ScreenMetrics.CONTENT_INSET, row));
+      row += font.lineHeight + 2;
+    }
+    row += ScreenMetrics.COLUMN_GAP;
+  }
+
   private void appearanceControls() {
     detailHeader(Component.translatable(tab.translationKey()).getString());
     colorControls();
@@ -771,7 +781,7 @@ public final class ControlScreen extends FittedScreen
         left + 12,
         row,
         ScreenMetrics.CONTENT_WIDTH);
-    row += 29;
+    row += FIELD_LABEL_HEIGHT + 20;
     button(
         Control.EFFECT_COLOR,
         UiText.text(
@@ -803,7 +813,7 @@ public final class ControlScreen extends FittedScreen
           left + 12,
           row,
           ScreenMetrics.CONTENT_WIDTH);
-      row += 29;
+      row += FIELD_LABEL_HEIGHT + 20;
     }
   }
 
@@ -888,8 +898,8 @@ public final class ControlScreen extends FittedScreen
           });
     if(emitter.isTower()||emitter.isRail()) {
       addRenderableWidget(new FieldButton(left+12,row,380,20,Component.literal(AppearanceScreen.text("shelter")+
-          "   ·   "+SetupScreen.common(draft.shelter?"on":"off")),b->{draft.shelter=!draft.shelter;redraw();},
-          draft.shelter)).withTooltip(AppearanceScreen.text("shelterHint"));
+          ": "+SetupScreen.common(draft.shelter?"on":"off")),b->{draft.shelter=!draft.shelter;redraw();},
+          draft.shelter)).setting().withTooltip(AppearanceScreen.text("shelterHint"));
       row+=28;
     } else {
       labels.add(new Label(SetupScreen.text("postShape"),left+12,row));
@@ -900,15 +910,14 @@ public final class ControlScreen extends FittedScreen
   }
 
   private void connectionsControls() {
-    labels.add(new Label(selectedLink<0?SetupScreen.text("network"):SetupScreen.text("link")+"   ·   "+
-        linkEnd().toShortString()+"   /   "+SetupScreen.common(emitter.overrides.containsKey(selectedTarget)?"custom":"shared"),
-        left+12,row));
-    row+=20;
+    if(selectedLink>=0)note(SetupScreen.text("link")+" "+linkNumber()+"   ·   "+linkEnd().toShortString()+"   ·   "+
+        SetupScreen.text(emitter.overrides.containsKey(selectedTarget)?"linkOwn":"linkSame"));
+    else if(connected())note(SetupScreen.text("linkHelp"));
     addRenderableWidget(new FieldButton(left+12,row,380,22,Component.literal(SetupScreen.text("map")),
         b->map(),true)).active=connected();
     row+=26;
     if(selectedLink>=0) {
-      button(Control.EDITING,SetupScreen.common("default_rules_for_this_emitter"),this::inspectNetwork);
+      button(Control.EDITING,SetupScreen.text("editNetwork"),this::inspectNetwork);
       if(emitter.overrides.containsKey(selectedTarget))
         button(Control.USE_GROUP_RULES,SetupScreen.common("use_group_rules"),()->{
           applyPending();
@@ -1102,7 +1111,7 @@ public final class ControlScreen extends FittedScreen
     return UiText.direction(d);
   }
 
-  private static String travelName(Direction direction) {
+  static String travelName(Direction direction) {
     return switch (direction) {
       case NORTH -> UiText.text("screen.fieldemitters.control.south_north");
       case SOUTH -> UiText.text("screen.fieldemitters.control.north_south");
@@ -1357,7 +1366,7 @@ public final class ControlScreen extends FittedScreen
       int y,
       int w) {
     labels.add(new Label(label, x, y, w));
-    var box = new FieldEditBox(font, x, y + 9, w, 16, Component.literal(label));
+    var box = new FieldEditBox(font, x, y + FIELD_LABEL_HEIGHT, w, 16, Component.literal(label));
     box.setMaxLength(EntityFilter.MAX_TYPE_LENGTH);
     box.setValue(value);
     box.setTooltip(Tooltip.create(Component.literal(ControlHelp.field(control))));
@@ -1551,11 +1560,7 @@ public final class ControlScreen extends FittedScreen
     summaryValues.clear();
     int x=left+406,y=top+46;
     var net=revision.link?emitter.controls:draft;
-    int count=Integer.bitCount(draft.barrier.groups);
-    String blocking=draft.barrier.inverted||!draft.barrierDirections.overrides().isEmpty()||
-        !draft.barrier.included.isEmpty()||!draft.barrier.excluded.isEmpty()?SetupScreen.common("custom"):
-        count==0?SetupScreen.common("off"):
-        count==1?SetupScreen.common(SetupScreen.GROUPS[Integer.numberOfTrailingZeros(draft.barrier.groups)]):
+    String blocking=draft.barrierDirections.overrides().isEmpty()?SetupScreen.groupLabel(draft.barrier):
         SetupScreen.common("custom");
     String[] states={blocking,SetupScreen.common(SetupScreen.MODES[net.sensorMode]),
         draft.damageEnabled?draft.damageAmount+" HP":SetupScreen.common("off"),
@@ -1567,7 +1572,7 @@ public final class ControlScreen extends FittedScreen
       summaryValues.add(new Label(font.plainSubstrByWidth(states[i],150),x+6,y+19));
       y+=39;
     }
-    String hint=tab==ControlTab.FIELD?AppearanceScreen.text("shelterHint"):
+    String hint=tab==ControlTab.FIELD&&(emitter.isTower()||emitter.isRail())?AppearanceScreen.text("shelterHint"):
         tab==ControlTab.ACCESS?SetupScreen.common("badge_access_does_not_grant_management_access"):
         revision.link?SetupScreen.common("editing_one_field_block_detect_damage"):SetupScreen.text("draftHelp");
     if(revision.hasDetails()||!emitter.overrides.isEmpty())hint=SetupScreen.text("details")+" "+hint;
