@@ -231,7 +231,7 @@ public final class AppearancePreview {
         e.color=color;
         e.transition=(long)(start+200);
         e.placedAt=hardware?(compact?(long)now:(long)(start+200)):Long.MAX_VALUE;
-        if(time-hit>=40 || hit<0)e.impactWaves.clear();
+        if(time-hit>=40 || hit<0 || !settings.impactEffects)e.impactWaves.clear();
         var pos=e.getBlockPos();
         pose.pushPose();
         pose.translate(pos.getX(),pos.getY(),pos.getZ());

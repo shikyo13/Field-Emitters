@@ -17,7 +17,7 @@ final class RuleShelf {
     {"DamageEnabled","DamageAmount","DamageInterval","FizzleEffects"},
     {"Sounds","PowerSounds","ImpactSounds","DamageSounds","SoundStyle","PassageSound"},
     {"Visible","Light","Animation","Pattern","Palette","Intensity","Formation","Projection","Finish",
-      "Weather","Environment","Passage","Footsteps","Approach","CustomAccent","ParticleColor"}
+      "Weather","Environment","Passage","Footsteps","Approach","CustomAccent","ParticleColor","ImpactEffects"}
   };
   private final Path folder=Minecraft.getInstance().gameDirectory.toPath().resolve("config/fieldemitters/setups");
   static final int COUNT=8;
@@ -29,6 +29,8 @@ final class RuleShelf {
       try {
         if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||Files.size(p)>8192)continue;
         JsonObject data=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+        // Setups saved before this switch existed always showed impacts.
+        if(!data.has("ImpactEffects"))data.addProperty("ImpactEffects",1);
         String name=data.get("name").getAsString();
         int mask=data.get("sections").getAsInt();
         if(name.isBlank()||name.length()>32||mask<=0||mask>RuleDraft.FULL_MASK
