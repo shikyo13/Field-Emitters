@@ -24,7 +24,10 @@ public final class FieldImpacts {
 
   static void add(net.minecraft.server.level.ServerLevel level, EmitterEntity emitter,
       List<ImpactSelection.Choice<Vec3>> positions, long now) {
+    emitter.impact = positions.get(0).value();
+    emitter.impactTime = now;
     emitter.impactWaves.removeIf(wave -> now - wave.time() >= LIFETIME);
+    if (!emitter.controls.impactEffects) return;
     for (var choice : positions) {
       Vec3 position = choice.value();
       boolean duplicate = emitter.impactWaves.stream().anyMatch(
@@ -33,8 +36,7 @@ public final class FieldImpacts {
     }
     if (emitter.impactWaves.size() > MAX_ACTIVE)
       emitter.impactWaves.subList(0, emitter.impactWaves.size() - MAX_ACTIVE).clear();
-    emitter.impact = positions.get(0).value();
-    emitter.impactTime = now;
+    emitter.activityChanged = true;
   }
 
   static void save(EmitterEntity emitter, CompoundTag tag) {
