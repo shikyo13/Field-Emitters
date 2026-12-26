@@ -239,6 +239,13 @@ final class SetupScreen extends FittedScreen {
         count==GROUPS.length?text("everything"):text("categoryCount",count);
   }
 
+  private boolean blockingOnlyFromOtherSide() {
+    if(s.barrierCovers(move,inward))return false;
+    var opposite=move.getOpposite();
+    var rule=s.barrierRule(opposite,inward);
+    return rule.groups!=0&&rule.direction(opposite,inward);
+  }
+
   private void readout() {
     var network=draft.link?emitter.controls:s;
     result=probe.evaluate(s,network,probe.actor(actor),move,inward);
@@ -254,7 +261,7 @@ final class SetupScreen extends FittedScreen {
         result.hit()?text("hithelp",hp(s.damageAmount),UiText.seconds(s.damageInterval)):
         result.contact()?text("touchhelp"):
         result.pulse()?common("pulse_length",UiText.seconds(network.pulseTicks))+" · "+common("output_side",UiText.direction(network.outputFace)):
-        !result.blocked()&&s.barrier.groups!=0&&!s.barrier.direction(move,inward)&&s.barrier.direction(move.getOpposite(),inward)?
+        !result.blocked()&&blockingOnlyFromOtherSide()?
             text("unguarded"):text("simulate");
     if(draft.hasDetails()||!draft.link&&!emitter.overrides.isEmpty())explanation=text("details")+" "+explanation;
     travel=direction(move);
