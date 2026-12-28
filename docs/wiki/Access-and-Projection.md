@@ -55,7 +55,7 @@ Alerts share the emitter's normal redstone output and pulse-duration setting. Th
 
 ## Dome emitters
 
-A dome emitter occupies seven blocks vertically. Place it where all seven spaces are clear. Its GUI offers dome or full-sphere geometry and a radius from 8 to 24 blocks. Domes extend up to four blocks below the base, meeting solid terrain within that reach. A full sphere extends below the base; the entire sphere must fit within world height and loaded chunks. The tower never force-loads chunks.
+A dome emitter occupies seven blocks vertically. Place it where all seven spaces are clear. Its GUI offers dome or full-sphere geometry and a radius from 8 to 32 blocks. The default stays at 12. At the default cost a radius of 32 needs 14,476 FE/t for a dome or 25,736 FE/t for a sphere. A single 10,000 FE/t input falls short. Additional inputs or a higher server transfer rate can supply the difference. Domes extend up to four blocks below the base, meeting solid terrain within that reach. A full sphere extends below the base; the entire sphere must fit within world height and loaded chunks. The tower never force-loads chunks.
 
 In **Appearance → Formation**, choose one of six four-second startup animations:
 
