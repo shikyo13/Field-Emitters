@@ -868,13 +868,13 @@ public final class ControlScreen extends FittedScreen
             redraw();
           });
       small(Control.RADIUS,"−",left+12,row,38,()->{
-        draft.sphereRadius-=2;redraw();
+        draft.sphereRadius = Math.max(SphereField.MIN_RADIUS, draft.sphereRadius - 2);redraw();
       }).active=draft.sphereRadius>SphereField.MIN_RADIUS;
       small(Control.RADIUS,SetupScreen.common("radius_blocks",draft.sphereRadius),left+54,row,296,()->{
         draft.sphereRadius=SphereField.DEFAULT_RADIUS;redraw();
       }).withTooltip(SetupScreen.text("resetRadius"));
       small(Control.RADIUS,"+",left+354,row,38,()->{
-        draft.sphereRadius+=2;redraw();
+        draft.sphereRadius = Math.min(SphereField.MAX_RADIUS, draft.sphereRadius + 2);redraw();
       }).active=draft.sphereRadius<SphereField.MAX_RADIUS;
       row+=24;
     }

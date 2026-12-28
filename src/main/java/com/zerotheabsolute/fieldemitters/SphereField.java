@@ -10,7 +10,7 @@ import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.*;
 
 public final class SphereField {
-  public static final int MIN_RADIUS = 8, MAX_RADIUS = 24, DEFAULT_RADIUS = 12;
+  public static final int MIN_RADIUS = 8, MAX_RADIUS = 32, DEFAULT_RADIUS = 12;
   public static final int FORMATION_TICKS = 80;
   public static final int DOME_DEPTH = 4;
   private static final double SHELL_THICKNESS = .18;
