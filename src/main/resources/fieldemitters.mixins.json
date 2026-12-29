@@ -7,6 +7,10 @@
   },
   "minVersion": "0.8",
   "mixins": [
+    "FieldReachMixin",
+    "FieldPlacementMixin",
+    "FieldBoatMixin",
+    "FieldMountMixin",
     "PhasingCollisionMixin",
     "FieldRainMixin",
     "FieldSnowMixin"
