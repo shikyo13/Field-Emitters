@@ -26,6 +26,24 @@ public final class FieldGaps {
 
   private FieldGaps() {}
 
+  static boolean blocksReach(net.minecraft.server.level.ServerPlayer player, Vec3 eye, Vec3 target) {
+    var level = player.level();
+    var map = GAPS.get(level);
+    if (map == null || map.isEmpty()) return false;
+    var near = new AABB(eye, target).inflate(1.0e-6);
+    for (var entry : map.entrySet()) {
+      var gaps = entry.getValue();
+      if (gaps.moving() || !gaps.bounds().intersects(near) || !level.hasChunkAt(entry.getKey())
+          || !(level.getBlockEntity(entry.getKey()) instanceof EmitterEntity source)) continue;
+      boolean blocked = net.minecraft.world.level.BlockGetter.traverseBlocks(eye, target, source,
+          (emitter, pos) -> gaps.positions().contains(pos)
+              && FieldReach.crosses(emitter, player, pos, eye, target) ? Boolean.TRUE : null,
+          ignored -> Boolean.FALSE);
+      if (blocked) return true;
+    }
+    return false;
+  }
+
   /** Whether a field position needs gap collision: not this emitter's cell, and not already solid. */
   static boolean open(Level level, BlockPos pos, BlockState state, EmitterEntity e) {
     if (level.getBlockEntity(pos) instanceof FieldCell cell && cell.source.equals(e.getBlockPos())) return false;
