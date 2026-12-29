@@ -88,6 +88,8 @@ With [Northstar Redux](https://modrinth.com/mod/northstar-redux) on Forge 1.20.1
 
 ## Field distances
 
+Stationary fields can stop players from mining, using or placing blocks, launching boats or boarding vehicles through a barrier that blocks their passage. The server setting `fields.protectInteractions` defaults to `true`. Set it to `false` to keep the previous interaction behavior. This applies to a formed boundary. Buckets, moving structures and tools with custom placement rules can behave differently.
+
 The server setting `fields.maxConnectionDistance` controls the maximum spacing between linked posts and opposing rails. It defaults to 20 blocks and accepts 2–128. Longer fields use more energy because energy cost is calculated per projected block. Fields require loaded chunks; increasing this setting does not keep chunks loaded.
 
 The client setting `fieldRenderDistance` controls how far away fields are drawn, measured from their bounds rather than only their emitter. It defaults to 128 blocks and accepts 32–512. Minecraft's chunk render distance still limits what can be shown. This setting does not change collision, filters or energy use.
