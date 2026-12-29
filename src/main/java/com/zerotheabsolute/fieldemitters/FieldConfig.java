@@ -7,7 +7,7 @@ public final class FieldConfig {
   public static final ForgeConfigSpec CLIENT_SPEC;
   public static final ForgeConfigSpec.IntValue VISUAL_QUALITY, DETAIL, WEATHER_BUDGET, HARDWARE_FINISH;
   public static final ForgeConfigSpec.BooleanValue REFRACTION, MOVING_PARTS, QUIET_CROSSINGS;
-  public static final ForgeConfigSpec.BooleanValue SHOW_GUIDES;
+  public static final ForgeConfigSpec.BooleanValue SHOW_GUIDES, PROTECT_REACH;
   public static final ForgeConfigSpec.IntValue ENERGY_PER_CELL;
   public static final ForgeConfigSpec.IntValue CAPACITY;
   public static final ForgeConfigSpec.IntValue TRANSFER;
@@ -38,6 +38,9 @@ public final class FieldConfig {
             .defineInRange("emitterTransferRate", DEFAULT_TRANSFER, 1, 1000000000);
     b.pop();
     b.push("fields");
+    PROTECT_REACH =
+        b.comment("Stop players from building, mining, using blocks or boarding vehicles through fields that block them.")
+            .define("protectInteractions", true);
     MAX_CONNECTION_DISTANCE =
         b.comment("Maximum distance in blocks between linked emitter posts or opposing rails. Only loaded chunks can contain an active field.")
             .translation("configuration.fieldemitters.maxConnectionDistance")
