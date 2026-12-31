@@ -1,5 +1,7 @@
 # Field Emitters
 
+[Engineering guides](docs/engineering/index.md) · [Architecture](docs/engineering/Architecture.drawio) · [Interactions](docs/engineering/Interactions.md) · [Maintenance](docs/engineering/Maintenance.md)
+
 <img align="right" src="docs/images/project-logo.png" width="128" height="128" alt="Field Emitters">
 
 **Forcefields. Smart doors. Filtered redstone.**
