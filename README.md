@@ -1,5 +1,18 @@
 # Field Emitters
 
+## Engineering documentation by source version
+
+[Build version](gradle.properties) and [Core dependency](build.gradle) identify the implementation in this checkout. Two NeoForge builds report 1.6.12 with different radius and interaction rules.
+
+| NeoForge source | Version | Core minimum | Maximum dome or sphere radius | Interaction checks |
+| --- | --- | --- | --- | --- |
+| `5383f93` | 1.5.3 | 0.1.3 | 24 blocks | No reach hooks |
+| `615e209` | 1.6.11 | 0.1.5 | 24 blocks | No reach hooks |
+| `b4df36b` | 1.6.12 | 0.1.6 | 24 blocks | No reach hooks |
+| `ab96b8a` | 1.6.12 | 0.1.6 | 32 blocks | `fields.protectInteractions` defaults to true |
+
+The [engineering guide](docs/engineering/index.md), [architecture diagrams](docs/engineering/Architecture.drawio) and [loader comparison](docs/engineering/Loader-variants.md) cover `ab96b8a` on `fix/field-interactions-neo21`. The 24-block variants lack the reach checks.
+
 <img align="right" src="docs/images/project-logo.png" width="128" height="128" alt="Field Emitters">
 
 **Forcefields. Smart doors. Filtered redstone.**
