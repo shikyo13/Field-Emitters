@@ -206,8 +206,9 @@ vec3 material(int id, bool shell, vec3 n, vec3 p, vec2 uv, float aa, float rim,
                 +filament(q,vec2(0.,-.22),vec2(.18,-.06),width,aa)
                 +filament(q,vec2(-.18,.14),vec2(.13,-.13),width,aa);
             if(seed>.33)rune+=filament(q,vec2(.17,-.06),vec2(-.09,.19),width,aa);
+            float runeHit = shell ? .57*ring+.67*rune : .75*ring+1.15*rune;
             light+=mix(base,accent,seed)*(.1+.57*pow(.5+.5*sin(t*5.+seed*6.28),3.)+.55*charge)
-                 *(.62*ring+rune)+core*wave*(shell ? .57*ring+.67*rune : .75*ring+1.15*rune);
+                 *(.62*ring+rune)+core*wave*runeHit;
         }
     } else if(id==11) {
         float lens=pow(rim,3.);
