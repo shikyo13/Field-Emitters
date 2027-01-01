@@ -10,6 +10,7 @@
     "FieldReachMixin",
     "FieldPlacementMixin",
     "FieldBoatMixin",
+    "FieldArrowMixin",
     "FieldMountMixin",
     "PhasingCollisionMixin",
     "FieldRainMixin",

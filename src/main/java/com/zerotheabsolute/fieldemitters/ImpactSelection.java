@@ -1,6 +1,8 @@
 package com.zerotheabsolute.fieldemitters;
 
 import java.util.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 
 /** Batches contacts in age order so overload cannot starve later entities. */
 final class ImpactSelection<T> {
@@ -17,15 +19,18 @@ final class ImpactSelection<T> {
     this.now = now;
   }
 
-  void consider(UUID id, T candidate) {
-    present.putIfAbsent(id, candidate);
+  void consider(Entity entity, T candidate) {
+    var id = entity.getUUID();
+    // Retain an embedded arrow until it leaves, without treating it as sustained pressure.
+    present.putIfAbsent(id, entity instanceof AbstractArrow && history.containsKey(id) ? null : candidate);
   }
 
   List<Choice<T>> finish() {
     history.keySet().retainAll(present.keySet());
     var eligible = new ArrayList<UUID>();
     for (var id : present.keySet())
-      if (!history.containsKey(id) || now - history.get(id) >= CONTACT_INTERVAL) eligible.add(id);
+      if (present.get(id) != null && (!history.containsKey(id) || now - history.get(id) >= CONTACT_INTERVAL))
+        eligible.add(id);
     eligible.sort(Comparator.comparingLong(id -> history.getOrDefault(id, Long.MIN_VALUE)));
     var result = new ArrayList<Choice<T>>();
     for (var id : eligible) {
