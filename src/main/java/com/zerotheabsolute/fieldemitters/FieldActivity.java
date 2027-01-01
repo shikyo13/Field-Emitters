@@ -1,11 +1,15 @@
 package com.zerotheabsolute.fieldemitters;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /** Short-lived, anonymous marks. These are sent only to viewers tracking the projector. */
@@ -19,13 +23,23 @@ public final class FieldActivity {
   public final List<Mark> marks() { return marks; }
 
   // Visual queries must never fire a second passage event or consume a credential.
-  static boolean blocked(EmitterEntity e, ControlSettings s, Player player, Direction direction, Direction inward) {
-    Boolean result = ScriptPassage.cached(e, player, direction);
+  static boolean blocked(EmitterEntity e, ControlSettings s, Entity entity, Direction direction, Direction inward) {
+    Boolean result = ScriptPassage.cached(e, entity, direction);
     if (result != null) return result;
-    return FieldBlock.blockedByRules(e, s, player, direction, inward);
+    return FieldBlock.blockedByRules(e, s, entity, direction, inward);
   }
 
-  void mark(EmitterEntity e, Vec3 point, int type, long now) {
+  // Server only. A mark can expire while a player is still standing in the field.
+  private record Contact(UUID player, BlockPos target) {}
+  private final Map<Contact, Long> passages = new HashMap<>();
+
+  void passage(EmitterEntity e, Entity player, BlockPos target, Vec3 point, long now) {
+    var previous = passages.put(new Contact(player.getUUID(), target), now);
+    if (previous == null || previous > now || now - previous > (e.isTower() ? 1 : 2))
+      mark(e, point, OPEN, now);
+  }
+
+  private void mark(EmitterEntity e, Vec3 point, int type, long now) {
     double x = point.x - e.getBlockPos().getX(), y = point.y - e.getBlockPos().getY();
     double z = point.z - e.getBlockPos().getZ();
     for (int i = marks.size()-1; i >= 0; i--) {
@@ -47,9 +61,9 @@ public final class FieldActivity {
 
   void tick(ServerLevel level, EmitterEntity e, long now) {
     if (!marks.isEmpty()) marks.removeIf(m -> !e.powered || now < m.time || now - m.time >= 19);
-    if (!e.powered) { changed = false; return; }
-    if (!e.isTower() && (e.controls.passage || e.controls.footsteps) && !e.links.isEmpty()
-        && (now + e.getBlockPos().asLong()) % 2 == 0) {
+    if (!e.powered) { passages.clear(); changed = false; return; }
+    boolean planarScan = !e.isTower() && (now + e.getBlockPos().asLong()) % 2 == 0;
+    if (planarScan && (e.controls.passage || e.controls.footsteps) && !e.links.isEmpty()) {
       for (var player : level.players()) {
         if (player.isSpectator() || !player.isAlive()) continue;
         var space=FieldSpace.at(e);
@@ -79,7 +93,7 @@ public final class FieldActivity {
           var movement = FieldContact.movement(e, link, player, center);
           boolean stops = blocked(e, e.settings(link), player, movement, link.inward());
           if (!stops && e.controls.passage) {
-            mark(e, center.with(axis,origin.get(axis)), OPEN, now);
+            passage(e, player, link.target(), center.with(axis,origin.get(axis)), now);
           } else if (stops && floor && e.controls.footsteps && side > 0 && side-extent < .09) {
             if (player.getDeltaMovement().y < -.23 || player.fallDistance > 1.2)
               mark(e, center.with(axis,origin.y), LAND, now);
@@ -90,6 +104,9 @@ public final class FieldActivity {
         }
       }
     }
+    // SphereField has already sampled this tick. Never prune on a skipped wall scan.
+    if (!passages.isEmpty() && (e.isTower() || planarScan))
+      passages.values().removeIf(last -> last != now);
     if (changed && (now - sent >= 3 || now < sent)) {
       changed = false;
       sent = now;

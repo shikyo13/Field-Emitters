@@ -50,6 +50,12 @@ public final class SphereField {
         && (e.controls.dome || e.getBlockPos().getY() - radius >= e.getLevel().getMinBuildHeight());
   }
 
+  static boolean ready(EmitterEntity e, boolean prepare) {
+    if (loaded(e)) return true;
+    // Allocate missing ship chunks only for a tower that can actually start.
+    return prepare && fitsHeight(e) && FieldSpace.preparePlot(e, e.controls.sphereRadius) && loaded(e);
+  }
+
   public static boolean loaded(EmitterEntity e) {
     var level = e.getLevel();
     int radius = e.controls.sphereRadius;
@@ -235,12 +241,12 @@ public final class SphereField {
         if (old != null)
           e.spherePassages.put(
               entity.getUUID(), new EmitterEntity.Passage(old.side(), old.position(), now));
-        boolean passing = entity instanceof Player visitor
-            && !FieldActivity.blocked(e, e.controls, visitor, direction, null);
-        if (passing && e.controls.passage)
-          e.activity.mark(e, center.add(point.subtract(center).normalize().scale(radius)), FieldActivity.OPEN, now);
+        boolean passing = (entity instanceof Player || entity instanceof net.minecraft.world.entity.projectile.AbstractArrow)
+            && !FieldActivity.blocked(e, e.controls, entity, direction, null);
+        if (passing && entity instanceof Player && e.controls.passage)
+          e.activity.passage(e, entity, e.getBlockPos(), center.add(point.subtract(center).normalize().scale(radius)), now);
         if (!passing && impacts != null)
-          impacts.consider(entity.getUUID(), center.add(point.subtract(center).normalize().scale(radius)));
+          impacts.consider(entity, center.add(point.subtract(center).normalize().scale(radius)));
         if (e.controls.sensorMode == 2 && e.controls.detects(entity, e.owner, direction))
           e.spherePresent = true;
         FieldDamage.contact(level, e, entity, e.controls, direction, now);
