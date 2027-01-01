@@ -2,6 +2,9 @@
 
 ## 1.6.12
 
+- The maximum radius for domes and spheres is now 32 blocks. The default remains 12. Large fields may need more than one power input.
+- A fully formed stationary field stops players it blocks from mining, using or placing blocks, launching boats or boarding vehicles through it. The server setting `fields.protectInteractions` controls these checks and defaults to `true`.
+- The in-game guide explains when access card changes take effect and shows what happens at an inventory checkpoint when storage is full.
 - A Dome Emitter can project beyond the edge of a small Sable ship even when most of the field extends over empty space.
 - Standing in a field no longer repeats the passage animation and sound. Leaving and entering again triggers a new passage.
 - An arrow stuck in a field produces one impact and remains available for pickup.
