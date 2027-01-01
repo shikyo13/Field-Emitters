@@ -4,7 +4,7 @@
 
 ## Source identity
 
-The player README at line 11 identifies 1.6.11 as stable. The source at ab96b8a5 declares 1.6.12 in `gradle.properties:5-16`. Its changelog at lines 3-49 distinguishes the 1.6.12 endpoint, projection and tuner changes from 1.6.11. The source number alone cannot establish a published build.
+The stable release is [1.6.12](https://github.com/shikyo13/Field-Emitters/releases/tag/v1.6.12). The [changelog](../../CHANGELOG.md) lists changes since 1.6.11. The source at `ab96b8a5` already declares 1.6.12 and predates the final ship and impact fixes.
 
 | Input | Resolution and purpose | Source |
 |---|---|---|
