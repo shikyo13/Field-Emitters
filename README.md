@@ -96,6 +96,20 @@ The server setting `fields.maxConnectionDistance` controls the maximum spacing b
 
 The client setting `fieldRenderDistance` controls how far away fields are drawn, measured from their bounds rather than only their emitter. It defaults to 128 blocks and accepts 32–512. Minecraft's chunk render distance still limits what can be shown. This setting does not change collision, filters or energy use.
 
+## Engineering documentation by source version
+
+[Build version](gradle.properties) and [Core dependency](build.gradle) identify the implementation in this checkout. Development snapshots and the stable release differ in radius and interaction rules.
+
+| NeoForge source | Version | Core minimum | Maximum dome or sphere radius | Interaction checks |
+| --- | --- | --- | --- | --- |
+| `5383f93` | 1.5.3 | 0.1.3 | 24 blocks | No reach hooks |
+| `615e209` | 1.6.11 | 0.1.5 | 24 blocks | No reach hooks |
+| `b4df36b` | 1.6.12 development | 0.1.6 | 24 blocks | No reach hooks |
+| `ab96b8a` | 1.6.12 development | 0.1.6 | 32 blocks | `fields.protectInteractions` defaults to true |
+| `v1.6.12` | 1.6.12 stable | 0.1.6 | 32 blocks | `fields.protectInteractions` defaults to true |
+
+The [engineering guide](docs/engineering/index.md), [architecture diagrams](docs/engineering/Architecture.drawio) and [loader comparison](docs/engineering/Loader-variants.md) describe the interaction checks introduced in `ab96b8a`. The 24-block variants lack the reach checks.
+
 ## Build
 
 The current NeoForge branch requires JDK 21 and [ZeroMods Core](https://github.com/shikyo13/ZeroMods-Core) checked out beside this repository in a folder named `ZeroMods-Core`. Use the included Gradle wrapper:

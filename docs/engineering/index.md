@@ -1,5 +1,6 @@
 # Field Emitters 1.6.12 engineering documentation
 
+The 32-block radius and interaction checks described for NeoForge `ab96b8a` apply to all five stable 1.6.12 builds. [Source versions](../../README.md#engineering-documentation-by-source-version).
 [Overview](Project-overview.md) · [Architecture.drawio](Architecture.drawio) · [Source and compatibility](Loader-variants.md)
 
 ## Maintenance paths
