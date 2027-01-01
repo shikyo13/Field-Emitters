@@ -2,6 +2,9 @@
 
 ## 1.6.12
 
+- A Dome Emitter can project beyond the edge of a small Sable ship even when most of the field extends over empty space.
+- Standing in a field no longer repeats the passage animation and sound. Leaving and entering again triggers a new passage.
+- An arrow stuck in a field produces one impact and remains available for pickup.
 - Both posts of a field now count crossings, light their lamp and show what crossed last. A checkpoint can use a chest beside either post.
 - The link map, **Connections** and the setup examples work from either post. Opening a field from its second post goes straight to that field's settings.
 - **Count each item** works on domes and spheres.

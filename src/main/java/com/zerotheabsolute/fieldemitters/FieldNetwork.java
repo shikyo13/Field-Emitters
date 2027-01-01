@@ -236,6 +236,7 @@ public final class FieldNetwork {
       clampFutureTicks(e, now);
       e.impactWaves.removeIf(wave -> now - wave.time() >= FieldImpacts.LIFETIME);
       e.spherePresent=false;
+      if (!e.powered && !e.contacts.isEmpty()) e.contacts.clear();
       if(e.isTower())SphereField.tick(l,e,now);
       if (e.powered && !e.isTower()) {
         if (e.isRail()) railImpacts(l, e, now);
@@ -277,7 +278,7 @@ public final class FieldNetwork {
               .anyMatch(
                   e ->
                       e.enabled && HardwareAssembly.ready(e)
-                          && (e.isTower() ? SphereField.loaded(e) : e.links.stream().anyMatch(link -> link.rail() || link.length() > 1)));
+                          && (e.isTower() ? SphereField.ready(e, allowed && stored >= demand && now % 10 == 0) : e.links.stream().anyMatch(link -> link.rail() || link.length() > 1)));
       boolean on = hasField && allowed && stored >= demand;
       if (on) {
         long remaining = demand;
@@ -600,7 +601,7 @@ public final class FieldNetwork {
                 case Y -> new net.minecraft.world.phys.Vec3(impact.x, link.origin(emitter.getBlockPos()).y, impact.z);
                 case Z -> new net.minecraft.world.phys.Vec3(impact.x, impact.y, origin.z);
               };
-          selection.consider(entity.getUUID(), new Hit(impact, link.normal()));
+          selection.consider(entity, new Hit(impact, link.normal()));
         }
       }
     }
@@ -666,7 +667,7 @@ public final class FieldNetwork {
                     link.ground()[i] + .15,
                     Math.min(link.ground()[i] + 4.85, box.minY + box.getYsize() * .55)),
                 p.getZ() + .5 + u * link.dz());
-        selection.consider(entity.getUUID(), impact);
+        selection.consider(entity, impact);
       }
     }
     var hits = selection.finish();
