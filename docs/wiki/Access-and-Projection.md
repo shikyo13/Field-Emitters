@@ -40,14 +40,14 @@ Open **Access → Inventory checkpoint**. The checkpoint has its own player/card
 
 To stop players carrying TNT, enable the checkpoint, list `minecraft:tnt`, turn on **Deny passage while carrying contraband** and leave **Confiscate** off. Set **Skip owner** to **No** to test it yourself. Return to the tuner and choose **Apply to network**. Try crossing with the TNT, then with only bread.
 
-To collect TNT instead, switch off **Deny passage while carrying contraband** and set **Confiscate** to **Send to adjacent storage**. Place a chest against the post marked **Field to** under **Connections** and choose the side touching the chest. Apply the changes. With room in the chest, three TNT blocks move there and the bread stays with the player.
+To collect TNT instead, switch off **Deny passage while carrying contraband** and set **Confiscate** to **Send to adjacent storage**. Place a chest beside either post and choose the side touching the chest. Apply the changes. With room in the chest, three TNT blocks move there and the bread stays with the player.
 
 The available actions can be combined:
 
 - Emit a redstone alert on first contact with contraband.
 - Hold the player while they carry contraband.
 - Drop matching items on the entry side.
-- Send matching items to an inventory adjacent to that emitter, on the selected storage side.
+- Send matching items to an inventory on the selected side of either post.
 
 Without overflow drops, storage checkpoints hold the player until the remaining items can be transferred. Missing or full storage leaves those items in the player's inventory. With overflow drops enabled, leftovers drop on the entry side. Item components, including custom names, are preserved. The scanner examines the player's ordinary inventory, armor and offhand; it does not recursively inspect containers or confiscate Curios contents.
 
